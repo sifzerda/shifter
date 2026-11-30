@@ -1,12 +1,9 @@
 // electron/ipc/pdfHandlers.cjs
 
-const { createSenderValidator } = require("./validateSender.cjs");
-
 const {
-    ipcMain,
-    dialog,
-    shell,
-} = require("electron");
+    IMAGE_EXTENSIONS, createHandlerRegistrar, requireAuthorized,
+    registerOutputHandlers, pickFiles, pickFolder, describeFile, progressReporter,
+} = require("./ipcHelpers.cjs");
 
 const fs = require("node:fs/promises");
 const path = require("node:path");
@@ -34,18 +31,6 @@ const OPERATIONS = {
     images: combineImages,
 };
 
-const IMAGE_EXTENSIONS = [
-    "png",
-    "jpg",
-    "jpeg",
-    "webp",
-    "tiff",
-    "tif",
-    "gif",
-    "svg",
-    "avif",
-];
-
 const MAX_TOTAL_SIZE =
     250 * 1024 * 1024;
 
@@ -58,7 +43,7 @@ function registerPDFHandlers(getMainWindow) {
 
     let processing = false;
 
-    const validateSender = createSenderValidator(getMainWindow);
+    const handle = createHandlerRegistrar(getMainWindow);
 
     function validateFilename(filename) {
         if (!filename) return;
@@ -76,10 +61,9 @@ function registerPDFHandlers(getMainWindow) {
         }
     }
 
-    ipcMain.handle(
+    handle(
         "pdf:select-files",
         async (event, operation) => {
-            validateSender(event);
 
             if (!Object.hasOwn(OPERATIONS, operation)) {
                 throw new Error(
@@ -93,70 +77,30 @@ function registerPDFHandlers(getMainWindow) {
                 operation === "merge" ||
                 operation === "images";
 
-            const result = await dialog.showOpenDialog(
-                getMainWindow(),
-                {
-                    properties: multiple
-                        ? ["openFile", "multiSelections"]
-                        : ["openFile"],
-
-                    filters: [
-                        {
-                            name: images
-                                ? "Images"
-                                : "PDF documents",
-
-                            extensions: images
-                                ? IMAGE_EXTENSIONS
-                                : ["pdf"],
-                        },
-                    ],
-                }
-            );
-
-            if (result.canceled) return [];
-
+            const paths = await pickFiles(getMainWindow(), {
+                multiple,
+                name: images ? "Images" : "PDF documents",
+                extensions: images ? IMAGE_EXTENSIONS : ["pdf"],
+            });
             const files = [];
-
-            for (const filePath of result.filePaths) {
-                const resolved = await fs.realpath(filePath);
-                const stats = await fs.stat(resolved);
-
-                if (!stats.isFile()) continue;
-
-                authorisedFiles.add(resolved);
-
-                files.push({
-                    path: resolved,
-                    name: path.basename(resolved),
-                    size: stats.size,
-                });
+            for (const filePath of paths) {
+                const file = await describeFile(await fs.realpath(filePath));
+                if (!file) continue;
+                authorisedFiles.add(file.path);
+                files.push(file);
             }
 
             return files;
         }
     );
 
-    ipcMain.handle(
+    handle(
         "pdf:select-output",
         async (event) => {
-            validateSender(event);
 
-            const result = await dialog.showOpenDialog(
-                getMainWindow(),
-                {
-                    properties: [
-                        "openDirectory",
-                        "createDirectory",
-                    ],
-                }
-            );
-
-            if (result.canceled) return null;
-
-            const folder = await fs.realpath(
-                result.filePaths[0]
-            );
+            const selected = await pickFolder(getMainWindow());
+            if (!selected) return null;
+            const folder = await fs.realpath(selected);
 
             authorisedFolders.add(folder);
 
@@ -164,10 +108,9 @@ function registerPDFHandlers(getMainWindow) {
         }
     );
 
-    ipcMain.handle(
+    handle(
         "pdf:execute",
         async (event, request) => {
-            validateSender(event);
 
             if (processing) {
                 throw new Error(
@@ -216,11 +159,7 @@ function registerPDFHandlers(getMainWindow) {
                     outputFolder
                 );
 
-                if (!authorisedFolders.has(folder)) {
-                    throw new Error(
-                        "Output folder has not been authorised."
-                    );
-                }
+                requireAuthorized(authorisedFolders, folder, "Output folder has not been authorised.");
 
                 let totalSize = 0;
 
@@ -231,11 +170,7 @@ function registerPDFHandlers(getMainWindow) {
                         inputPath
                     );
 
-                    if (!authorisedFiles.has(resolved)) {
-                        throw new Error(
-                            "Input file has not been authorised."
-                        );
-                    }
+                    requireAuthorized(authorisedFiles, resolved, "Input file has not been authorised.");
 
                     const extension = path
                         .extname(resolved)
@@ -279,14 +214,7 @@ function registerPDFHandlers(getMainWindow) {
 
                     settings,
 
-                    onProgress: (progress) => {
-                        if (!event.sender.isDestroyed()) {
-                            event.sender.send(
-                                "pdf:progress",
-                                progress
-                            );
-                        }
-                    },
+                    onProgress: progressReporter(event, "pdf:progress"),
                 });
 
                 for (const output of outputs) {
@@ -303,43 +231,8 @@ function registerPDFHandlers(getMainWindow) {
         }
     );
 
-    ipcMain.handle(
-        "pdf:open-file",
-        async (event, filePath) => {
-            validateSender(event);
-
-            const resolved = path.resolve(filePath);
-
-            if (!generatedFiles.has(resolved)) {
-                throw new Error(
-                    "File has not been authorised."
-                );
-            }
-
-            const error = await shell.openPath(resolved);
-
-            if (error) {
-                throw new Error(error);
-            }
-        }
-    );
-
-    ipcMain.handle(
-        "pdf:show-in-folder",
-        (event, filePath) => {
-            validateSender(event);
-
-            const resolved = path.resolve(filePath);
-
-            if (!generatedFiles.has(resolved)) {
-                throw new Error(
-                    "File has not been authorised."
-                );
-            }
-
-            shell.showItemInFolder(resolved);
-        }
-    );
+    registerOutputHandlers(handle, generatedFiles, "pdf:open-file",
+        "pdf:show-in-folder", "File has not been authorised.");
 }
 
 module.exports = {

@@ -1,8 +1,8 @@
 // electron/ipc/pdfEditorHandlers.cjs
 
-const { createSenderValidator } = require("./validateSender.cjs");
+const { IMAGE_EXTENSIONS, createHandlerRegistrar, registerOutputHandlers, pickFiles } = require("./ipcHelpers.cjs");
 
-const { ipcMain, dialog, shell } = require("electron");
+const { dialog } = require("electron");
 const { prepareImage } = require("../pdf/editor/prepareImage.cjs");
 const fs = require("node:fs/promises");
 const path = require("node:path");
@@ -19,32 +19,17 @@ function registerPDFEditorHandlers(
 
     let saving = false;
 
-    const validateSender = createSenderValidator(getMainWindow);
+    const handle = createHandlerRegistrar(getMainWindow);
 
-    ipcMain.handle(
+    handle(
         "pdf-editor:open",
         async (event) => {
-            validateSender(event);
 
-            const result = await dialog.showOpenDialog(
-                getMainWindow(),
-                {
-                    title: "Open PDF document",
-                    properties: ["openFile"],
-                    filters: [
-                        {
-                            name: "PDF Documents",
-                            extensions: ["pdf"],
-                        },
-                    ],
-                }
-            );
-
-            if (result.canceled) {
-                return null;
-            }
-
-            const filePath = await fs.realpath(result.filePaths[0]);
+            const [selected] = await pickFiles(getMainWindow(), {
+                title: "Open PDF document", name: "PDF Documents", extensions: ["pdf"],
+            });
+            if (!selected) return null;
+            const filePath = await fs.realpath(selected);
             const stats = await fs.stat(filePath);
 
             if (
@@ -80,57 +65,29 @@ function registerPDFEditorHandlers(
         }
     );
 
-    ipcMain.handle("pdf-editor:close",
+    handle("pdf-editor:close",
         (event, documentId) => {
-            validateSender(event);
             documents.delete(documentId);
         }
     );
 
-    ipcMain.handle(
+    handle(
         "pdf-editor:select-image",
         async (event) => {
-            validateSender(event);
 
-            const result = await dialog.showOpenDialog(
-                getMainWindow(),
-                {
-                    title: "Select image",
-                    properties: ["openFile"],
-
-                    filters: [
-                        {
-                            name: "Images",
-                            extensions: [
-                                "png",
-                                "jpg",
-                                "jpeg",
-                                "webp",
-                                "avif",
-                                "tif",
-                                "tiff",
-                                "gif",
-                                "svg",
-                            ],
-                        },
-                    ],
-                }
-            );
-
-            if (result.canceled) {
-                return null;
-            }
-
-            const filePath = await fs.realpath(result.filePaths[0]);
+            const [selected] = await pickFiles(getMainWindow(), {
+                title: "Select image", name: "Images", extensions: IMAGE_EXTENSIONS,
+            });
+            if (!selected) return null;
+            const filePath = await fs.realpath(selected);
 
             return prepareImage(filePath);
         }
     );
 
-    ipcMain.handle(
+    handle(
         "pdf-editor:save",
         async (event, request) => {
-            validateSender(event);
 
             if (saving) {
                 throw new Error("A PDF save operation is already running.");
@@ -189,37 +146,8 @@ function registerPDFEditorHandlers(
         }
     );
 
-    ipcMain.handle("pdf-editor:open-output",
-        async (event, filePath) => {
-            validateSender(event);
-
-            const resolved = path.resolve(filePath);
-
-            if (!savedFiles.has(resolved)) {
-                throw new Error("Unauthorised output file.");
-            }
-
-            const error = await shell.openPath(resolved);
-
-            if (error) {
-                throw new Error(error);
-            }
-        }
-    );
-
-    ipcMain.handle("pdf-editor:show-output",
-        (event, filePath) => {
-            validateSender(event);
-
-            const resolved = path.resolve(filePath);
-
-            if (!savedFiles.has(resolved)) {
-                throw new Error("Unauthorised output file.");
-            }
-
-            shell.showItemInFolder(resolved);
-        }
-    );
+    registerOutputHandlers(handle, savedFiles, "pdf-editor:open-output",
+        "pdf-editor:show-output", "Unauthorised output file.");
 }
 
 module.exports = {

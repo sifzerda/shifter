@@ -1,10 +1,9 @@
 
 // electron/main.cjs
 
-const { app, BrowserWindow, ipcMain, dialog } = require("electron");
+const { app, BrowserWindow } = require("electron");
 const path = require("node:path");
-const { createSenderValidator } = require("./ipc/validateSender.cjs");
-const fs = require("node:fs/promises");
+const { IMAGE_EXTENSIONS, createHandlerRegistrar, pickFiles, pickFolder, describeFile } = require("./ipc/ipcHelpers.cjs");
 const {
     registerConversionHandlers,
     authorizeFiles,
@@ -61,61 +60,35 @@ function createWindow() {
 }
 
 function registerHandlers() {
-    const validateSender = createSenderValidator(() => mainWindow);
-    ipcMain.handle("app:get-version", (event) => {
-        validateSender(event);
+    const handle = createHandlerRegistrar(() => mainWindow);
+    handle("app:get-version", (event) => {
         return app.getVersion();
     });
 
     // native file selection handler
-    ipcMain.handle("files:select", async (event) => {
-        validateSender(event);
-        const result = await dialog.showOpenDialog(mainWindow, {
+    handle("files:select", async (event) => {
+        const paths = await pickFiles(mainWindow, {
             title: "Select files to convert",
-            properties: ["openFile", "multiSelections"],
-
-            filters: [
-                {
-                    name: "Supported files",
-                    extensions: [
-                        "png", "jpg", "jpeg", "webp", "gif", "tiff", "tif", "svg", "avif",
-                        "mp3", "wav", "flac", "aac", "ogg", "m4a", "wma", "aiff", "aif", "opus",
-                        "mp4", "webm", "avi", "mov", "mkv", "mpeg", "mpg", "wmv",
-                        "pdf", "docx", "txt", "rtf", "odt", "html", "htm", "md", "markdown",
-                    ],
-                },
+            multiple: true,
+            name: "Supported files",
+            extensions: [
+                ...IMAGE_EXTENSIONS,
+                "mp3", "wav", "flac", "aac", "ogg", "m4a", "wma", "aiff", "aif", "opus",
+                "mp4", "webm", "avi", "mov", "mkv", "mpeg", "mpg", "wmv",
+                "pdf", "docx", "txt", "rtf", "odt", "html", "htm", "md", "markdown",
             ],
         });
-
-        if (result.canceled) return [];
-        authorizeFiles(result.filePaths);
-
-        return Promise.all(
-            result.filePaths.map(async (filePath) => {
-                const stats = await fs.stat(filePath);
-
-                return {
-                    path: filePath,
-                    name: path.basename(filePath),
-                    extension: path.extname(filePath)
-                        .slice(1)
-                        .toLowerCase(),
-                    size: stats.size,
-                };
-            })
-        );
+        const files = (await Promise.all(paths.map(describeFile))).filter(Boolean);
+        authorizeFiles(files.map((file) => file.path));
+        return files.map((file) => ({
+            ...file,
+            extension: path.extname(file.path).slice(1).toLowerCase(),
+        }));
     });
 
-    ipcMain.handle("files:select-output", async (event) => {
-        validateSender(event);
-        const result = await dialog.showOpenDialog(mainWindow, {
-            title: "Select output folder",
-            properties: ["openDirectory", "createDirectory"],
-        });
-
-        if (result.canceled) return null;
-
-        const folder = result.filePaths[0];
+    handle("files:select-output", async (event) => {
+        const folder = await pickFolder(mainWindow, "Select output folder");
+        if (!folder) return null;
 
         authorizeFolder(folder);
 

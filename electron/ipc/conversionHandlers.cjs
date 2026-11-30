@@ -1,8 +1,6 @@
 // electron/ipc/conversionHandlers.cjs
 
-const { createSenderValidator } = require("./validateSender.cjs");
-
-const { ipcMain, shell } = require("electron");
+const { createHandlerRegistrar, requireAuthorized, registerOutputHandlers, progressReporter } = require("./ipcHelpers.cjs");
 const path = require("node:path");
 const { convertAudio } = require("../converters/audio/audioConverter.cjs");
 const { convertImage } = require("../converters/images/imageConverter.cjs");
@@ -32,11 +30,10 @@ function authorizeFolder(folder) {
 }
 
 function registerConversionHandlers(getWindow) {
-    const validateSender = createSenderValidator(getWindow);
+    const handle = createHandlerRegistrar(getWindow);
 
-    ipcMain.handle("conversion:convert",
+    handle("conversion:convert",
         async (event, request) => {
-            validateSender(event);
 
             const {
                 jobId,
@@ -56,15 +53,8 @@ function registerConversionHandlers(getWindow) {
                 throw new Error("This converter is not available yet.");
             }
 
-            if (!selectedFiles.has(path.resolve(inputPath))) {
-                throw new Error("Input file is not authorized.");
-            }
-
-            if (
-                !selectedFolders.has(path.resolve(outputFolder))
-            ) {
-                throw new Error("Output folder is not authorized.");
-            }
+            requireAuthorized(selectedFiles, inputPath, "Input file is not authorized.");
+            requireAuthorized(selectedFolders, outputFolder, "Output folder is not authorized.");
 
             const result = await converter({
                 inputPath,
@@ -72,17 +62,7 @@ function registerConversionHandlers(getWindow) {
                 outputFormat,
                 settings,
 
-                onProgress: (progress) => {
-                    if (!event.sender.isDestroyed()) {
-                        event.sender.send(
-                            "conversion:progress",
-                            {
-                                jobId,
-                                progress,
-                            }
-                        );
-                    }
-                },
+                onProgress: progressReporter(event, "conversion:progress", (progress) => ({ jobId, progress })),
             });
 
             if (result.outputPath) {
@@ -103,36 +83,12 @@ function registerConversionHandlers(getWindow) {
         }
     );
 
-    ipcMain.handle("conversion:open-file",
-        async (event, filePath) => {
-            validateSender(event);
+    registerOutputHandlers(handle, convertedFiles, "conversion:open-file",
+        "conversion:show-in-folder", "Unauthorized file.");
 
-            if (!convertedFiles.has(path.resolve(filePath))) {
-                throw new Error("Unauthorized file.");
-            }
-
-            const error = await shell.openPath(filePath);
-
-            if (error) throw new Error(error);
-        }
-    );
-
-    ipcMain.handle("conversion:show-in-folder",
-        (event, filePath) => {
-            validateSender(event);
-
-            if (!convertedFiles.has(path.resolve(filePath))) {
-                throw new Error("Unauthorized file.");
-            }
-
-            shell.showItemInFolder(filePath);
-        }
-    );
-
-    ipcMain.handle(
+    handle(
         "conversion:document-engines",
         (event) => {
-            validateSender(event);
 
             return {
                 pandoc: {
