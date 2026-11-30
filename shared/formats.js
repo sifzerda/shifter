@@ -64,15 +64,17 @@ export const OUTPUT_FORMATS = {
     "avif",
   ],
 
-  audio: [
-    "mp3",
-    "wav",
-    "flac",
-    "aac",
-    "ogg",
-    "m4a",
-    "aiff",
-  ],
+audio: [
+  "mp3",
+  "wav",
+  "flac",
+  "aac",
+  "ogg",
+  "m4a",
+  "wma",
+  "aiff",
+  "opus",
+],
 
   video: [
     "mp4",
@@ -107,6 +109,7 @@ export function normalizeFormat(extension) {
 
   if (format === "jpeg") return "jpg";
   if (format === "tif") return "tiff";
+  if (format === "aif") return "aiff";
 
   return format;
 }
@@ -134,6 +137,7 @@ export function getOutputFormats(extension) {
 
 export const AVAILABLE_CONVERTERS = [
   "image",
+  "audio",
 ];
 
 export const DEFAULT_IMAGE_SETTINGS = {
@@ -147,4 +151,14 @@ export const DEFAULT_IMAGE_SETTINGS = {
   preserveAnimation: true,
   background: "#ffffff",
   lossless: false,
+};
+
+export const DEFAULT_AUDIO_SETTINGS = {
+  bitrate: 192,
+  sampleRate: "original",
+  channels: "original",
+  volume: 100,
+  preserveMetadata: true,
+  trimStart: "",
+  trimEnd: "",
 };

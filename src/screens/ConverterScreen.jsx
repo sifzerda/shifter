@@ -3,238 +3,231 @@
 import { useState } from "react";
 
 import {
-  Image,
-  Music,
-  Video,
-  FileText,
-  FolderOpen,
-  RefreshCw,
-  LoaderCircle,
+    Image,
+    Music,
+    Video,
+    FileText,
+    FolderOpen,
+    RefreshCw,
+    LoaderCircle,
 } from "lucide-react";
 
 import FileDropzone from "../components/FileDropzone";
 import FileQueue from "../components/FileQueue";
 import ImageSettings from "../settings/ImageSettings";
-
-import useConverterStore, {
-  STATUS,
-} from "../store/useConverterStore";
-
-import {
-  AVAILABLE_CONVERTERS,
-} from "../../shared/formats";
-
-import {
-  convertCategory,
-} from "../services/conversionService";
+import AudioSettings from "../settings/AudioSettings";
+import useConverterStore, { STATUS } from "../store/useConverterStore";
+import { AVAILABLE_CONVERTERS } from "../../shared/formats";
+import { convertCategory } from "../services/conversionService";
 
 const categories = {
-  image: {
-    title: "Image Converter",
-    description:
-      "Convert images between different file formats.",
-    Icon: Image,
-  },
+    image: {
+        title: "Image Converter",
+        description:
+            "Convert images between different file formats.",
+        Icon: Image,
+    },
 
-  audio: {
-    title: "Audio Converter",
-    description:
-      "Convert audio files between different formats.",
-    Icon: Music,
-  },
+    audio: {
+        title: "Audio Converter",
+        description:
+            "Convert audio files between different formats.",
+        Icon: Music,
+    },
 
-  video: {
-    title: "Video Converter",
-    description:
-      "Convert and compress video files.",
-    Icon: Video,
-  },
+    video: {
+        title: "Video Converter",
+        description:
+            "Convert and compress video files.",
+        Icon: Video,
+    },
 
-  document: {
-    title: "Document Converter",
-    description:
-      "Convert documents between supported formats.",
-    Icon: FileText,
-  },
+    document: {
+        title: "Document Converter",
+        description:
+            "Convert documents between supported formats.",
+        Icon: FileText,
+    },
 };
 
 export default function ConverterScreen() {
-  const category = useConverterStore(
-    (s) => s.category
-  );
+    const category = useConverterStore(
+        (s) => s.category
+    );
 
-  const allFiles = useConverterStore(
-    (s) => s.files
-  );
+    const allFiles = useConverterStore(
+        (s) => s.files
+    );
 
-  const outputFolder = useConverterStore(
-    (s) => s.outputFolder
-  );
+    const outputFolder = useConverterStore(
+        (s) => s.outputFolder
+    );
 
-  const setOutputFolder = useConverterStore(
-    (s) => s.setOutputFolder
-  );
+    const setOutputFolder = useConverterStore(
+        (s) => s.setOutputFolder
+    );
 
-  const isConverting = useConverterStore(
-    (s) => s.isConverting
-  );
+    const isConverting = useConverterStore(
+        (s) => s.isConverting
+    );
 
-  const [error, setError] = useState("");
+    const [error, setError] = useState("");
 
-  const { title, description, Icon } =
-    categories[category];
+    const { title, description, Icon } =
+        categories[category];
 
-  const files = allFiles.filter(
-    (file) => file.category === category
-  );
+    const files = allFiles.filter(
+        (file) => file.category === category
+    );
 
-  const pendingCount = files.filter(
-    (file) =>
-      file.status === STATUS.PENDING ||
-      file.status === STATUS.FAILED
-  ).length;
+    const pendingCount = files.filter(
+        (file) =>
+            file.status === STATUS.PENDING ||
+            file.status === STATUS.FAILED
+    ).length;
 
-  const completedCount = files.filter(
-    (file) => file.status === STATUS.COMPLETED
-  ).length;
+    const completedCount = files.filter(
+        (file) => file.status === STATUS.COMPLETED
+    ).length;
 
-  const available =
-    AVAILABLE_CONVERTERS.includes(category);
+    const available =
+        AVAILABLE_CONVERTERS.includes(category);
 
-  const canConvert =
-    available &&
-    !isConverting &&
-    Boolean(outputFolder) &&
-    pendingCount > 0;
+    const canConvert =
+        available &&
+        !isConverting &&
+        Boolean(outputFolder) &&
+        pendingCount > 0;
 
-  async function handleOutputFolder() {
-    setError("");
+    async function handleOutputFolder() {
+        setError("");
 
-    try {
-      const folder =
-        await window.electronAPI.selectOutputFolder();
+        try {
+            const folder =
+                await window.electronAPI.selectOutputFolder();
 
-      if (folder) setOutputFolder(folder);
-    } catch (error) {
-      setError(error.message);
+            if (folder) setOutputFolder(folder);
+        } catch (error) {
+            setError(error.message);
+        }
     }
-  }
 
-  async function handleConvert() {
-    setError("");
+    async function handleConvert() {
+        setError("");
 
-    try {
-      await convertCategory(category);
-    } catch (error) {
-      setError(error.message);
+        try {
+            await convertCategory(category);
+        } catch (error) {
+            setError(error.message);
+        }
     }
-  }
 
-  return (
-    <div className="flex min-h-full flex-col gap-6 p-8">
+    return (
+        <div className="flex min-h-full flex-col gap-6 p-8">
 
-      <header className="flex items-center gap-4">
+            <header className="flex items-center gap-4">
 
-        <div className="rounded-xl bg-accent/15 p-3 text-indigo-400">
-          <Icon size={30} />
+                <div className="rounded-xl bg-accent/15 p-3 text-indigo-400">
+                    <Icon size={30} />
+                </div>
+
+                <div>
+                    <h1 className="text-2xl font-bold">
+                        {title}
+                    </h1>
+
+                    <p className="mt-1 text-sm text-zinc-400">
+                        {description}
+                    </p>
+                </div>
+
+            </header>
+
+            <FileDropzone />
+
+            <FileQueue />
+
+            {category === "image" && <ImageSettings />}
+            {category === "audio" && <AudioSettings />}
+
+            <div className="mt-auto space-y-4">
+
+                <div className="flex items-center gap-4 rounded-xl border border-border bg-panel p-4">
+
+                    <FolderOpen
+                        size={24}
+                        className="text-zinc-400"
+                    />
+
+                    <div className="min-w-0 flex-1">
+
+                        <p className="text-sm font-medium">
+                            Output folder
+                        </p>
+
+                        <p className="mt-1 truncate text-xs text-zinc-500">
+                            {outputFolder ||
+                                "Select a destination folder"}
+                        </p>
+
+                    </div>
+
+                    <button
+                        disabled={isConverting}
+                        onClick={handleOutputFolder}
+                        className="rounded-lg bg-surface px-4 py-2 text-sm hover:bg-zinc-700 disabled:opacity-40"
+                    >
+                        Browse
+                    </button>
+
+                </div>
+
+                {error && (
+                    <p className="text-sm text-red-400">
+                        {error}
+                    </p>
+                )}
+
+                {completedCount > 0 && (
+                    <p className="text-sm text-emerald-400">
+                        {completedCount} of {files.length}
+                        {" "}files converted successfully.
+                    </p>
+                )}
+
+                <button
+                    disabled={!canConvert}
+                    onClick={handleConvert}
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-6 py-4 font-semibold hover:bg-accent-hover disabled:opacity-40"
+                >
+
+                    {isConverting ? (
+                        <>
+                            <LoaderCircle
+                                size={20}
+                                className="animate-spin"
+                            />
+                            Converting files...
+                        </>
+                    ) : (
+                        <>
+                            <RefreshCw size={20} />
+
+                            Convert {pendingCount || ""}{" "}
+                            {pendingCount === 1 ? "file" : "files"}
+                        </>
+                    )}
+
+                </button>
+
+                {!available && (
+                    <p className="text-center text-xs text-zinc-500">
+                        This conversion engine is not implemented yet.
+                    </p>
+                )}
+
+            </div>
+
         </div>
-
-        <div>
-          <h1 className="text-2xl font-bold">
-            {title}
-          </h1>
-
-          <p className="mt-1 text-sm text-zinc-400">
-            {description}
-          </p>
-        </div>
-
-      </header>
-
-      <FileDropzone />
-
-      <FileQueue />
-
-      {category === "image" && <ImageSettings />}
-
-      <div className="mt-auto space-y-4">
-
-        <div className="flex items-center gap-4 rounded-xl border border-border bg-panel p-4">
-
-          <FolderOpen
-            size={24}
-            className="text-zinc-400"
-          />
-
-          <div className="min-w-0 flex-1">
-
-            <p className="text-sm font-medium">
-              Output folder
-            </p>
-
-            <p className="mt-1 truncate text-xs text-zinc-500">
-              {outputFolder ||
-                "Select a destination folder"}
-            </p>
-
-          </div>
-
-          <button
-            disabled={isConverting}
-            onClick={handleOutputFolder}
-            className="rounded-lg bg-surface px-4 py-2 text-sm hover:bg-zinc-700 disabled:opacity-40"
-          >
-            Browse
-          </button>
-
-        </div>
-
-        {error && (
-          <p className="text-sm text-red-400">
-            {error}
-          </p>
-        )}
-
-        {completedCount > 0 && (
-          <p className="text-sm text-emerald-400">
-            {completedCount} of {files.length}
-            {" "}files converted successfully.
-          </p>
-        )}
-
-        <button
-          disabled={!canConvert}
-          onClick={handleConvert}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-6 py-4 font-semibold hover:bg-accent-hover disabled:opacity-40"
-        >
-
-          {isConverting ? (
-            <>
-              <LoaderCircle
-                size={20}
-                className="animate-spin"
-              />
-              Converting files...
-            </>
-          ) : (
-            <>
-              <RefreshCw size={20} />
-
-              Convert {pendingCount || ""}{" "}
-              {pendingCount === 1 ? "file" : "files"}
-            </>
-          )}
-
-        </button>
-
-        {!available && (
-          <p className="text-center text-xs text-zinc-500">
-            This conversion engine is not implemented yet.
-          </p>
-        )}
-
-      </div>
-
-    </div>
-  );
+    );
 }

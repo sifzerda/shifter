@@ -2,123 +2,128 @@
 
 const { ipcMain, shell } = require("electron");
 const path = require("node:path");
-
-const {
-  convertImage,
-} = require("../converters/imageConverter.cjs");
+const { convertAudio } = require("../converters/audioConverter.cjs");
+const { convertImage } = require("../converters/imageConverter.cjs");
 
 const selectedFiles = new Set();
 const selectedFolders = new Set();
 const convertedFiles = new Set();
 
 const converters = {
-  image: convertImage,
+    image: convertImage,
+    audio: convertAudio,
 };
 
 function authorizeFiles(files) {
-  for (const file of files) {
-    selectedFiles.add(path.resolve(file));
-  }
+    for (const file of files) {
+        selectedFiles.add(path.resolve(file));
+    }
 }
 
 function authorizeFolder(folder) {
-  selectedFolders.add(path.resolve(folder));
+    selectedFolders.add(path.resolve(folder));
 }
 
 function registerConversionHandlers(getWindow) {
-  function validateSender(event) {
-    const win = getWindow();
+    function validateSender(event) {
+        const win = getWindow();
 
-    if (
-      !win ||
-      win.isDestroyed() ||
-      event.sender !== win.webContents ||
-      event.senderFrame !== win.webContents.mainFrame
-    ) {
-      throw new Error("Unauthorized IPC request.");
+        if (
+            !win ||
+            win.isDestroyed() ||
+            event.sender !== win.webContents ||
+            event.senderFrame !== win.webContents.mainFrame
+        ) {
+            throw new Error("Unauthorized IPC request.");
+        }
     }
-  }
 
-  ipcMain.handle(
-    "conversion:convert",
-    async (event, request) => {
-      validateSender(event);
+    ipcMain.handle("conversion:convert",
+        async (event, request) => {
+            validateSender(event);
 
-      const {
-        category,
-        inputPath,
-        outputFolder,
-        outputFormat,
-        settings,
-      } = request;
+            const {
+                jobId,
+                category,
+                inputPath,
+                outputFolder,
+                outputFormat,
+                settings,
+            } = request;
 
-      const converter = converters[category];
+            const converter = converters[category];
 
-      if (
-        !Object.hasOwn(converters, category) ||
-        typeof converter !== "function"
-      ) {
-        throw new Error(
-          "This converter is not available yet."
-        );
-      }
+            if (
+                !Object.hasOwn(converters, category) ||
+                typeof converter !== "function"
+            ) {
+                throw new Error("This converter is not available yet.");
+            }
 
-      if (!selectedFiles.has(path.resolve(inputPath))) {
-        throw new Error("Input file is not authorized.");
-      }
+            if (!selectedFiles.has(path.resolve(inputPath))) {
+                throw new Error("Input file is not authorized.");
+            }
 
-      if (
-        !selectedFolders.has(path.resolve(outputFolder))
-      ) {
-        throw new Error("Output folder is not authorized.");
-      }
+            if (
+                !selectedFolders.has(path.resolve(outputFolder))
+            ) {
+                throw new Error("Output folder is not authorized.");
+            }
 
-      const result = await converter({
-        inputPath,
-        outputFolder,
-        outputFormat,
-        settings,
-      });
+            const result = await converter({
+                inputPath,
+                outputFolder,
+                outputFormat,
+                settings,
 
-      convertedFiles.add(
-        path.resolve(result.outputPath)
-      );
+                onProgress: (progress) => {
+                    if (!event.sender.isDestroyed()) {
+                        event.sender.send(
+                            "conversion:progress",
+                            {
+                                jobId,
+                                progress,
+                            }
+                        );
+                    }
+                },
+            });
 
-      return result;
-    }
-  );
+            convertedFiles.add(path.resolve(result.outputPath));
 
-  ipcMain.handle(
-    "conversion:open-file",
-    async (event, filePath) => {
-      validateSender(event);
+            return result;
+        }
+    );
 
-      if (!convertedFiles.has(path.resolve(filePath))) {
-        throw new Error("Unauthorized file.");
-      }
+    ipcMain.handle("conversion:open-file",
+        async (event, filePath) => {
+            validateSender(event);
 
-      const error = await shell.openPath(filePath);
+            if (!convertedFiles.has(path.resolve(filePath))) {
+                throw new Error("Unauthorized file.");
+            }
 
-      if (error) throw new Error(error);
-    }
-  );
+            const error = await shell.openPath(filePath);
 
-  ipcMain.handle(
-    "conversion:show-in-folder",
-    (event, filePath) => {
-      validateSender(event);
+            if (error) throw new Error(error);
+        }
+    );
 
-      if (!convertedFiles.has(path.resolve(filePath))) {
-        throw new Error("Unauthorized file.");
-      }
+    ipcMain.handle("conversion:show-in-folder",
+        (event, filePath) => {
+            validateSender(event);
 
-      shell.showItemInFolder(filePath);
-    }
-  );
+            if (!convertedFiles.has(path.resolve(filePath))) {
+                throw new Error("Unauthorized file.");
+            }
+
+            shell.showItemInFolder(filePath);
+        }
+    );
 }
 
 module.exports = {
-  registerConversionHandlers,
-  authorizeFiles,
-  authorizeFolder,
+    registerConversionHandlers,
+    authorizeFiles,
+    authorizeFolder,
 };

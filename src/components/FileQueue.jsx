@@ -3,370 +3,412 @@
 import { memo } from "react";
 
 import {
-  Image,
-  Music,
-  Video,
-  FileText,
-  X,
-  ArrowRight,
-  Files,
-  CheckCircle2,
-  AlertCircle,
-  LoaderCircle,
-  FolderOpen,
-  ExternalLink,
-  RotateCcw,
+    Image,
+    Music,
+    Video,
+    FileText,
+    X,
+    ArrowRight,
+    Files,
+    CheckCircle2,
+    AlertCircle,
+    LoaderCircle,
+    FolderOpen,
+    ExternalLink,
+    RotateCcw,
 } from "lucide-react";
-
+import formatDuration from "../utils/formatDuration";
 import useConverterStore, {
-  STATUS,
+    STATUS,
 } from "../store/useConverterStore";
 
 import formatFileSize from "../utils/formatFileSize";
 import { getOutputFormats } from "../../shared/formats";
 
 const icons = {
-  image: Image,
-  audio: Music,
-  video: Video,
-  document: FileText,
+    image: Image,
+    audio: Music,
+    video: Video,
+    document: FileText,
 };
 
 const statusConfig = {
-  pending: {
-    Icon: null,
-    label: "Pending",
-    color: "text-zinc-400",
-  },
-  converting: {
-    Icon: LoaderCircle,
-    label: "Converting",
-    color: "text-indigo-400",
-  },
-  completed: {
-    Icon: CheckCircle2,
-    label: "Completed",
-    color: "text-emerald-400",
-  },
-  failed: {
-    Icon: AlertCircle,
-    label: "Failed",
-    color: "text-red-400",
-  },
-  cancelled: {
-    Icon: X,
-    label: "Cancelled",
-    color: "text-zinc-400",
-  },
+    pending: {
+        Icon: null,
+        label: "Pending",
+        color: "text-zinc-400",
+    },
+    converting: {
+        Icon: LoaderCircle,
+        label: "Converting",
+        color: "text-indigo-400",
+    },
+    completed: {
+        Icon: CheckCircle2,
+        label: "Completed",
+        color: "text-emerald-400",
+    },
+    failed: {
+        Icon: AlertCircle,
+        label: "Failed",
+        color: "text-red-400",
+    },
+    cancelled: {
+        Icon: X,
+        label: "Cancelled",
+        color: "text-zinc-400",
+    },
 };
 
 function FileSizeResult({ file }) {
-  if (file.outputSize == null || !file.size) {
-    return null;
-  }
+    if (file.outputSize == null || !file.size) {
+        return null;
+    }
 
-  const difference =
-    ((file.size - file.outputSize) / file.size) * 100;
+    const difference =
+        ((file.size - file.outputSize) / file.size) * 100;
 
-  const smaller = difference >= 0;
+    const smaller = difference >= 0;
 
-  return (
-    <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
+    return (
+        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
 
-      <span className="text-zinc-400">
-        {formatFileSize(file.size)}
-      </span>
+            <span className="text-zinc-400">
+                {formatFileSize(file.size)}
+            </span>
 
-      <ArrowRight size={12} />
+            <ArrowRight size={12} />
 
-      <span className="text-zinc-200">
-        {formatFileSize(file.outputSize)}
-      </span>
+            <span className="text-zinc-200">
+                {formatFileSize(file.outputSize)}
+            </span>
 
-      <span
-        className={
-          smaller
-            ? "text-emerald-400"
-            : "text-amber-400"
-        }
-      >
-        {Math.abs(difference).toFixed(1)}%
-        {smaller ? " smaller" : " larger"}
-      </span>
+            <span
+                className={
+                    smaller
+                        ? "text-emerald-400"
+                        : "text-amber-400"
+                }
+            >
+                {Math.abs(difference).toFixed(1)}%
+                {smaller ? " smaller" : " larger"}
+            </span>
 
-    </div>
-  );
+        </div>
+    );
 }
 
 const FileRow = memo(function FileRow({
-  file,
-  isConverting,
+    file,
+    isConverting,
 }) {
-  const removeFile = useConverterStore(
-    (s) => s.removeFile
-  );
+    const removeFile = useConverterStore((s) => s.removeFile);
+    const updateFile = useConverterStore((s) => s.updateFile);
+    const Icon = icons[file.category] || FileText;
+    const formats = getOutputFormats(file.extension);
 
-  const updateFile = useConverterStore(
-    (s) => s.updateFile
-  );
+    const status = statusConfig[file.status] || statusConfig.pending;
 
-  const Icon = icons[file.category] || FileText;
-  const formats = getOutputFormats(file.extension);
+    const StatusIcon = status.Icon;
 
-  const status =
-    statusConfig[file.status] ||
-    statusConfig.pending;
+    const completed = file.status === STATUS.COMPLETED;
+    const converting = file.status === STATUS.CONVERTING;
 
-  const StatusIcon = status.Icon;
-
-  const completed =
-    file.status === STATUS.COMPLETED;
-
-  const converting =
-    file.status === STATUS.CONVERTING;
-
-  function resetFile(outputFormat = file.outputFormat) {
-    updateFile(file.id, {
-      outputFormat,
-      status: STATUS.PENDING,
-      progress: 0,
-      outputPath: null,
-      outputSize: null,
-      outputWidth: null,
-      outputHeight: null,
-      error: null,
-    });
-  }
-
-  async function handleFileAction(action) {
-    try {
-      await action(file.outputPath);
-    } catch (error) {
-      updateFile(file.id, {
-        error: error.message,
-      });
+    function resetFile(outputFormat = file.outputFormat) {
+        updateFile(file.id, {
+            outputFormat,
+            status: STATUS.PENDING,
+            progress: 0,
+            outputPath: null,
+            outputSize: null,
+            outputWidth: null,
+            outputHeight: null,
+            outputDuration: null,
+            outputSampleRate: null,
+            outputChannels: null,
+            outputBitrate: null,
+            outputCodec: null,
+            error: null,
+        });
     }
-  }
 
-  return (
-    <div className="border-b border-border p-4 last:border-b-0">
+    async function handleFileAction(action) {
+        try {
+            await action(file.outputPath);
+        } catch (error) {
+            updateFile(file.id, {
+                error: error.message,
+            });
+        }
+    }
 
-      <div className="flex items-center gap-4">
+    return (
+        <div className="border-b border-border p-4 last:border-b-0">
 
-        <div className="rounded-lg bg-surface p-3">
-          <Icon
-            size={22}
-            className="text-indigo-400"
-          />
+            <div className="flex items-center gap-4">
+
+                <div className="rounded-lg bg-surface p-3">
+                    <Icon
+                        size={22}
+                        className="text-indigo-400"
+                    />
+                </div>
+
+                <div className="min-w-0 flex-1">
+
+                    <p className="truncate text-sm font-medium">
+                        {file.name}
+                    </p>
+
+                    {completed ? (
+                        <FileSizeResult file={file} />
+                    ) : (
+                        <p className="mt-1 text-xs text-zinc-500">
+                            {formatFileSize(file.size)}
+                        </p>
+                    )}
+
+                    {completed && file.outputWidth && (
+                        <p className="mt-1 text-xs text-zinc-500">
+                            {file.outputWidth} × {file.outputHeight} px
+                        </p>
+                    )}
+
+                    {completed && file.category === "audio" && (
+
+
+
+                        <div className="mt-1 flex flex-wrap gap-2 text-xs text-zinc-500">
+
+                            {file.outputDuration != null && (
+                                <span>
+                                    {formatDuration(file.outputDuration)}
+                                </span>
+                            )}
+
+                            {file.outputSampleRate && (
+                                <span>
+                                    {file.outputSampleRate.toLocaleString()} Hz
+                                </span>
+                            )}
+
+                            {file.outputBitrate && (
+                                <span>
+                                    {Math.round(file.outputBitrate / 1000)} kbps
+                                </span>
+                            )}
+
+                            {file.outputChannels && (
+                                <span>
+                                    {file.outputChannels === 1
+                                        ? "Mono"
+                                        : file.outputChannels === 2
+                                            ? "Stereo"
+                                            : `${file.outputChannels} channels`}
+                                </span>
+                            )}
+
+                        </div>
+                    )}
+
+                </div>
+
+                <span className="rounded bg-surface px-2 py-1 text-xs uppercase">
+                    {file.extension}
+                </span>
+
+                <ArrowRight
+                    size={15}
+                    className="text-zinc-500"
+                />
+
+                <select
+                    disabled={isConverting}
+                    value={file.outputFormat}
+                    onChange={(event) =>
+                        resetFile(event.target.value)
+                    }
+                    className="w-24 rounded-lg border border-border bg-surface px-3 py-2 text-sm uppercase"
+                >
+                    {formats.map((format) => (
+                        <option key={format} value={format}>
+                            {format.toUpperCase()}
+                        </option>
+                    ))}
+                </select>
+
+                <div
+                    className={`flex w-28 items-center gap-2 text-xs ${status.color}`}
+                >
+
+                    {StatusIcon && (
+                        <StatusIcon
+                            size={16}
+                            className={
+                                converting ? "animate-spin" : ""
+                            }
+                        />
+                    )}
+
+                    {status.label}
+
+                </div>
+
+                <button
+                    disabled={isConverting}
+                    title="Remove file"
+                    aria-label={`Remove ${file.name}`}
+                    onClick={() => removeFile(file.id)}
+                    className="rounded-lg p-2 text-zinc-500 hover:text-red-400 disabled:opacity-30"
+                >
+                    <X size={18} />
+                </button>
+
+            </div>
+
+            {converting && (
+                <div className="mt-3 space-y-2">
+
+                    <div className="flex justify-between text-xs text-zinc-400">
+
+                        <span>Converting...</span>
+
+                        {file.progress != null && (
+                            <span>{file.progress}%</span>
+                        )}
+
+                    </div>
+
+                    <div className="overflow-hidden rounded-full bg-surface">
+
+                        {file.progress == null ? (
+                            <div className="h-1.5 w-full animate-pulse rounded-full bg-accent" />
+                        ) : (
+                            <div
+                                className="h-1.5 rounded-full bg-accent transition-all duration-200"
+                                style={{
+                                    width: `${file.progress}%`,
+                                }}
+                            />
+                        )}
+
+                    </div>
+
+                </div>
+            )}
+
+            {completed && (
+                <div className="mt-3 flex flex-wrap gap-4 pl-1">
+
+                    <button
+                        onClick={() =>
+                            handleFileAction(
+                                window.electronAPI.openFile
+                            )
+                        }
+                        className="flex items-center gap-2 text-xs text-zinc-400 hover:text-white"
+                    >
+                        <ExternalLink size={14} />
+                        Open file
+                    </button>
+
+                    <button
+                        onClick={() =>
+                            handleFileAction(
+                                window.electronAPI.showInFolder
+                            )
+                        }
+                        className="flex items-center gap-2 text-xs text-zinc-400 hover:text-white"
+                    >
+                        <FolderOpen size={14} />
+                        Show in folder
+                    </button>
+
+                    <button
+                        disabled={isConverting}
+                        onClick={() => resetFile()}
+                        className="flex items-center gap-2 text-xs text-zinc-400 hover:text-white"
+                    >
+                        <RotateCcw size={14} />
+                        Convert again
+                    </button>
+
+                </div>
+            )}
+
+            {file.error && (
+                <p className="mt-3 text-xs text-red-400">
+                    {file.error}
+                </p>
+            )}
+
         </div>
-
-        <div className="min-w-0 flex-1">
-
-          <p className="truncate text-sm font-medium">
-            {file.name}
-          </p>
-
-          {completed ? (
-            <FileSizeResult file={file} />
-          ) : (
-            <p className="mt-1 text-xs text-zinc-500">
-              {formatFileSize(file.size)}
-            </p>
-          )}
-
-          {completed && file.outputWidth && (
-            <p className="mt-1 text-xs text-zinc-500">
-              {file.outputWidth} × {file.outputHeight} px
-            </p>
-          )}
-
-        </div>
-
-        <span className="rounded bg-surface px-2 py-1 text-xs uppercase">
-          {file.extension}
-        </span>
-
-        <ArrowRight
-          size={15}
-          className="text-zinc-500"
-        />
-
-        <select
-          disabled={isConverting}
-          value={file.outputFormat}
-          onChange={(event) =>
-            resetFile(event.target.value)
-          }
-          className="w-24 rounded-lg border border-border bg-surface px-3 py-2 text-sm uppercase"
-        >
-          {formats.map((format) => (
-            <option key={format} value={format}>
-              {format.toUpperCase()}
-            </option>
-          ))}
-        </select>
-
-        <div
-          className={`flex w-28 items-center gap-2 text-xs ${status.color}`}
-        >
-
-          {StatusIcon && (
-            <StatusIcon
-              size={16}
-              className={
-                converting ? "animate-spin" : ""
-              }
-            />
-          )}
-
-          {status.label}
-
-        </div>
-
-        <button
-          disabled={isConverting}
-          title="Remove file"
-          aria-label={`Remove ${file.name}`}
-          onClick={() => removeFile(file.id)}
-          className="rounded-lg p-2 text-zinc-500 hover:text-red-400 disabled:opacity-30"
-        >
-          <X size={18} />
-        </button>
-
-      </div>
-
-      {converting && (
-        <div className="mt-3 overflow-hidden rounded-full bg-surface">
-
-          <div className="h-1.5 w-full animate-pulse rounded-full bg-accent" />
-
-        </div>
-      )}
-
-      {completed && (
-        <div className="mt-3 flex flex-wrap gap-4 pl-1">
-
-          <button
-            onClick={() =>
-              handleFileAction(
-                window.electronAPI.openFile
-              )
-            }
-            className="flex items-center gap-2 text-xs text-zinc-400 hover:text-white"
-          >
-            <ExternalLink size={14} />
-            Open file
-          </button>
-
-          <button
-            onClick={() =>
-              handleFileAction(
-                window.electronAPI.showInFolder
-              )
-            }
-            className="flex items-center gap-2 text-xs text-zinc-400 hover:text-white"
-          >
-            <FolderOpen size={14} />
-            Show in folder
-          </button>
-
-          <button
-            disabled={isConverting}
-            onClick={() => resetFile()}
-            className="flex items-center gap-2 text-xs text-zinc-400 hover:text-white"
-          >
-            <RotateCcw size={14} />
-            Convert again
-          </button>
-
-        </div>
-      )}
-
-      {file.error && (
-        <p className="mt-3 text-xs text-red-400">
-          {file.error}
-        </p>
-      )}
-
-    </div>
-  );
+    );
 });
 
 export default function FileQueue() {
-  const allFiles = useConverterStore((s) => s.files);
+    const allFiles = useConverterStore((s) => s.files);
+    const category = useConverterStore((s) => s.category);
+    const clearCategory = useConverterStore((s) => s.clearCategory);
+    const isConverting = useConverterStore((s) => s.isConverting);
+    const files = allFiles.filter((file) => file.category === category);
 
-  const category = useConverterStore(
-    (s) => s.category
-  );
+    return (
+        <section>
 
-  const clearCategory = useConverterStore(
-    (s) => s.clearCategory
-  );
+            <div className="mb-3 flex items-center justify-between">
 
-  const isConverting = useConverterStore(
-    (s) => s.isConverting
-  );
+                <h2 className="font-semibold">
+                    Conversion queue
 
-  const files = allFiles.filter(
-    (file) => file.category === category
-  );
+                    <span className="ml-2 text-sm font-normal text-zinc-500">
+                        ({files.length})
+                    </span>
+                </h2>
 
-  return (
-    <section>
+                {files.length > 0 && (
+                    <button
+                        disabled={isConverting}
+                        onClick={() => clearCategory(category)}
+                        className="text-sm text-zinc-400 hover:text-red-400 disabled:opacity-40"
+                    >
+                        Clear queue
+                    </button>
+                )}
 
-      <div className="mb-3 flex items-center justify-between">
+            </div>
 
-        <h2 className="font-semibold">
-          Conversion queue
+            <div className="overflow-hidden rounded-xl border border-border bg-panel">
 
-          <span className="ml-2 text-sm font-normal text-zinc-500">
-            ({files.length})
-          </span>
-        </h2>
+                {files.length === 0 ? (
+                    <div className="p-10 text-center">
 
-        {files.length > 0 && (
-          <button
-            disabled={isConverting}
-            onClick={() => clearCategory(category)}
-            className="text-sm text-zinc-400 hover:text-red-400 disabled:opacity-40"
-          >
-            Clear queue
-          </button>
-        )}
+                        <Files
+                            size={32}
+                            className="mx-auto mb-3 text-zinc-600"
+                        />
 
-      </div>
+                        <p className="text-sm text-zinc-400">
+                            No files added
+                        </p>
 
-      <div className="overflow-hidden rounded-xl border border-border bg-panel">
+                        <p className="mt-1 text-xs text-zinc-600">
+                            Add files to begin a conversion.
+                        </p>
 
-        {files.length === 0 ? (
-          <div className="p-10 text-center">
+                    </div>
+                ) : (
+                    files.map((file) => (
+                        <FileRow
+                            key={file.id}
+                            file={file}
+                            isConverting={isConverting}
+                        />
+                    ))
+                )}
 
-            <Files
-              size={32}
-              className="mx-auto mb-3 text-zinc-600"
-            />
+            </div>
 
-            <p className="text-sm text-zinc-400">
-              No files added
-            </p>
-
-            <p className="mt-1 text-xs text-zinc-600">
-              Add files to begin a conversion.
-            </p>
-
-          </div>
-        ) : (
-          files.map((file) => (
-            <FileRow
-              key={file.id}
-              file={file}
-              isConverting={isConverting}
-            />
-          ))
-        )}
-
-      </div>
-
-    </section>
-  );
+        </section>
+    );
 }

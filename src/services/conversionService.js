@@ -8,6 +8,10 @@ import {
   AVAILABLE_CONVERTERS,
 } from "../../shared/formats";
 
+function getCategorySettings(state, category) {
+  return state[`${category}Settings`] || {};
+}
+
 export async function convertCategory(category) {
   const state = useConverterStore.getState();
 
@@ -20,7 +24,9 @@ export async function convertCategory(category) {
   }
 
   if (!state.outputFolder) {
-    throw new Error("Please select an output folder.");
+    throw new Error(
+      "Please select an output folder."
+    );
   }
 
   const files = state.files.filter(
@@ -38,35 +44,69 @@ export async function convertCategory(category) {
     updateFile,
     setIsConverting,
     outputFolder,
-    imageSettings,
   } = state;
+
+  const categorySettings =
+    getCategorySettings(state, category);
+
+  let activeJobId = null;
+  let unsubscribe = () => {};
 
   setIsConverting(true);
 
   try {
+    unsubscribe =
+      window.electronAPI.onConversionProgress(
+        ({ jobId, progress }) => {
+          if (jobId !== activeJobId) return;
+
+          updateFile(jobId, {
+            progress: Math.min(
+              99,
+              Math.max(0, progress)
+            ),
+          });
+        }
+      );
+
     for (const file of files) {
+      activeJobId = file.id;
+
       updateFile(file.id, {
         status: STATUS.CONVERTING,
+
         progress: null,
         error: null,
+
         outputPath: null,
         outputSize: null,
+
+        outputWidth: null,
+        outputHeight: null,
+
+        outputDuration: null,
+        outputSampleRate: null,
+        outputChannels: null,
+        outputBitrate: null,
+        outputCodec: null,
       });
 
       try {
         const settings = {
-          ...(category === "image"
-            ? imageSettings
-            : {}),
+          ...categorySettings,
           ...file.settings,
         };
 
         const result =
           await window.electronAPI.convertFile({
+            jobId: file.id,
+
             category: file.category,
             inputPath: file.path,
+
             outputFolder,
             outputFormat: file.outputFormat,
+
             settings,
           });
 
@@ -76,8 +116,23 @@ export async function convertCategory(category) {
 
           outputPath: result.outputPath,
           outputSize: result.outputSize,
-          outputWidth: result.width,
-          outputHeight: result.height,
+
+          outputWidth: result.width ?? null,
+          outputHeight: result.height ?? null,
+
+          outputDuration: result.duration ?? null,
+
+          outputSampleRate:
+            result.sampleRate ?? null,
+
+          outputChannels:
+            result.channels ?? null,
+
+          outputBitrate:
+            result.bitrate ?? null,
+
+          outputCodec:
+            result.codec ?? null,
 
           error: null,
         });
@@ -87,9 +142,12 @@ export async function convertCategory(category) {
           progress: 0,
           error: error.message,
         });
+      } finally {
+        activeJobId = null;
       }
     }
   } finally {
+    unsubscribe();
     setIsConverting(false);
   }
 }

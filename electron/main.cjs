@@ -45,9 +45,7 @@ function createWindow() {
     if (isDev) {
         mainWindow.loadURL("http://127.0.0.1:5173");
     } else {
-        mainWindow.loadFile(
-            path.join(__dirname, "../dist/index.html")
-        );
+        mainWindow.loadFile(path.join(__dirname, "../dist/index.html"));
     }
 
     mainWindow.on("closed", () => {
@@ -60,6 +58,7 @@ function registerHandlers() {
         return app.getVersion();
     });
 
+    // native file selection handler
     ipcMain.handle("files:select", async () => {
         const result = await dialog.showOpenDialog(mainWindow, {
             title: "Select files to convert",
@@ -69,14 +68,10 @@ function registerHandlers() {
                 {
                     name: "Supported files",
                     extensions: [
-                        "png", "jpg", "jpeg", "webp", "gif",
-                        "bmp", "tiff", "tif", "svg", "ico", "avif",
-                        "mp3", "wav", "flac", "aac", "ogg",
-                        "m4a", "wma", "aiff",
-                        "mp4", "webm", "avi", "mov", "mkv",
-                        "mpeg", "wmv",
-                        "pdf", "docx", "doc", "txt",
-                        "rtf", "odt", "html", "md",
+                        "png", "jpg", "jpeg", "webp", "gif", "tiff", "tif", "svg", "avif",
+                        "mp3", "wav", "flac", "aac", "ogg", "m4a", "wma", "aiff",  "aif", "opus",
+                        "mp4", "webm", "avi", "mov", "mkv", "mpeg", "wmv",
+                        "pdf", "docx", "doc", "txt", "rtf", "odt", "html", "md",
                     ],
                 },
             ],

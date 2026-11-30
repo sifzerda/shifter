@@ -1,7 +1,7 @@
 # electron-builder.yml
 
-appId: com.fileconverter.desktop
-productName: File Converter
+appId: com.shifter.desktop
+productName: Shifter
 
 directories:
   output: release
@@ -17,6 +17,8 @@ asar: true
 asarUnpack:
   - "**/node_modules/sharp/**/*"
   - "**/node_modules/@img/**/*"
+  - "**/node_modules/ffmpeg-static/**/*"
+  - "**/node_modules/ffprobe-static/**/*"
 
 win:
   target:
