@@ -3,6 +3,7 @@
 import useConverterStore, { STATUS } from "../store/useConverterStore";
 import { AVAILABLE_CONVERTERS } from "../../shared/formats";
 import usePDFStore from "../store/usePDFStore";
+import { getConversionOutput } from "../utils/conversionResult";
 
 function getCategorySettings(state, category) {
     return state[`${category}Settings`] || {};
@@ -53,7 +54,7 @@ export async function convertCategory(category) {
         unsubscribe =
             window.electronAPI.onConversionProgress(
                 ({ jobId, progress }) => {
-                    if (jobId !== activeJobId) return;
+                    if (jobId !== activeJobId || !Number.isFinite(progress)) return;
 
                     updateFile(jobId, {
                         progress: Math.min(
@@ -73,26 +74,7 @@ export async function convertCategory(category) {
                 progress: null,
                 error: null,
 
-                outputPath: null,
-                outputSize: null,
-
-                outputWidth: null,
-                outputHeight: null,
-
-                outputDuration: null,
-                outputSampleRate: null,
-                outputChannels: null,
-                outputBitrate: null,
-                outputCodec: null,
-
-                outputFrameRate: null,
-                outputVideoBitrate: null,
-                outputAudioCodec: null,
-
-                outputFiles: [],
-                outputCount: 0,
-                outputPageCount: null,
-
+                ...getConversionOutput(),
             });
 
             try {
@@ -118,29 +100,7 @@ export async function convertCategory(category) {
                     status: STATUS.COMPLETED,
                     progress: 100,
 
-                    outputPath: result.outputPath,
-                    outputSize: result.outputSize,
-
-                    outputWidth: result.width ?? null,
-                    outputHeight: result.height ?? null,
-
-                    outputDuration: result.duration ?? null,
-
-                    outputSampleRate: result.sampleRate ?? null,
-                    outputChannels: result.channels ?? null,
-
-                    outputBitrate: result.bitrate ?? null,
-                    outputCodec: result.codec ?? null,
-
-                    outputFrameRate: result.frameRate ?? null,
-                    outputVideoBitrate: result.videoBitrate ?? null,
-                    outputAudioCodec: result.audioCodec ?? null,
-
-
-                    outputFiles: result.outputFiles ?? [],
-                    outputCount: result.outputCount ?? (result.outputPath ? 1 : 0),
-                    outputPageCount: result.pageCount ?? null,
-
+                    ...getConversionOutput(result),
                     error: null,
                 });
 
@@ -148,14 +108,17 @@ export async function convertCategory(category) {
                 updateFile(file.id, {
                     status: STATUS.FAILED,
                     progress: 0,
-                    error: error.message,
+                    error: error instanceof Error ? error.message : String(error),
                 });
             } finally {
                 activeJobId = null;
             }
         }
     } finally {
-        unsubscribe();
-        setIsConverting(false);
+        try {
+            unsubscribe();
+        } finally {
+            setIsConverting(false);
+        }
     }
 }

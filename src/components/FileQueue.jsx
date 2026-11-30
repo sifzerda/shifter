@@ -1,6 +1,7 @@
 // src/components/FileQueue.jsx
 
 import { memo } from "react";
+import { getConversionOutput } from "../utils/conversionResult";
 
 import {
     Image,
@@ -119,21 +120,7 @@ const FileRow = memo(function FileRow({ file, isConverting }) {
             outputFormat,
             status: STATUS.PENDING,
             progress: 0,
-            outputPath: null,
-            outputSize: null,
-            outputWidth: null,
-            outputHeight: null,
-            outputDuration: null,
-            outputSampleRate: null,
-            outputChannels: null,
-            outputBitrate: null,
-            outputCodec: null,
-            outputFrameRate: null,
-            outputVideoBitrate: null,
-            outputAudioCodec: null,
-            outputFiles: [],
-            outputCount: 0,
-            outputPageCount: null,
+            ...getConversionOutput(),
             error: null,
         });
     }
