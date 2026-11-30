@@ -13,6 +13,55 @@ const {
 } = require("./drawObjects.cjs");
 
 const MAX_OBJECTS = 5000;
+const MAX_ASSETS = 200;
+const MAX_TOTAL_ASSET_SIZE = 100 * 1024 * 1024;
+
+function createAssetRegistry(assets) {
+    if (
+        !Array.isArray(assets) ||
+        assets.length > MAX_ASSETS
+    ) {
+        throw new Error(
+            "Invalid number of image assets."
+        );
+    }
+
+    const registry = new Map();
+
+    let totalSize = 0;
+
+    for (const asset of assets) {
+        if (
+            !asset ||
+            typeof asset.id !== "string" ||
+            !asset.id ||
+            registry.has(asset.id) ||
+            typeof asset.dataUrl !== "string" ||
+            !asset.dataUrl.startsWith(
+                "data:image/png;base64,"
+            )
+        ) {
+            throw new Error(
+                "Invalid image asset."
+            );
+        }
+
+        totalSize += Buffer.byteLength(
+            asset.dataUrl,
+            "utf8"
+        );
+
+        if (totalSize > MAX_TOTAL_ASSET_SIZE) {
+            throw new Error(
+                "Combined image assets exceed the size limit."
+            );
+        }
+
+        registry.set(asset.id, asset);
+    }
+
+    return registry;
+}
 
 async function exportPDF({
     sourceBytes,
@@ -21,6 +70,7 @@ async function exportPDF({
     pages,
 
     objects = [],
+    assets = [],
 }) {
     const source = await PDFDocument.load(
         sourceBytes
@@ -124,6 +174,8 @@ async function exportPDF({
     const output = await PDFDocument.create();
 
     const fontCache = new Map();
+    const imageCache = new Map();
+    const assetRegistry = createAssetRegistry(assets);
 
     const copiedPages = await output.copyPages(
         source,
@@ -160,6 +212,10 @@ async function exportPDF({
                 [],
 
             fontCache,
+
+            assets: assetRegistry,
+
+            imageCache,
         });
 
         const rotation =
@@ -191,9 +247,9 @@ async function exportPDF({
     try {
         await handle.writeFile(bytes);
     } catch (error) {
-        await handle.close().catch(() => {});
+        await handle.close().catch(() => { });
 
-        await fs.unlink(outputPath).catch(() => {});
+        await fs.unlink(outputPath).catch(() => { });
 
         throw error;
     }

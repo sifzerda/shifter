@@ -1,20 +1,9 @@
 // src/components/pdf-editor/EditableObject.jsx
 
-import {
-    memo,
-    useEffect,
-    useRef,
-    useState,
-} from "react";
-
-import {
-    Move,
-} from "lucide-react";
-
-import {
-    clamp,
-    getPointerPosition,
-} from "../../utils/editorGeometry";
+import { memo, useEffect, useRef, useState } from "react";
+import { Move } from "lucide-react";
+import usePDFEditorStore from "../../store/usePDFEditorStore";
+import { clamp, getPointerPosition, resizeProportional } from "../../utils/editorGeometry";
 
 const HANDLES = [
     { id: "nw", left: "0%", top: "0%", cursor: "nwse-resize" },
@@ -29,52 +18,32 @@ const HANDLES = [
     { id: "se", left: "100%", top: "100%", cursor: "nwse-resize" },
 ];
 
-function resizeObject(
-    object,
-    dx,
-    dy,
-    direction,
-    geometry
-) {
+function resizeObject(object, dx, dy, direction, geometry) {
     let left = object.x;
     let top = object.y;
+    let right = object.x + object.width;
+    let bottom = object.y + object.height;
 
-    let right =
-        object.x + object.width;
-
-    let bottom =
-        object.y + object.height;
+    if (
+        ["image", "signature"].includes(object.type) && object.lockAspectRatio
+    ) {
+        return resizeProportional(object, dx, dy, direction, geometry);
+    }
 
     if (direction.includes("w")) {
-        left = clamp(
-            left + dx,
-            0,
-            right - 4
-        );
+        left = clamp(left + dx, 0, right - 4);
     }
 
     if (direction.includes("e")) {
-        right = clamp(
-            right + dx,
-            left + 4,
-            geometry.width
-        );
+        right = clamp(right + dx, left + 4, geometry.width);
     }
 
     if (direction.includes("n")) {
-        top = clamp(
-            top + dy,
-            0,
-            bottom - 4
-        );
+        top = clamp(top + dy, 0, bottom - 4);
     }
 
     if (direction.includes("s")) {
-        bottom = clamp(
-            bottom + dy,
-            top + 4,
-            geometry.height
-        );
+        bottom = clamp(bottom + dy, top + 4, geometry.height);
     }
 
     return {
@@ -101,19 +70,13 @@ function getFontFamily(font) {
 function Mark({ object }) {
     const check = object.type === "check";
 
-    const thickness = Math.min(
-        object.thickness,
-        object.width / 3,
-        object.height / 3
-    );
+    const thickness = Math.min(object.thickness, object.width / 3, object.height / 3);
 
     return (
         <svg
             width="100%"
             height="100%"
-
             viewBox={`0 0 ${object.width} ${object.height}`}
-
             className="pointer-events-none block"
         >
             {check ? (
@@ -125,13 +88,9 @@ function Mark({ object }) {
                     `}
 
                     fill="none"
-
                     stroke={object.color}
-
                     strokeWidth={thickness}
-
                     strokeLinecap="round"
-
                     strokeLinejoin="round"
                 />
             ) : (
@@ -145,11 +104,8 @@ function Mark({ object }) {
                     `}
 
                     fill="none"
-
                     stroke={object.color}
-
                     strokeWidth={thickness}
-
                     strokeLinecap="round"
                 />
             )}
@@ -160,21 +116,15 @@ function Mark({ object }) {
 function EditableObject({
     object,
     geometry,
-
     surfaceRef,
-
     selected,
-
     disabled,
-
     onSelect,
     onUpdate,
 }) {
-    const [draft, setDraft] =
-        useState(null);
-
+    const [draft, setDraft] = useState(null);
+    const asset = usePDFEditorStore((state) => state.assets[object.assetId]);
     const interaction = useRef(null);
-
     const textareaRef = useRef(null);
 
     const current = draft || object;
@@ -188,22 +138,11 @@ function EditableObject({
         ) {
             textareaRef.current?.focus();
         }
-    }, [
-        selected,
-        object.id,
-        object.type,
-        disabled,
-    ]);
+    }, [selected, object.id, object.type, disabled]);
 
-    function startInteraction(
-        event,
-        mode,
-        direction = null
-    ) {
+    function startInteraction(event, mode, direction = null) {
         if (
-            disabled ||
-            event.button !== 0 ||
-            !surfaceRef.current
+            disabled || event.button !== 0 || !surfaceRef.current
         ) {
             return;
         }
@@ -213,75 +152,42 @@ function EditableObject({
 
         onSelect(object.id);
 
-        const start = getPointerPosition(
-            event,
-            surfaceRef.current,
-            geometry
-        );
+        const start = getPointerPosition(event, surfaceRef.current, geometry);
 
         interaction.current = {
             mode,
             direction,
-
             start,
-
             original: object,
-
             latest: object,
         };
 
-        event.currentTarget.setPointerCapture(
-            event.pointerId
-        );
+        event.currentTarget.setPointerCapture(event.pointerId);
     }
 
     function moveInteraction(event) {
         const session = interaction.current;
 
         if (
-            !session ||
-            !surfaceRef.current
+            !session || !surfaceRef.current
         ) {
             return;
         }
 
         event.stopPropagation();
 
-        const position = getPointerPosition(
-            event,
-            surfaceRef.current,
-            geometry
-        );
+        const position = getPointerPosition(event, surfaceRef.current, geometry);
 
-        const dx =
-            position.x - session.start.x;
-
-        const dy =
-            position.y - session.start.y;
-
+        const dx = position.x - session.start.x;
+        const dy = position.y - session.start.y;
         const original = session.original;
 
         let changes;
 
         if (session.mode === "move") {
             changes = {
-                x: clamp(
-                    original.x + dx,
-                    0,
-                    Math.max(
-                        0,
-                        geometry.width - original.width
-                    )
-                ),
-
-                y: clamp(
-                    original.y + dy,
-                    0,
-                    Math.max(
-                        0,
-                        geometry.height - original.height
-                    )
-                ),
+                x: clamp(original.x + dx, 0, Math.max(0, geometry.width - original.width)),
+                y: clamp(original.y + dy, 0, Math.max(0, geometry.height - original.height)),
             };
         } else {
             changes = resizeObject(
@@ -330,13 +236,9 @@ function EditableObject({
         }
 
         if (
-            event.currentTarget.hasPointerCapture(
-                event.pointerId
-            )
+            event.currentTarget.hasPointerCapture(event.pointerId)
         ) {
-            event.currentTarget.releasePointerCapture(
-                event.pointerId
-            );
+            event.currentTarget.releasePointerCapture(event.pointerId);
         }
     }
 
@@ -347,11 +249,8 @@ function EditableObject({
 
     const interactionHandlers = {
         onPointerMove: moveInteraction,
-
         onPointerUp: finishInteraction,
-
         onPointerCancel: cancelInteraction,
-
         onLostPointerCapture: cancelInteraction,
     };
 
@@ -362,16 +261,10 @@ function EditableObject({
             style={{
                 left: current.x,
                 top: current.y,
-
                 width: current.width,
                 height: current.height,
-
-                outline: selected
-                    ? "1px solid #6366f1"
-                    : "none",
-
+                outline: selected ? "1px solid #6366f1" : "none",
                 zIndex: selected ? 10 : 1,
-
                 touchAction: "none",
             }}
 
@@ -389,13 +282,9 @@ function EditableObject({
             {current.type === "text" && (
                 <textarea
                     ref={textareaRef}
-
                     value={current.text}
-
                     disabled={disabled}
-
                     spellCheck={false}
-
                     wrap="off"
 
                     onChange={(event) =>
@@ -407,31 +296,14 @@ function EditableObject({
                     className="block h-full w-full resize-none overflow-hidden border-0 bg-transparent p-0 outline-none"
 
                     style={{
-                        fontFamily: getFontFamily(
-                            current.fontFamily
-                        ),
-
+                        fontFamily: getFontFamily(current.fontFamily),
                         fontSize: current.fontSize,
-
-                        fontWeight:
-                            current.bold ? 700 : 400,
-
-                        fontStyle:
-                            current.italic
-                                ? "italic"
-                                : "normal",
-
-                        textDecoration:
-                            current.underline
-                                ? "underline"
-                                : "none",
-
+                        fontWeight: current.bold ? 700 : 400,
+                        fontStyle: current.italic ? "italic" : "normal",
+                        textDecoration: current.underline ? "underline" : "none",
                         textAlign: current.alignment,
-
                         color: current.color,
-
                         lineHeight: 1.2,
-
                         opacity: current.opacity,
                     }}
                 />
@@ -439,65 +311,37 @@ function EditableObject({
 
             {/* Check and cross objects */}
 
-            {["check", "cross"].includes(
-                current.type
-            ) && (
-                    <div
-                        className="h-full w-full cursor-move"
+            {["check", "cross"].includes(current.type) && (
+                <div className="h-full w-full cursor-move"
 
-                        onPointerDown={(event) =>
-                            startInteraction(
-                                event,
-                                "move"
-                            )
-                        }
-
-                        {...interactionHandlers}
-                    >
-                        <Mark object={current} />
-                    </div>
-                )}
+                    onPointerDown={
+                        (event) => startInteraction(event, "move")
+                    } {...interactionHandlers}>
+                    <Mark object={current} />
+                </div>
+            )}
 
             {/* Highlight object */}
 
             {current.type === "highlight" && (
-                <div
-                    className="h-full w-full cursor-move"
+                <div className="h-full w-full cursor-move"
 
                     style={{
                         backgroundColor: current.color,
-
                         opacity: current.opacity,
-
                         mixBlendMode: "multiply",
                     }}
-
-                    onPointerDown={(event) =>
-                        startInteraction(
-                            event,
-                            "move"
-                        )
+                    onPointerDown={(event) => startInteraction(event, "move")
                     }
-
                     {...interactionHandlers}
                 />
             )}
 
-            {/* Move handle */}
+            {/* Image and signature objects */}
 
-            {selected && !disabled && (
-                <button
-                    type="button"
-
-                    title="Move object"
-
-                    className="absolute -top-6 left-0 flex h-5 items-center justify-center rounded bg-indigo-600 px-2 text-white"
-
-                    style={{
-                        cursor: "move",
-
-                        touchAction: "none",
-                    }}
+            {["image", "signature"].includes(current.type) && (
+                <div
+                    className="h-full w-full cursor-move"
 
                     onPointerDown={(event) =>
                         startInteraction(
@@ -508,6 +352,28 @@ function EditableObject({
 
                     {...interactionHandlers}
                 >
+                    {asset && (
+                        <img src={asset.dataUrl}
+                            alt={ current.type === "signature" ? "Signature" : asset.name }
+                            draggable={false}
+                            className="pointer-events-none block h-full w-full select-none"
+                            style={{ opacity: current.opacity, objectFit: "fill" }}
+                        />
+                    )}
+                </div>
+            )}
+
+            {/* Move handle */}
+
+            {selected && !disabled && (
+                <button type="button"
+                    title="Move object"
+                    className="absolute -top-6 left-0 flex h-5 items-center justify-center rounded bg-indigo-600 px-2 text-white"
+                    style={{ cursor: "move", touchAction: "none" }}
+                    onPointerDown={(event) => startInteraction(event, "move")
+                    }
+                    {...interactionHandlers}
+                >
                     <Move size={13} />
                 </button>
             )}
@@ -516,33 +382,18 @@ function EditableObject({
 
             {selected && !disabled &&
                 HANDLES.map((handle) => (
-                    <div
-                        key={handle.id}
-
+                    <div key={handle.id}
                         role="presentation"
-
                         className="absolute size-2 border border-indigo-600 bg-white"
-
                         style={{
                             left: handle.left,
                             top: handle.top,
-
-                            transform:
-                                "translate(-50%, -50%)",
-
+                            transform: "translate(-50%, -50%)",
                             cursor: handle.cursor,
-
                             touchAction: "none",
                         }}
-
-                        onPointerDown={(event) =>
-                            startInteraction(
-                                event,
-                                "resize",
-                                handle.id
-                            )
+                        onPointerDown={(event) => startInteraction(event, "resize", handle.id)
                         }
-
                         {...interactionHandlers}
                     />
                 ))

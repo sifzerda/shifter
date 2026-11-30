@@ -170,21 +170,26 @@ export async function savePDFDocument() {
     state.setError(null);
 
     try {
-        const result =
-            await window.electronAPI
-                .savePDFEditorDocument({
-                    documentId: state.document.id,
+        const usedAssetIds = new Set(
+            state.objects
+                .map((object) => object.assetId)
+                .filter(Boolean)
+        );
 
-                    pages: state.pages.map((page) => ({
-                        id: page.id,
+        const assets = [...usedAssetIds].map((id) => state.assets[id]);
 
-                        sourceIndex: page.sourceIndex,
+        const result = await window.electronAPI
+            .savePDFEditorDocument({
+                documentId: state.document.id,
+                pages: state.pages.map((page) => ({
+                    id: page.id,
+                    sourceIndex: page.sourceIndex,
+                    rotation: page.rotation,
+                })),
 
-                        rotation: page.rotation,
-                    })),
-
-                    objects: state.objects,
-                });
+                objects: state.objects,
+                assets,
+            });
 
         if (result) {
             state.markSaved(result.path);
@@ -202,4 +207,71 @@ export async function savePDFDocument() {
     } finally {
         state.setSaving(false);
     }
+}
+
+export async function selectEditorImage(
+    type = "image"
+) {
+    const state = usePDFEditorStore.getState();
+
+    if (
+        !state.document ||
+        state.isLoading ||
+        state.isSaving
+    ) {
+        return;
+    }
+
+    const documentId = state.document.id;
+
+    try {
+        const asset = await window.electronAPI
+            .selectPDFEditorImage();
+
+        if (!asset) return;
+
+        const current = usePDFEditorStore.getState();
+
+        if (
+            current.document?.id !== documentId ||
+            current.isSaving ||
+            current.isLoading
+        ) {
+            return;
+        }
+
+        const assetId = current.addAsset(asset);
+
+        current.setPendingAsset(assetId);
+        current.setActiveTool(type);
+
+        return assetId;
+
+    } catch (error) {
+        state.setError(
+            error instanceof Error
+                ? error.message
+                : String(error)
+        );
+    }
+}
+
+export function prepareEditorSignature(asset) {
+    const state = usePDFEditorStore.getState();
+
+    if (
+        !state.document ||
+        state.isLoading ||
+        state.isSaving
+    ) {
+        return;
+    }
+
+    const assetId = state.addAsset(asset);
+
+    state.setPendingAsset(assetId);
+
+    state.setActiveTool("signature");
+
+    return assetId;
 }

@@ -1,4 +1,7 @@
 // electron/pdf/editor/drawObjects.cjs
+const {
+    drawImageObject,
+} = require("./drawImageObject.cjs");
 
 const {
     StandardFonts,
@@ -395,6 +398,10 @@ const DRAW_HANDLERS = {
     cross: drawMarkObject,
 
     highlight: drawHighlightObject,
+
+    image: drawImageObject,
+
+    signature: drawImageObject,
 };
 
 function validateObject(object) {
@@ -404,6 +411,18 @@ function validateObject(object) {
     ) {
         throw new Error(
             "Invalid editing object."
+        );
+    }
+
+    if (
+        ["image", "signature"].includes(object.type) &&
+        (
+            typeof object.assetId !== "string" ||
+            !object.assetId
+        )
+    ) {
+        throw new Error(
+            "Invalid image asset reference."
         );
     }
 
@@ -467,6 +486,8 @@ async function drawObjects({
     page,
     objects,
     fontCache,
+    assets,
+    imageCache,
 }) {
     for (const object of objects) {
         validateObject(object);
@@ -476,6 +497,8 @@ async function drawObjects({
             page,
             object,
             fontCache,
+            assets,
+            imageCache,
         });
     }
 }

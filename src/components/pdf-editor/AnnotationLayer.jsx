@@ -18,14 +18,15 @@ import {
     createRectangle,
 } from "../../utils/editorGeometry";
 
-import EditableObject
-    from "./EditableObject";
+import EditableObject from "./EditableObject";
 
 const INSERT_TOOLS = new Set([
     "text",
     "check",
     "cross",
     "highlight",
+    "image",
+    "signature",
 ]);
 
 export default function AnnotationLayer({
@@ -33,65 +34,49 @@ export default function AnnotationLayer({
     geometry,
 }) {
     const surfaceRef = useRef(null);
-
     const highlightStart = useRef(null);
+    const [highlightDraft, setHighlightDraft] = useState(null);
 
-    const [highlightDraft, setHighlightDraft] =
-        useState(null);
-
-    const objects = usePDFEditorStore(
-        (state) => state.objects
-    );
-
-    const activeTool = usePDFEditorStore(
-        (state) => state.activeTool
-    );
-
-    const settings = usePDFEditorStore(
-        (state) => state.settings
-    );
-
-    const selectedObjectId = usePDFEditorStore(
-        (state) => state.selectedObjectId
-    );
-
-    const setSelectedObject = usePDFEditorStore(
-        (state) => state.setSelectedObject
-    );
-
-    const setActiveTool = usePDFEditorStore(
-        (state) => state.setActiveTool
-    );
-
-    const addObject = usePDFEditorStore(
-        (state) => state.addObject
-    );
-
-    const updateObject = usePDFEditorStore(
-        (state) => state.updateObject
-    );
-
-    const isSaving = usePDFEditorStore(
-        (state) => state.isSaving
-    );
-
-    const isLoading = usePDFEditorStore(
-        (state) => state.isLoading
-    );
-
+    const objects = usePDFEditorStore((state) => state.objects);
+    const activeTool = usePDFEditorStore((state) => state.activeTool);
+    const settings = usePDFEditorStore((state) => state.settings);
+    const selectedObjectId = usePDFEditorStore((state) => state.selectedObjectId);
+    const setSelectedObject = usePDFEditorStore((state) => state.setSelectedObject);
+    const setActiveTool = usePDFEditorStore((state) => state.setActiveTool);
+    const addObject = usePDFEditorStore((state) => state.addObject);
+    const updateObject = usePDFEditorStore((state) => state.updateObject);
+    const isSaving = usePDFEditorStore((state) => state.isSaving);
+    const isLoading = usePDFEditorStore((state) => state.isLoading);
     const disabled = isSaving || isLoading;
+    const pageObjects = objects.filter((object) => object.pageId === pageId);
 
-    const pageObjects = objects.filter(
-        (object) => object.pageId === pageId
-    );
+    const pendingAssetId = usePDFEditorStore((state) => state.pendingAssetId);
+    const pendingAsset = usePDFEditorStore((state) => state.assets[state.pendingAssetId]);
+    const clearPendingAsset = usePDFEditorStore((state) => state.clearPendingAsset);
 
     function insertObject(type, position, size) {
+        const requiresAsset =
+            type === "image" ||
+            type === "signature";
+
+        if (requiresAsset && !pendingAsset) {
+            return;
+        }
+
         let object = createEditorObject({
             type,
+
             pageId,
+
             position,
+
             geometry,
+
             settings,
+
+            asset: requiresAsset
+                ? pendingAsset
+                : null,
         });
 
         if (size) {
@@ -104,8 +89,8 @@ export default function AnnotationLayer({
             );
         }
 
+        clearPendingAsset();
         setActiveTool("select");
-
         addObject(object);
     }
 
@@ -127,11 +112,7 @@ export default function AnnotationLayer({
             return;
         }
 
-        const position = getPointerPosition(
-            event,
-            surfaceRef.current,
-            geometry
-        );
+        const position = getPointerPosition(event, surfaceRef.current, geometry);
 
         event.preventDefault();
 
@@ -145,49 +126,27 @@ export default function AnnotationLayer({
                 height: 0,
             });
 
-            event.currentTarget.setPointerCapture(
-                event.pointerId
-            );
+            event.currentTarget.setPointerCapture(event.pointerId);
 
             return;
         }
 
-        insertObject(
-            activeTool,
-            position
-        );
+        insertObject(activeTool, position);
     }
 
     function handlePointerMove(event) {
         if (!highlightStart.current) return;
 
-        const position = getPointerPosition(
-            event,
-            surfaceRef.current,
-            geometry
-        );
+        const position = getPointerPosition(event, surfaceRef.current, geometry);
 
-        setHighlightDraft(
-            createRectangle(
-                highlightStart.current,
-                position
-            )
-        );
+        setHighlightDraft(createRectangle(highlightStart.current, position));
     }
 
     function handlePointerUp(event) {
         if (!highlightStart.current) return;
 
-        const position = getPointerPosition(
-            event,
-            surfaceRef.current,
-            geometry
-        );
-
-        const rectangle = createRectangle(
-            highlightStart.current,
-            position
-        );
+        const position = getPointerPosition(event, surfaceRef.current, geometry);
+        const rectangle = createRectangle(highlightStart.current, position);
 
         highlightStart.current = null;
         setHighlightDraft(null);
@@ -199,54 +158,43 @@ export default function AnnotationLayer({
             return;
         }
 
-        insertObject(
-            "highlight",
-
-            {
-                x: rectangle.x,
-                y: rectangle.y,
-            },
-
-            rectangle
-        );
+        insertObject("highlight", { x: rectangle.x, y: rectangle.y }, rectangle);
     }
 
     function cancelHighlight() {
         highlightStart.current = null;
-
         setHighlightDraft(null);
     }
 
     return (
-        <div
-            ref={surfaceRef}
-
+        <div ref={surfaceRef}
             className="absolute inset-0"
-
             style={{
                 cursor:
-                    activeTool === "select"
-                        ? "default"
-                        : activeTool === "text"
-                            ? "text"
-                            : "crosshair",
-
-                pointerEvents:
-                    disabled ? "none" : "auto",
-
+                    activeTool === "select" ? "default" :
+                        activeTool === "text" ? "text" : "crosshair",
+                pointerEvents: disabled ? "none" : "auto",
                 touchAction: "none",
             }}
 
             onPointerDown={handlePointerDown}
-
             onPointerMove={handlePointerMove}
-
             onPointerUp={handlePointerUp}
-
             onPointerCancel={cancelHighlight}
-
             onLostPointerCapture={cancelHighlight}
         >
+
+            {pendingAssetId && pendingAsset && (
+                <div className="pointer-events-none absolute left-3 top-3 z-50 rounded-lg bg-indigo-600 px-3 py-2 text-xs text-white shadow-lg">
+
+                    Click the page to place{" "}
+
+                    {activeTool === "signature"
+                        ? "your signature"
+                        : "the image"}
+
+                </div>
+            )}
 
             <div
                 className="absolute left-0 top-0"
@@ -254,9 +202,7 @@ export default function AnnotationLayer({
                 style={{
                     width: geometry.width,
                     height: geometry.height,
-
                     transform: geometry.transform,
-
                     transformOrigin: "0 0",
                 }}
             >
@@ -264,43 +210,25 @@ export default function AnnotationLayer({
                 {pageObjects.map((object) => (
                     <EditableObject
                         key={object.id}
-
                         object={object}
-
                         geometry={geometry}
-
                         surfaceRef={surfaceRef}
-
-                        selected={
-                            object.id === selectedObjectId
-                        }
-
+                        selected={object.id === selectedObjectId}
                         disabled={disabled}
-
                         onSelect={setSelectedObject}
-
                         onUpdate={updateObject}
                     />
                 ))}
 
                 {highlightDraft && (
-                    <div
-                        className="pointer-events-none absolute"
-
+                    <div className="pointer-events-none absolute"
                         style={{
                             left: highlightDraft.x,
-
                             top: highlightDraft.y,
-
                             width: highlightDraft.width,
-
                             height: highlightDraft.height,
-
-                            backgroundColor:
-                                settings.highlightColor,
-
-                            opacity:
-                                settings.highlightOpacity,
+                            backgroundColor: settings.highlightColor,
+                            opacity: settings.highlightOpacity,
                         }}
                     />
                 )}

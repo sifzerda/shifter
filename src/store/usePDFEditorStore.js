@@ -14,15 +14,15 @@ function createInitialState() {
         activePageId: null,
 
         objects: [],
+        assets: {},
         selectedObjectId: null,
+        pendingAssetId: null,
 
         activeTool: EDITOR_TOOLS.SELECT,
 
         zoom: 1,
 
-        settings: {
-            ...DEFAULT_EDITOR_SETTINGS,
-        },
+        settings: { ...DEFAULT_EDITOR_SETTINGS },
 
         history: [],
         future: [],
@@ -76,23 +76,23 @@ const usePDFEditorStore = create((set) => ({
                 pages[0]?.id ?? null,
         }),
 
-    closeDocument: () =>
-        set(createInitialState()),
-
-    setLoading: (isLoading) =>
-        set({ isLoading }),
-
-    setSaving: (isSaving) =>
-        set({ isSaving }),
-
-    setError: (error) =>
-        set({ error }),
+    closeDocument: () => set(createInitialState()),
+    setLoading: (isLoading) => set({ isLoading }),
+    setSaving: (isSaving) => set({ isSaving }),
+    setError: (error) => set({ error }),
 
     setActiveTool: (activeTool) =>
-        set({
+        set((state) => ({
             activeTool,
+
             selectedObjectId: null,
-        }),
+
+            pendingAssetId:
+                activeTool === "image" ||
+                    activeTool === "signature"
+                    ? state.pendingAssetId
+                    : null,
+        })),
 
     setActivePage: (activePageId) =>
         set({
@@ -100,8 +100,7 @@ const usePDFEditorStore = create((set) => ({
             selectedObjectId: null,
         }),
 
-    setSelectedObject: (selectedObjectId) =>
-        set({ selectedObjectId }),
+    setSelectedObject: (selectedObjectId) => set({ selectedObjectId }),
 
     setZoom: (value) =>
         set({
@@ -195,15 +194,11 @@ const usePDFEditorStore = create((set) => ({
                 return state;
             }
 
-            const index = state.pages.findIndex(
-                (page) => page.id === pageId
-            );
+            const index = state.pages.findIndex((page) => page.id === pageId);
 
             if (index < 0) return state;
 
-            const pages = state.pages.filter(
-                (page) => page.id !== pageId
-            );
+            const pages = state.pages.filter((page) => page.id !== pageId);
 
             const activePageId =
                 state.activePageId === pageId
@@ -216,10 +211,7 @@ const usePDFEditorStore = create((set) => ({
                 pages,
                 activePageId,
 
-                objects: state.objects.filter(
-                    (object) =>
-                        object.pageId !== pageId
-                ),
+                objects: state.objects.filter((object) => object.pageId !== pageId),
 
                 selectedObjectId: null,
             });
@@ -312,6 +304,29 @@ const usePDFEditorStore = create((set) => ({
                 selectedObjectId: null,
             });
         }),
+
+    addAsset: (asset) => {
+        const id = crypto.randomUUID();
+
+        set((state) => ({
+            assets: {
+                ...state.assets,
+
+                [id]: {
+                    ...asset,
+                    id,
+                },
+            },
+        }));
+
+        return id;
+    },
+
+    setPendingAsset: (pendingAssetId) =>
+        set({ pendingAssetId }),
+
+    clearPendingAsset: () =>
+        set({ pendingAssetId: null }),
 
     undo: () =>
         set((state) => {

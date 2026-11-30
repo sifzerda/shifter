@@ -19,6 +19,7 @@ declare global {
             } | null>;
 
             closePDFEditorDocument(documentId: string): Promise<void>;
+            selectPDFEditorImage(): Promise<PDFEditorAsset | null>;
 
             savePDFEditorDocument(request: {
                 documentId: string;
@@ -31,6 +32,8 @@ declare global {
 
                 objects: PDFEditorObject[];
 
+                assets: PDFEditorAsset[];
+
             }): Promise<{
                 path: string;
                 name: string;
@@ -40,6 +43,7 @@ declare global {
 
             openPDFEditorOutput(filePath: string): Promise<void>;
             showPDFEditorOutput(filePath: string): Promise<void>;
+
 
             // covers other methods in your preload script
             [key: string]: any;
@@ -55,31 +59,42 @@ declare global {
         | "text"
         | "check"
         | "cross"
-        | "highlight";
+        | "highlight"
+        | "image"
+        | "signature";
 
         x: number;
         y: number;
 
         pdfLeft: number;
         pdfTop: number;
-
         width: number;
         height: number;
-
         color?: string;
         opacity?: number;
-
         text?: string;
-
         fontFamily?: string;
         fontSize?: number;
-
         bold?: boolean;
         italic?: boolean;
         underline?: boolean;
-
         alignment?: string;
-
         thickness?: number;
+        assetId?: string;
+
+        aspectRatio?: number;
+
+        lockAspectRatio?: boolean;
+    }
+
+    interface PDFEditorAsset {
+
+        id?: string;
+        name: string;
+        width: number;
+        height: number;
+        size?: number;
+        mimeType: string;
+        dataUrl: string;
     }
 }

@@ -118,3 +118,113 @@ export function createRectangle(start, end) {
         height: Math.abs(end.y - start.y),
     };
 }
+
+export function resizeProportional(
+    object,
+    dx,
+    dy,
+    direction,
+    geometry
+) {
+    const ratio =
+        object.width / object.height;
+
+    const horizontal =
+        direction.includes("e") ||
+        direction.includes("w");
+
+    const vertical =
+        direction.includes("n") ||
+        direction.includes("s");
+
+    const anchorX =
+        direction.includes("w")
+            ? object.x + object.width
+            : object.x;
+
+    const anchorY =
+        direction.includes("n")
+            ? object.y + object.height
+            : object.y;
+
+    const proposedWidth =
+        object.width +
+        (
+            direction.includes("w")
+                ? -dx
+                : dx
+        );
+
+    const proposedHeight =
+        object.height +
+        (
+            direction.includes("n")
+                ? -dy
+                : dy
+        );
+
+    const horizontalScale =
+        proposedWidth / object.width;
+
+    const verticalScale =
+        proposedHeight / object.height;
+
+    const requestedScale =
+        horizontal && vertical
+            ? Math.abs(horizontalScale - 1) >=
+              Math.abs(verticalScale - 1)
+                ? horizontalScale
+                : verticalScale
+            : horizontal
+                ? horizontalScale
+                : verticalScale;
+
+    const maxWidth =
+        direction.includes("w")
+            ? anchorX
+            : geometry.width - anchorX;
+
+    const maxHeight =
+        direction.includes("n")
+            ? anchorY
+            : geometry.height - anchorY;
+
+    const maxScale = Math.max(
+        0,
+        Math.min(
+            maxWidth / object.width,
+            maxHeight / object.height
+        )
+    );
+
+    const minScale = Math.min(
+        maxScale,
+        Math.max(
+            4 / object.width,
+            4 / object.height
+        )
+    );
+
+    const scale = clamp(
+        requestedScale,
+        minScale,
+        maxScale
+    );
+
+    const width = object.width * scale;
+
+    const height = width / ratio;
+
+    return {
+        x: direction.includes("w")
+            ? anchorX - width
+            : anchorX,
+
+        y: direction.includes("n")
+            ? anchorY - height
+            : anchorY,
+
+        width,
+        height,
+    };
+}

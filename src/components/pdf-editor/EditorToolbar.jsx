@@ -13,9 +13,10 @@ import {
     RotateCw,
     Trash2,
 } from "lucide-react";
-
-import usePDFEditorStore
-    from "../../store/usePDFEditorStore";
+import { useState } from "react";
+import SignatureDialog from "./SignatureDialog";
+import { selectEditorImage } from "../../services/pdfEditorService";
+import usePDFEditorStore from "../../store/usePDFEditorStore";
 
 const TOOLS = [
     {
@@ -52,15 +53,31 @@ const TOOLS = [
         id: "image",
         label: "Image",
         Icon: ImagePlus,
-        available: false,
+        available: true,
     },
     {
         id: "signature",
         label: "Signature",
         Icon: Signature,
-        available: false,
+        available: true,
     },
 ];
+
+const TOOL_ACTIONS = {
+    image: () =>
+        selectEditorImage("image"),
+
+    signature: () =>
+        setSignatureOpen(true),
+};
+
+function activateTool(toolId) {
+    if (Object.hasOwn(TOOL_ACTIONS, toolId)) {
+        return TOOL_ACTIONS[toolId]();
+    }
+
+    setActiveTool(toolId);
+}
 
 function ToolButton({
     Icon,
@@ -82,11 +99,10 @@ function ToolButton({
 
             aria-label={label}
 
-            className={`flex min-w-14 flex-col items-center gap-1 rounded-lg px-3 py-2 text-xs transition-colors ${
-                active
-                    ? "bg-indigo-500/15 text-indigo-400"
-                    : "text-zinc-400 hover:bg-surface hover:text-white"
-            } disabled:cursor-not-allowed disabled:opacity-30`}
+            className={`flex min-w-14 flex-col items-center gap-1 rounded-lg px-3 py-2 text-xs transition-colors ${active
+                ? "bg-indigo-500/15 text-indigo-400"
+                : "text-zinc-400 hover:bg-surface hover:text-white"
+                } disabled:cursor-not-allowed disabled:opacity-30`}
         >
 
             <Icon size={21} />
@@ -146,6 +162,8 @@ export default function EditorToolbar() {
         (state) => state.isLoading
     );
 
+    const [signatureOpen, setSignatureOpen] = useState(false);
+
     const busy = isSaving || isLoading;
 
     return (
@@ -174,7 +192,7 @@ export default function EditorToolbar() {
                     }
 
                     onClick={() =>
-                        setActiveTool(tool.id)
+                        activateTool(tool.id)
                     }
                 />
             ))}
@@ -223,6 +241,15 @@ export default function EditorToolbar() {
                 onClick={redo}
             />
 
+            {signatureOpen && (
+                <SignatureDialog
+                    onClose={() =>
+                        setSignatureOpen(false)
+                    }
+                />
+            )}
+
         </div>
+
     );
 }

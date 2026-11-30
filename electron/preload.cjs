@@ -9,7 +9,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
   convertFile: (request) => ipcRenderer.invoke("conversion:convert", request),
   openFile: (filePath) => ipcRenderer.invoke("conversion:open-file", filePath),
   showInFolder: (filePath) => ipcRenderer.invoke("conversion:show-in-folder", filePath),
-  getDocumentEngines: () =>ipcRenderer.invoke( "conversion:document-engines"),
+  getDocumentEngines: () => ipcRenderer.invoke("conversion:document-engines"),
 
   // PDF tools
 
@@ -50,5 +50,6 @@ contextBridge.exposeInMainWorld("electronAPI", {
   savePDFEditorDocument: (request) => ipcRenderer.invoke("pdf-editor:save", request),
   openPDFEditorOutput: (filePath) => ipcRenderer.invoke("pdf-editor:open-output", filePath),
   showPDFEditorOutput: (filePath) => ipcRenderer.invoke("pdf-editor:show-output", filePath),
+  selectPDFEditorImage: () => ipcRenderer.invoke("pdf-editor:select-image"),
 
 });

@@ -11,12 +11,8 @@ import {
     Trash2,
 } from "lucide-react";
 
-import usePDFEditorStore
-    from "../../store/usePDFEditorStore";
-
-import {
-    HIGHLIGHT_COLORS,
-} from "../../../shared/pdfEditor";
+import usePDFEditorStore from "../../store/usePDFEditorStore";
+import { HIGHLIGHT_COLORS } from "../../../shared/pdfEditor";
 
 const inputClass =
     "w-full rounded-md border border-border " +
@@ -45,9 +41,7 @@ function ToggleButton({
             type="button"
 
             title={title}
-
             aria-pressed={active}
-
             onClick={onClick}
 
             className={`flex flex-1 items-center justify-center rounded-md border p-2 ${
@@ -532,6 +526,68 @@ export default function EditorProperties() {
                     </>
                 )}
 
+                {/* Image and signature settings */}
+
+{["image", "signature"].includes(type) && (
+    <>
+
+        <Field label="Opacity">
+
+            <input
+                type="range"
+
+                min="0.1"
+                max="1"
+                step="0.05"
+
+                value={
+                    object?.opacity ??
+                    settings.imageOpacity
+                }
+
+                onChange={(event) =>
+                    update(
+                        "opacity",
+
+                        "imageOpacity",
+
+                        Number(event.target.value)
+                    )
+                }
+
+                className="w-full accent-indigo-500"
+            />
+
+            <p className="text-xs text-zinc-400">
+
+                {Math.round(
+                    (
+                        object?.opacity ??
+                        settings.imageOpacity
+                    ) * 100
+                )}%
+
+            </p>
+
+        </Field>
+
+        <label className="flex items-center gap-3 text-sm">
+
+            <input type="checkbox"
+                checked={
+                    object?.lockAspectRatio ??
+                    settings.lockAspectRatio
+                }
+                onChange={(event) => update("lockAspectRatio", "lockAspectRatio", event.target.checked)
+                }
+                className="size-4 accent-indigo-500"
+            />
+            Lock aspect ratio
+        </label>
+
+    </>
+)}
+
                 {/* Object dimensions */}
 
                 {object && (
@@ -569,20 +625,12 @@ export default function EditorProperties() {
 
                         </div>
 
-                        <button
-                            type="button"
-
-                            onClick={() =>
-                                deleteObject(object.id)
-                            }
-
-                            className="flex w-full items-center justify-center gap-2 rounded-lg border border-red-500/20 bg-red-500/10 p-2 text-sm text-red-400 hover:bg-red-500/20"
-                        >
+                        <button type="button"
+                            onClick={() => deleteObject(object.id) }
+                            className="flex w-full items-center justify-center gap-2 rounded-lg border border-red-500/20 bg-red-500/10 p-2 text-sm text-red-400 hover:bg-red-500/20">
 
                             <Trash2 size={16} />
-
                             Delete object
-
                         </button>
 
                     </div>
