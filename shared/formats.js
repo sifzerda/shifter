@@ -1,0 +1,135 @@
+
+// shared/formats.js
+
+export const CATEGORIES = {
+  IMAGE: "image",
+  AUDIO: "audio",
+  VIDEO: "video",
+  DOCUMENT: "document",
+};
+
+export const INPUT_FORMATS = {
+  image: [
+    "png",
+    "jpg",
+    "jpeg",
+    "webp",
+    "gif",
+    "bmp",
+    "tiff",
+    "tif",
+    "svg",
+    "ico",
+    "avif",
+  ],
+
+  audio: [
+    "mp3",
+    "wav",
+    "flac",
+    "aac",
+    "ogg",
+    "m4a",
+    "wma",
+    "aiff",
+  ],
+
+  video: [
+    "mp4",
+    "webm",
+    "avi",
+    "mov",
+    "mkv",
+    "mpeg",
+    "wmv",
+  ],
+
+  document: [
+    "pdf",
+    "docx",
+    "doc",
+    "txt",
+    "rtf",
+    "odt",
+    "html",
+    "md",
+  ],
+};
+
+export const OUTPUT_FORMATS = {
+  image: [
+    "png",
+    "jpg",
+    "webp",
+    "gif",
+    "tiff",
+    "avif",
+  ],
+
+  audio: [
+    "mp3",
+    "wav",
+    "flac",
+    "aac",
+    "ogg",
+    "m4a",
+    "aiff",
+  ],
+
+  video: [
+    "mp4",
+    "webm",
+    "avi",
+    "mov",
+    "mkv",
+  ],
+
+  document: [
+    "pdf",
+    "docx",
+    "txt",
+    "rtf",
+    "odt",
+    "html",
+    "md",
+  ],
+};
+
+export const DEFAULT_FORMATS = {
+  image: "png",
+  audio: "mp3",
+  video: "mp4",
+  document: "pdf",
+};
+
+export function normalizeFormat(extension) {
+  const format = extension
+    .toLowerCase()
+    .replace(/^\./, "");
+
+  if (format === "jpeg") return "jpg";
+  if (format === "tif") return "tiff";
+
+  return format;
+}
+
+export function getCategory(extension) {
+  const normalized = normalizeFormat(extension);
+
+  return (
+    Object.keys(INPUT_FORMATS).find((category) =>
+      INPUT_FORMATS[category].includes(normalized)
+    ) || null
+  );
+}
+
+export function getOutputFormats(extension) {
+  const normalized = normalizeFormat(extension);
+  const category = getCategory(normalized);
+
+  if (!category) return [];
+
+  return OUTPUT_FORMATS[category].filter(
+    (format) => format !== normalized
+  );
+}

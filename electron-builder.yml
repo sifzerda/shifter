@@ -1,0 +1,24 @@
+appId: com.fileconverter.desktop
+productName: File Converter
+
+directories:
+  output: release
+
+files:
+  - dist/**/*
+  - electron/**/*
+  - shared/**/*
+  - package.json
+
+asar: true
+
+win:
+  target:
+    - nsis
+    - portable
+
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true

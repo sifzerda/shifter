@@ -1,0 +1,125 @@
+
+// electron/main.cjs
+
+const { app, BrowserWindow, ipcMain, dialog } = require("electron");
+const path = require("node:path");
+const fs = require("node:fs/promises");
+
+const isDev = !app.isPackaged && process.env.NODE_ENV === "development";
+
+let mainWindow;
+
+function createWindow() {
+  mainWindow = new BrowserWindow({
+    width: 1200,
+    height: 800,
+
+    minWidth: 850,
+    minHeight: 600,
+
+    title: "File Converter",
+    backgroundColor: "#09090b",
+    autoHideMenuBar: true,
+
+    webPreferences: {
+      preload: path.join(__dirname, "preload.cjs"),
+      nodeIntegration: false,
+      contextIsolation: true,
+      sandbox: true,
+    },
+  });
+
+  mainWindow.webContents.setWindowOpenHandler(() => ({
+    action: "deny",
+  }));
+
+  mainWindow.webContents.on("will-navigate", (event) => {
+    event.preventDefault();
+  });
+
+  if (isDev) {
+    mainWindow.loadURL("http://127.0.0.1:5173");
+  } else {
+    mainWindow.loadFile(
+      path.join(__dirname, "../dist/index.html")
+    );
+  }
+
+  mainWindow.on("closed", () => {
+    mainWindow = null;
+  });
+}
+
+function registerHandlers() {
+  ipcMain.handle("app:get-version", () => {
+    return app.getVersion();
+  });
+
+  ipcMain.handle("files:select", async () => {
+    const result = await dialog.showOpenDialog(mainWindow, {
+      title: "Select files to convert",
+      properties: ["openFile", "multiSelections"],
+
+      filters: [
+        {
+          name: "Supported files",
+          extensions: [
+            "png", "jpg", "jpeg", "webp", "gif",
+            "bmp", "tiff", "tif", "svg", "ico", "avif",
+            "mp3", "wav", "flac", "aac", "ogg",
+            "m4a", "wma", "aiff",
+            "mp4", "webm", "avi", "mov", "mkv",
+            "mpeg", "wmv",
+            "pdf", "docx", "doc", "txt",
+            "rtf", "odt", "html", "md",
+          ],
+        },
+      ],
+    });
+
+    if (result.canceled) return [];
+
+    return Promise.all(
+      result.filePaths.map(async (filePath) => {
+        const stats = await fs.stat(filePath);
+
+        return {
+          path: filePath,
+          name: path.basename(filePath),
+          extension: path.extname(filePath)
+            .slice(1)
+            .toLowerCase(),
+          size: stats.size,
+        };
+      })
+    );
+  });
+
+  ipcMain.handle("files:select-output", async () => {
+    const result = await dialog.showOpenDialog(mainWindow, {
+      title: "Select output folder",
+      properties: ["openDirectory", "createDirectory"],
+    });
+
+    return result.canceled
+      ? null
+      : result.filePaths[0];
+  });
+}
+
+app.whenReady().then(() => {
+  registerHandlers();
+  createWindow();
+
+  app.on("activate", () => {
+    if (BrowserWindow.getAllWindows().length === 0) {
+      createWindow();
+    }
+  });
+});
+
+app.on("window-all-closed", () => {
+  if (process.platform !== "darwin") {
+    app.quit();
+  }
+});

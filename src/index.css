@@ -1,0 +1,65 @@
+/* src/index.css */
+
+@import "tailwindcss";
+
+@theme {
+  --color-app: #09090b;
+  --color-panel: #18181b;
+  --color-surface: #27272a;
+  --color-border: #3f3f46;
+  --color-accent: #6366f1;
+  --color-accent-hover: #818cf8;
+}
+
+:root {
+  font-family: Inter, system-ui, Arial, sans-serif;
+  color: #f4f4f5;
+  background: #09090b;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  overflow: hidden;
+}
+
+button,
+select,
+input {
+  font: inherit;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #3f3f46;
+  border-radius: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}

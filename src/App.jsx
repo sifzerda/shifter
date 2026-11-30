@@ -1,0 +1,58 @@
+
+// src/App.jsx
+
+import { useEffect, useState } from "react";
+import { ShieldCheck, HardDrive } from "lucide-react";
+
+import Sidebar from "./components/Sidebar";
+import ConverterScreen from "./screens/ConverterScreen";
+import SettingsScreen from "./screens/SettingsScreen";
+
+export default function App() {
+  const [screen, setScreen] = useState("converter");
+  const [version, setVersion] = useState("0.1.0");
+
+  useEffect(() => {
+    window.electronAPI?.getVersion()
+      .then(setVersion)
+      .catch(console.error);
+  }, []);
+
+  return (
+    <div className="flex h-screen flex-col bg-app">
+
+      <div className="flex min-h-0 flex-1">
+
+        <Sidebar
+          screen={screen}
+          setScreen={setScreen}
+          version={version}
+        />
+
+        <main className="min-w-0 flex-1 overflow-y-auto">
+
+          {screen === "converter" && <ConverterScreen />}
+
+          {screen === "settings" && <SettingsScreen />}
+
+        </main>
+
+      </div>
+
+      <footer className="flex items-center justify-between border-t border-border bg-panel px-4 py-2 text-xs text-zinc-500">
+
+        <div className="flex items-center gap-2">
+          <ShieldCheck size={14} className="text-emerald-400" />
+          Offline desktop application
+        </div>
+
+        <div className="flex items-center gap-2">
+          <HardDrive size={14} />
+          Ready
+        </div>
+
+      </footer>
+
+    </div>
+  );
+}
