@@ -87,10 +87,15 @@ npm install
 - [Sharp](https://sharp.pixelplumbing.com/)
 - [FFmpeg](https://ffmpeg.org/)
 - [FFprobe](https://www.ffmpeg.org/ffprobe.html)
- 
- - [Yaml](https://yaml.org/)
- 
+- [LibreOffice](https://www.libreoffice.org/)
+- [Pandoc](https://pandoc.org/)
+- [Poppler](https://poppler.freedesktop.org/)
+- [PDF-lib](https://pdf-lib.js.org/)
+- [Yaml](https://yaml.org/)
 - [Jest](https://jestjs.io/)
+
+
+
 - [Knip](https://github.com/okonet/knip)
 
 ## Support
