@@ -1,10 +1,10 @@
-// electron/converters/audioConverter.cjs
+// electron/converters/audio/audioConverter.cjs
 
 const fs = require("node:fs/promises");
 const path = require("node:path");
 
-const { reserveOutputPath } = require("../utils/outputPath.cjs");
-const { probeMedia, runFFmpeg } = require("../utils/ffmpeg.cjs");
+const { reserveOutputPath } = require("../../utils/outputPath.cjs");
+const { probeMedia, runFFmpeg } = require("../../utils/ffmpeg.cjs");
 
 const INPUT_FORMATS = new Set([
   // Audio

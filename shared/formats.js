@@ -1,5 +1,15 @@
-
 // shared/formats.js
+
+import documentFormats from "./documentFormats.cjs";
+
+const {
+    DOCUMENT_INPUT_FORMATS,
+    DOCUMENT_OUTPUT_FORMATS,
+    getDocumentOutputFormats,
+} = documentFormats;
+
+export const DEFAULT_DOCUMENT_SETTINGS =
+    documentFormats.DEFAULT_DOCUMENT_SETTINGS;
 
 export const CATEGORIES = {
     IMAGE: "image",
@@ -43,16 +53,7 @@ export const INPUT_FORMATS = {
         "wmv",
     ],
 
-    document: [
-        "pdf",
-        "docx",
-        "doc",
-        "txt",
-        "rtf",
-        "odt",
-        "html",
-        "md",
-    ],
+    document: DOCUMENT_INPUT_FORMATS,
 };
 
 export const OUTPUT_FORMATS = {
@@ -63,6 +64,7 @@ export const OUTPUT_FORMATS = {
         "gif",
         "tiff",
         "avif",
+        "pdf",
     ],
 
     audio: [
@@ -88,15 +90,7 @@ export const OUTPUT_FORMATS = {
         "wmv",
     ],
 
-    document: [
-        "pdf",
-        "docx",
-        "txt",
-        "rtf",
-        "odt",
-        "html",
-        "md",
-    ],
+    document: DOCUMENT_OUTPUT_FORMATS,
 };
 
 export const DEFAULT_FORMATS = {
@@ -115,6 +109,8 @@ export function normalizeFormat(extension) {
     if (format === "tif") return "tiff";
     if (format === "aif") return "aiff";
     if (format === "mpg") return "mpeg";
+    if (format === "htm") return "html";
+    if (format === "markdown") return "md";
 
     return format;
 }
@@ -130,12 +126,18 @@ export function getCategory(extension) {
 }
 
 export function getOutputFormats(extension) {
-    const normalized = normalizeFormat(extension);
-    const category = getCategory(normalized);
+    const normalized =
+        normalizeFormat(extension);
+
+    const category =
+        getCategory(normalized);
 
     if (!category) return [];
 
-    // Video files can also be converted into audio.
+    if (category === "document") {
+        return getDocumentOutputFormats(normalized);
+    }
+
     if (category === "video") {
         return [
             ...OUTPUT_FORMATS.video,
@@ -152,6 +154,7 @@ export const AVAILABLE_CONVERTERS = [
     "image",
     "audio",
     "video",
+    "document",
 ];
 
 export const DEFAULT_IMAGE_SETTINGS = {
@@ -165,6 +168,11 @@ export const DEFAULT_IMAGE_SETTINGS = {
     preserveAnimation: true,
     background: "#ffffff",
     lossless: false,
+    pdfPageSize: "A4",
+    pdfOrientation: "auto",
+    pdfMargin: 10,
+    pdfImageDpi: 150,
+    pdfLossless: true,
 };
 
 export const DEFAULT_AUDIO_SETTINGS = {

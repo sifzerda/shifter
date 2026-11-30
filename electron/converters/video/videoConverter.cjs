@@ -1,20 +1,20 @@
-// electron/converters/videoConverter.cjs
+// electron/converters/video/videoConverter.cjs
 
 const fs = require("node:fs/promises");
 const path = require("node:path");
 
 const {
   reserveOutputPath,
-} = require("../utils/outputPath.cjs");
+} = require("../../utils/outputPath.cjs");
 
 const {
   probeMedia,
   runFFmpeg,
-} = require("../utils/ffmpeg.cjs");
+} = require("../../utils/ffmpeg.cjs");
 
 const {
   convertAudio,
-} = require("./audioConverter.cjs");
+} = require("../audio/audioConverter.cjs");
 
 const INPUT_FORMATS = new Set([
   "mp4",

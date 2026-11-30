@@ -20,6 +20,7 @@ import VideoSettings from "../settings/VideoSettings";
 import useConverterStore, { STATUS } from "../store/useConverterStore";
 import { AVAILABLE_CONVERTERS } from "../../shared/formats";
 import { convertCategory } from "../services/conversionService";
+import DocumentSettings from "../settings/DocumentSettings";
 
 const categories = {
     image: {
@@ -151,6 +152,7 @@ export default function ConverterScreen() {
             {category === "image" && <ImageSettings />}
             {category === "audio" && <AudioSettings />}
             {category === "video" && <VideoSettings />}
+            {category === "document" && <DocumentSettings />}
 
             <div className="mt-auto space-y-4">
 

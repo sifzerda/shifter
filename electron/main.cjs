@@ -9,7 +9,9 @@ const {
     authorizeFiles,
     authorizeFolder,
 } = require("./ipc/conversionHandlers.cjs");
-
+const {
+    registerPDFHandlers,
+} = require("./ipc/pdfHandlers.cjs");
 const isDev = !app.isPackaged && process.env.NODE_ENV === "development";
 
 let mainWindow;
@@ -69,9 +71,9 @@ function registerHandlers() {
                     name: "Supported files",
                     extensions: [
                         "png", "jpg", "jpeg", "webp", "gif", "tiff", "tif", "svg", "avif",
-                        "mp3", "wav", "flac", "aac", "ogg", "m4a", "wma", "aiff",  "aif", "opus",
+                        "mp3", "wav", "flac", "aac", "ogg", "m4a", "wma", "aiff", "aif", "opus",
                         "mp4", "webm", "avi", "mov", "mkv", "mpeg", "mpg", "wmv",
-                        "pdf", "docx", "doc", "txt", "rtf", "odt", "html", "md",
+                        "pdf", "docx", "txt", "rtf", "odt", "html", "htm", "md", "markdown",
                     ],
                 },
             ],
@@ -116,6 +118,8 @@ app.whenReady().then(() => {
     registerHandlers();
     registerConversionHandlers(() => mainWindow);
     createWindow();
+    registerConversionHandlers(() => mainWindow);
+    registerPDFHandlers(() => mainWindow);
 
     app.on("activate", () => {
         if (BrowserWindow.getAllWindows().length === 0) {

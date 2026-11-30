@@ -21,6 +21,7 @@ import formatDuration from "../utils/formatDuration";
 import useConverterStore, { STATUS } from "../store/useConverterStore";
 import { getOutputFormats, VIDEO_AUDIO_FORMATS } from "../../shared/formats";
 import formatFileSize from "../utils/formatFileSize";
+import ConversionOutputs from "./ConversionOutputs";
 
 const icons = {
     image: Image,
@@ -130,6 +131,9 @@ const FileRow = memo(function FileRow({ file, isConverting }) {
             outputFrameRate: null,
             outputVideoBitrate: null,
             outputAudioCodec: null,
+            outputFiles: [],
+            outputCount: 0,
+            outputPageCount: null,
             error: null,
         });
     }
@@ -410,6 +414,27 @@ const FileRow = memo(function FileRow({ file, isConverting }) {
                     </button>
 
                 </div>
+            )}
+
+            {completed && file.outputPageCount != null && (
+                <p className="mt-2 text-xs text-zinc-500">
+                    {file.outputPageCount}
+                    {" "}
+                    {file.outputPageCount === 1
+                        ? "page"
+                        : "pages"}
+                </p>
+            )}
+
+            {completed && file.outputFiles?.length > 0 && (
+                <ConversionOutputs
+                    files={file.outputFiles?.length > 1
+                        ? "Open first file"
+                        : "Open file"}
+                    onError={(error) =>
+                        updateFile(file.id, { error })
+                    }
+                />
             )}
 
             {file.error && (

@@ -3,10 +3,12 @@
 const sharp = require("sharp");
 const fs = require("node:fs/promises");
 const path = require("node:path");
-
+const {
+  convertImageToPDF,
+} = require("../documents/imageToPDF.cjs");
 const {
   reserveOutputPath,
-} = require("../utils/outputPath.cjs");
+} = require("../../utils/outputPath.cjs");
 
 const INPUT_FORMATS = new Set([
   "png",
@@ -62,6 +64,14 @@ async function convertImage({
     throw new Error("Unsupported input image format.");
   }
 
+    if (outputFormat === "pdf") {
+    return convertImageToPDF({
+      inputPath,
+      outputFolder,
+      settings,
+    });
+  }
+
   if (!OUTPUT_FORMATS.has(outputFormat)) {
     throw new Error("Unsupported output image format.");
   }
@@ -96,10 +106,7 @@ async function convertImage({
 
   const safeWidth = normalizeDimension(width);
   const safeHeight = normalizeDimension(height);
-
-  const animated =
-    preserveAnimation &&
-    ANIMATED_FORMATS.has(outputFormat);
+  const animated = preserveAnimation && ANIMATED_FORMATS.has(outputFormat);
 
   let image = sharp(inputPath, {
     animated,
@@ -170,6 +177,8 @@ async function convertImage({
         compression: "lzw",
       });
       break;
+
+
   }
 
   const outputPath = await reserveOutputPath(
@@ -190,7 +199,7 @@ async function convertImage({
       format: outputFormat,
     };
   } catch (error) {
-    await fs.unlink(outputPath).catch(() => {});
+    await fs.unlink(outputPath).catch(() => { });
     throw error;
   }
 }

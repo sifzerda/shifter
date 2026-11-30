@@ -9,10 +9,14 @@ const selectedFiles = new Set();
 const selectedFolders = new Set();
 const convertedFiles = new Set();
 
+const { convertDocument } = require("../converters/documentConverter.cjs");
+const { isPandocAvailable } = require("../utils/pandocPath.cjs");
+
 const converters = {
-  image: convertImage,
-  audio: convertAudio,
-  video: convertVideo,
+    image: convertImage,
+    audio: convertAudio,
+    video: convertVideo,
+    document: convertDocument,
 };
 
 function authorizeFiles(files) {
@@ -90,7 +94,19 @@ function registerConversionHandlers(getWindow) {
                 },
             });
 
-            convertedFiles.add(path.resolve(result.outputPath));
+            if (result.outputPath) {
+                convertedFiles.add(
+                    path.resolve(result.outputPath)
+                );
+            }
+
+            if (Array.isArray(result.outputFiles)) {
+                for (const file of result.outputFiles) {
+                    convertedFiles.add(
+                        path.resolve(file.path)
+                    );
+                }
+            }
 
             return result;
         }
@@ -121,6 +137,20 @@ function registerConversionHandlers(getWindow) {
             shell.showItemInFolder(filePath);
         }
     );
+
+    ipcMain.handle(
+        "conversion:document-engines",
+        (event) => {
+            validateSender(event);
+
+            return {
+                pandoc: {
+                    available: isPandocAvailable(),
+                },
+            };
+        }
+    );
+
 }
 
 module.exports = {

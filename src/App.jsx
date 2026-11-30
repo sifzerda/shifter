@@ -7,6 +7,7 @@ import { ShieldCheck, HardDrive } from "lucide-react";
 import Sidebar from "./components/Sidebar";
 import ConverterScreen from "./screens/ConverterScreen";
 import SettingsScreen from "./screens/SettingsScreen";
+import PDFToolsScreen from "./screens/PDFToolsScreen";
 
 export default function App() {
   const [screen, setScreen] = useState("converter");
@@ -32,7 +33,7 @@ export default function App() {
         <main className="min-w-0 flex-1 overflow-y-auto">
 
           {screen === "converter" && <ConverterScreen />}
-
+          {screen === "pdf" && <PDFToolsScreen />}
           {screen === "settings" && <SettingsScreen />}
 
         </main>

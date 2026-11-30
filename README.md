@@ -94,7 +94,25 @@ npm install
 - [Yaml](https://yaml.org/)
 - [Jest](https://jestjs.io/)
 
+- [pdfjs-dist](https://github.com/mozilla/pdf.js)
+- [pdf-parse](https://github.com/pdf-parse/pdf-parse)
 
+- [mammoth](https://github.com/danielwe/pdf-to-html)
+- [marked](https://github.com/markedjs/marked)
+- [turndown](https://github.com/turnjs/turndown)
+- [tesseract.js](https://github.com/naptha/tesseract.js)
+- [napi-rs/canvas](https://github.com/napi-rs/canvas)
+- [sanitize-html](https://github.com/punkave/sanitize-html)
+
+- [react-rnd](https://github.com/bokuweb/react-rnd)
+- [dnd-kit](https://github.com/clauderic/dnd-kit)
+- [signature_pad](https://github.com/szimek/signature_pad)
+- [signpdf](https://github.com/okonet/signpdf)
+- []
+- []
+- []
+- []
+- []
 
 - [Knip](https://github.com/okonet/knip)
 

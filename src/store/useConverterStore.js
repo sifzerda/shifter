@@ -2,7 +2,9 @@
 // src/store/useConverterStore.js
 
 import { create } from "zustand";
-
+import {
+    DEFAULT_DOCUMENT_SETTINGS,
+} from "../../shared/formats";
 import {
     getCategory,
     getOutputFormats,
@@ -34,6 +36,7 @@ const useConverterStore = create((set) => ({
     imageSettings: { ...DEFAULT_IMAGE_SETTINGS },
     audioSettings: { ...DEFAULT_AUDIO_SETTINGS },
     videoSettings: { ...DEFAULT_VIDEO_SETTINGS },
+    documentSettings: { ...DEFAULT_DOCUMENT_SETTINGS },
 
     addFiles: (incomingFiles) =>
         set((state) => {
@@ -78,6 +81,10 @@ const useConverterStore = create((set) => ({
                     outputFormat: formats.includes(defaultFormat)
                         ? defaultFormat
                         : formats[0],
+
+                    outputFiles: [],
+                    outputCount: 0,
+                    outputPageCount: null,
 
                     status: STATUS.PENDING,
                     progress: 0,
@@ -162,6 +169,14 @@ const useConverterStore = create((set) => ({
             },
         }),
 
+    setDocumentSettings: (changes) =>
+        set((state) => ({
+            documentSettings: {
+                ...state.documentSettings,
+                ...changes,
+            },
+        })),
+
     resetImageSettings: () =>
         set({
             imageSettings: {
@@ -181,6 +196,13 @@ const useConverterStore = create((set) => ({
         set({
             videoSettings: {
                 ...DEFAULT_VIDEO_SETTINGS,
+            },
+        }),
+
+    resetDocumentSettings: () =>
+        set({
+            documentSettings: {
+                ...DEFAULT_DOCUMENT_SETTINGS,
             },
         }),
 }));

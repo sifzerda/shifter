@@ -7,7 +7,7 @@ import {
   ChevronDown,
   RotateCcw,
 } from "lucide-react";
-
+import ImagePDFSettings from "./ImagePDFSettings";
 import useConverterStore from "../store/useConverterStore";
 
 const inputClass =
@@ -67,9 +67,8 @@ export default function ImageSettings() {
 
         <ChevronDown
           size={18}
-          className={`transition-transform ${
-            expanded ? "rotate-180" : ""
-          }`}
+          className={`transition-transform ${expanded ? "rotate-180" : ""
+            }`}
         />
       </button>
 
@@ -272,6 +271,8 @@ export default function ImageSettings() {
             />
 
           </label>
+
+          <ImagePDFSettings />
 
           <button
             type="button"

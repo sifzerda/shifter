@@ -1,12 +1,8 @@
 // src/services/conversionService.js
 
-import useConverterStore, {
-    STATUS,
-} from "../store/useConverterStore";
-
-import {
-    AVAILABLE_CONVERTERS,
-} from "../../shared/formats";
+import useConverterStore, { STATUS } from "../store/useConverterStore";
+import { AVAILABLE_CONVERTERS } from "../../shared/formats";
+import usePDFStore from "../store/usePDFStore";
 
 function getCategorySettings(state, category) {
     return state[`${category}Settings`] || {};
@@ -17,21 +13,20 @@ export async function convertCategory(category) {
 
     if (state.isConverting) return;
 
+    if (usePDFStore.getState().isProcessing) {
+        throw new Error("Wait for the current PDF operation to finish.");
+    }
+
     if (!AVAILABLE_CONVERTERS.includes(category)) {
-        throw new Error(
-            "This converter is not available yet."
-        );
+        throw new Error("This converter is not available yet.");
     }
 
     if (!state.outputFolder) {
-        throw new Error(
-            "Please select an output folder."
-        );
+        throw new Error("Please select an output folder.");
     }
 
     const files = state.files.filter(
-        (file) =>
-            file.category === category &&
+        (file) => file.category === category &&
             (
                 file.status === STATUS.PENDING ||
                 file.status === STATUS.FAILED
@@ -93,6 +88,11 @@ export async function convertCategory(category) {
                 outputFrameRate: null,
                 outputVideoBitrate: null,
                 outputAudioCodec: null,
+
+                outputFiles: [],
+                outputCount: 0,
+                outputPageCount: null,
+
             });
 
             try {
@@ -135,6 +135,11 @@ export async function convertCategory(category) {
                     outputFrameRate: result.frameRate ?? null,
                     outputVideoBitrate: result.videoBitrate ?? null,
                     outputAudioCodec: result.audioCodec ?? null,
+
+
+                    outputFiles: result.outputFiles ?? [],
+                    outputCount: result.outputCount ?? (result.outputPath ? 1 : 0),
+                    outputPageCount: result.pageCount ?? null,
 
                     error: null,
                 });
