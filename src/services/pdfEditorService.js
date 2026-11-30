@@ -13,15 +13,15 @@ export function getCurrentPDF() {
     return currentPDF;
 }
 
-async function destroyCurrentPDF() {
-    const task = currentLoadingTask;
-
-    currentPDF = null;
-    currentLoadingTask = null;
-
-    if (task) {
-        await task.destroy();
-    }
+async function releasePDF(task, documentId) {
+    // Attempt both cleanups even if one fails. Never invalidate a replacement PDF.
+    const results = await Promise.allSettled([
+        Promise.resolve().then(() => task?.destroy()),
+        Promise.resolve().then(() => documentId &&
+            window.electronAPI.closePDFEditorDocument(documentId)),
+    ]);
+    const failure = results.find((result) => result.status === "rejected");
+    if (failure) throw failure.reason;
 }
 
 export async function openPDFDocument() {
@@ -74,15 +74,7 @@ export async function openPDFDocument() {
         );
 
         const previousDocument = usePDFEditorStore.getState().document;
-
-        await destroyCurrentPDF();
-
-        if (previousDocument) {
-            await window.electronAPI
-                .closePDFEditorDocument(
-                    previousDocument.id
-                );
-        }
+        const previousTask = currentLoadingTask;
 
         currentPDF = pdf;
 
@@ -97,6 +89,10 @@ export async function openPDFDocument() {
             },
             pages
         );
+
+        state.setLoading(true);
+        // Install the new document before releasing the previous one.
+        await releasePDF(previousTask, previousDocument?.id);
 
     } catch (error) {
         if (
@@ -134,24 +130,21 @@ export async function closePDFDocument() {
         return;
     }
 
+    state.setLoading(true);
+    const task = currentLoadingTask;
+    currentPDF = null;
+    currentLoadingTask = null;
+
     try {
-        await destroyCurrentPDF();
-
-        if (state.document) {
-            await window.electronAPI
-                .closePDFEditorDocument(
-                    state.document.id
-                );
-        }
-
+        await releasePDF(task, state.document?.id);
         state.closeDocument();
 
     } catch (error) {
-        state.setError(
-            error instanceof Error
-                ? error.message
-                : String(error)
-        );
+        // The PDF is no longer usable even if cleanup reported an error.
+        state.closeDocument();
+        state.setError(error instanceof Error ? error.message : String(error));
+    } finally {
+        state.setLoading(false);
     }
 }
 
