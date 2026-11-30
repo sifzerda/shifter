@@ -56,6 +56,7 @@ function resizeObject(object, dx, dy, direction, geometry) {
 }
 
 const FONT_FAMILIES = {
+    "Noto Sans": '"Shifter Noto Sans", sans-serif',
     Helvetica: "Arial, Helvetica, sans-serif",
     Times: '"Times New Roman", serif',
     Courier: '"Courier New", monospace',

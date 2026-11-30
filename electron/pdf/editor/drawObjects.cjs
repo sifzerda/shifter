@@ -20,7 +20,12 @@ const {
     endPath,
 } = require("pdf-lib");
 
+const fs = require("node:fs/promises");
+const path = require("node:path");
+const { assertFontCoverage } = require("./fontCoverage.cjs");
+
 const FONT_MAP = {
+    "Noto Sans": ["NotoSans-Regular.ttf", "NotoSans-Bold.ttf", "NotoSans-Italic.ttf", "NotoSans-BoldItalic.ttf"],
     Helvetica: [
         StandardFonts.Helvetica,
         StandardFonts.HelveticaBold,
@@ -133,13 +138,13 @@ async function getFont(
     const fontName = getFontName(object);
 
     if (!fontCache.has(fontName)) {
-        fontCache.set(
-            fontName,
-
-            await document.embedFont(
-                fontName
-            )
-        );
+        let source = fontName;
+        const custom = fontName.endsWith(".ttf");
+        if (custom) {
+            document.registerFontkit(require("@pdf-lib/fontkit"));
+            source = await fs.readFile(path.join(__dirname, "../../../resources/fonts", fontName));
+        }
+        fontCache.set(fontName, await document.embedFont(source, { subset: custom }));
     }
 
     return fontCache.get(fontName);
@@ -190,6 +195,8 @@ async function drawTextObject({
     const color = parseColor(
         object.color
     );
+
+    assertFontCoverage(font, object.text, object.fontFamily);
 
     let lines;
 

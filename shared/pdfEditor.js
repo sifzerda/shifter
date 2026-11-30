@@ -21,7 +21,7 @@ export const HIGHLIGHT_COLORS = [
 ];
 
 export const DEFAULT_EDITOR_SETTINGS = {
-    fontFamily: "Helvetica",
+    fontFamily: "Noto Sans",
     fontSize: 12,
     fontColor: "#000000",
 

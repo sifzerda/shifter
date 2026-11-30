@@ -52,7 +52,7 @@ function TextProperties({ value, change }) {
     return <>
         <Field label="Font family">
             <select className={INPUT_CLASS} value={value("fontFamily")} onChange={(event) => change("fontFamily")(event.target.value)}>
-                {["Helvetica", "Times", "Courier"].map((font) => <option key={font}>{font}</option>)}
+                {["Noto Sans", "Helvetica", "Times", "Courier"].map((font) => <option key={font}>{font}</option>)}
             </select>
         </Field>
         <Field label="Font size">
