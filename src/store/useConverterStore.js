@@ -4,119 +4,140 @@
 import { create } from "zustand";
 
 import {
-  getCategory,
-  getOutputFormats,
-  DEFAULT_FORMATS,
+    getCategory,
+    getOutputFormats,
+    DEFAULT_FORMATS,
+    DEFAULT_IMAGE_SETTINGS,
 } from "../../shared/formats";
 
 export const STATUS = {
-  PENDING: "pending",
-  CONVERTING: "converting",
-  COMPLETED: "completed",
-  FAILED: "failed",
-  CANCELLED: "cancelled",
+    PENDING: "pending",
+    CONVERTING: "converting",
+    COMPLETED: "completed",
+    FAILED: "failed",
+    CANCELLED: "cancelled",
 };
 
 const useConverterStore = create((set) => ({
-  category: "image",
+    category: "image",
 
-  files: [],
+    files: [],
 
-  outputFolder: null,
-  isConverting: false,
+    outputFolder: null,
+    isConverting: false,
 
-  setCategory: (category) => set({ category }),
-  setOutputFolder: (outputFolder) => set({ outputFolder }),
-  setIsConverting: (isConverting) => set({ isConverting }),
+    setCategory: (category) => set({ category }),
+    setOutputFolder: (outputFolder) => set({ outputFolder }),
+    setIsConverting: (isConverting) => set({ isConverting }),
+    imageSettings: { ...DEFAULT_IMAGE_SETTINGS },
 
-  addFiles: (incomingFiles) =>
-    set((state) => { const existingPaths = new Set(state.files.map((file) => file.path));
+    addFiles: (incomingFiles) =>
+        set((state) => {
+            const existingPaths = new Set(state.files.map((file) => file.path));
 
-      const newFiles = [];
+            const newFiles = [];
 
-      for (const file of incomingFiles) {
-        if (existingPaths.has(file.path)) continue;
+            for (const file of incomingFiles) {
+                if (existingPaths.has(file.path)) continue;
 
-        const category = getCategory(file.extension);
+                const category = getCategory(file.extension);
 
-        if (!category) continue;
+                if (!category) continue;
 
-        const formats = getOutputFormats(file.extension);
+                const formats = getOutputFormats(file.extension);
 
-        if (!formats.length) continue;
+                if (!formats.length) continue;
 
-        const defaultFormat = DEFAULT_FORMATS[category];
+                const defaultFormat = DEFAULT_FORMATS[category];
 
-        newFiles.push({
-          ...file,
+                newFiles.push({
+                    ...file,
 
-          id: crypto.randomUUID(),
+                    id: crypto.randomUUID(),
 
-          category,
+                    category,
+                    outputSize: null,
+                    outputWidth: null,
+                    outputHeight: null,
 
-          outputFormat: formats.includes(defaultFormat)
-            ? defaultFormat
-            : formats[0],
+                    outputFormat: formats.includes(defaultFormat)
+                        ? defaultFormat
+                        : formats[0],
 
-          status: STATUS.PENDING,
-          progress: 0,
-          outputPath: null,
-          error: null,
-          settings: {},
-        });
+                    status: STATUS.PENDING,
+                    progress: 0,
+                    outputPath: null,
+                    error: null,
+                    settings: {},
+                });
 
-        existingPaths.add(file.path);
-      }
-
-      return {
-        files: [...state.files, ...newFiles],
-      };
-    }),
-
-  removeFile: (id) =>
-    set((state) => ({
-      files: state.files.filter((file) => file.id !== id),
-    })),
-
-  clearCategory: (category) =>
-    set((state) => ({
-      files: state.files.filter((file) => file.category !== category),
-    })),
-
-  clearFiles: () => set({ files: [] }),
-
-  updateFile: (id, changes) =>
-    set((state) => ({
-      files: state.files.map((file) =>
-        file.id === id
-          ? { ...file, ...changes }
-          : file
-      ),
-    })),
-
-  setOutputFormat: (id, outputFormat) =>
-    set((state) => ({
-      files: state.files.map((file) =>
-        file.id === id
-          ? { ...file, outputFormat }
-          : file
-      ),
-    })),
-
-  updateFileSettings: (id, settings) =>
-    set((state) => ({
-      files: state.files.map((file) =>
-        file.id === id
-          ? {
-              ...file,
-              settings: {
-                ...file.settings,
-                ...settings,
-              },
+                existingPaths.add(file.path);
             }
-          : file
-      ),
-    })),
+
+            return {
+                files: [...state.files, ...newFiles],
+            };
+        }),
+
+    removeFile: (id) =>
+        set((state) => ({
+            files: state.files.filter((file) => file.id !== id),
+        })),
+
+    clearCategory: (category) =>
+        set((state) => ({
+            files: state.files.filter((file) => file.category !== category),
+        })),
+
+    clearFiles: () => set({ files: [] }),
+
+    updateFile: (id, changes) =>
+        set((state) => ({
+            files: state.files.map((file) =>
+                file.id === id
+                    ? { ...file, ...changes }
+                    : file
+            ),
+        })),
+
+    setOutputFormat: (id, outputFormat) =>
+        set((state) => ({
+            files: state.files.map((file) =>
+                file.id === id
+                    ? { ...file, outputFormat }
+                    : file
+            ),
+        })),
+
+    updateFileSettings: (id, settings) =>
+        set((state) => ({
+            files: state.files.map((file) =>
+                file.id === id
+                    ? {
+                        ...file,
+                        settings: {
+                            ...file.settings,
+                            ...settings,
+                        },
+                    }
+                    : file
+            ),
+        })),
+
+    setImageSettings: (changes) =>
+        set((state) => ({
+            imageSettings: {
+                ...state.imageSettings,
+                ...changes,
+            },
+        })),
+
+    resetImageSettings: () =>
+        set({
+            imageSettings: {
+                ...DEFAULT_IMAGE_SETTINGS,
+            },
+        }),
 }));
 
 export default useConverterStore;

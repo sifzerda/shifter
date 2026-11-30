@@ -15,11 +15,9 @@ export const INPUT_FORMATS = {
     "jpeg",
     "webp",
     "gif",
-    "bmp",
     "tiff",
     "tif",
     "svg",
-    "ico",
     "avif",
   ],
 
@@ -133,3 +131,20 @@ export function getOutputFormats(extension) {
     (format) => format !== normalized
   );
 }
+
+export const AVAILABLE_CONVERTERS = [
+  "image",
+];
+
+export const DEFAULT_IMAGE_SETTINGS = {
+  quality: 90,
+  compressionLevel: 6,
+  width: "",
+  height: "",
+  maintainAspectRatio: true,
+  preserveMetadata: false,
+  preserveTransparency: true,
+  preserveAnimation: true,
+  background: "#ffffff",
+  lossless: false,
+};

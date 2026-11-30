@@ -1,3 +1,5 @@
+# electron-builder.yml
+
 appId: com.fileconverter.desktop
 productName: File Converter
 
@@ -11,6 +13,10 @@ files:
   - package.json
 
 asar: true
+
+asarUnpack:
+  - "**/node_modules/sharp/**/*"
+  - "**/node_modules/@img/**/*"
 
 win:
   target:
