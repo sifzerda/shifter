@@ -1,14 +1,10 @@
-// electron/converters/imageConverter.cjs
+// electron/converters/images/imageConverter.cjs
 
 const sharp = require("sharp");
 const fs = require("node:fs/promises");
 const path = require("node:path");
-const {
-  convertImageToPDF,
-} = require("../documents/imageToPDF.cjs");
-const {
-  reserveOutputPath,
-} = require("../../utils/outputPath.cjs");
+const { convertImageToPDF } = require("../documents/imageToPDF.cjs");
+const { reserveOutputPath } = require("../../utils/outputPath.cjs");
 
 const INPUT_FORMATS = new Set([
   "png",
@@ -35,6 +31,44 @@ const ANIMATED_FORMATS = new Set([
   "gif",
   "webp",
 ]);
+
+const IMAGE_ENCODERS = {
+  jpg: (image, settings) =>
+    image.jpeg({
+      quality: settings.quality,
+      mozjpeg: true,
+    }),
+
+  png: (image, settings) =>
+    image.png({
+      compressionLevel:
+        settings.compressionLevel,
+    }),
+
+  webp: (image, settings) =>
+    image.webp({
+      quality: settings.quality,
+      lossless: settings.lossless,
+      effort: 4,
+    }),
+
+  avif: (image, settings) =>
+    image.avif({
+      quality: settings.quality,
+      lossless: settings.lossless,
+      effort: 4,
+    }),
+
+  gif: (image) =>
+    image.gif({
+      effort: 5,
+    }),
+
+  tiff: (image) =>
+    image.tiff({
+      compression: "lzw",
+    }),
+};
 
 function clamp(value, min, max, fallback) {
   const number = Number(value);
@@ -64,7 +98,13 @@ async function convertImage({
     throw new Error("Unsupported input image format.");
   }
 
-    if (outputFormat === "pdf") {
+  const inputStats = await fs.stat(inputPath);
+
+  if (!inputStats.isFile()) {
+    throw new Error("Invalid input file.");
+  }
+
+  if (outputFormat === "pdf") {
     return convertImageToPDF({
       inputPath,
       outputFolder,
@@ -74,12 +114,6 @@ async function convertImage({
 
   if (!OUTPUT_FORMATS.has(outputFormat)) {
     throw new Error("Unsupported output image format.");
-  }
-
-  const inputStats = await fs.stat(inputPath);
-
-  if (!inputStats.isFile()) {
-    throw new Error("Invalid input file.");
   }
 
   const {
@@ -95,14 +129,23 @@ async function convertImage({
     lossless = false,
   } = settings;
 
-  const safeQuality = clamp(quality, 1, 100, 90);
+  const encoderSettings = {
+    quality: clamp(
+      quality,
+      1,
+      100,
+      90
+    ),
 
-  const safeCompression = clamp(
-    compressionLevel,
-    0,
-    9,
-    6
-  );
+    compressionLevel: clamp(
+      compressionLevel,
+      0,
+      9,
+      6
+    ),
+
+    lossless,
+  };
 
   const safeWidth = normalizeDimension(width);
   const safeHeight = normalizeDimension(height);
@@ -136,50 +179,10 @@ async function convertImage({
     image = image.keepMetadata();
   }
 
-  switch (outputFormat) {
-    case "jpg":
-      image = image.jpeg({
-        quality: safeQuality,
-        mozjpeg: true,
-      });
-      break;
-
-    case "png":
-      image = image.png({
-        compressionLevel: safeCompression,
-      });
-      break;
-
-    case "webp":
-      image = image.webp({
-        quality: safeQuality,
-        lossless,
-        effort: 4,
-      });
-      break;
-
-    case "avif":
-      image = image.avif({
-        quality: safeQuality,
-        lossless,
-        effort: 4,
-      });
-      break;
-
-    case "gif":
-      image = image.gif({
-        effort: 5,
-      });
-      break;
-
-    case "tiff":
-      image = image.tiff({
-        compression: "lzw",
-      });
-      break;
-
-
-  }
+  image = IMAGE_ENCODERS[outputFormat](
+    image,
+    encoderSettings
+  );
 
   const outputPath = await reserveOutputPath(
     inputPath,
@@ -188,20 +191,58 @@ async function convertImage({
   );
 
   try {
-    const result = await image.toFile(outputPath);
+    const result = await image.toFile(
+      outputPath
+    );
 
     return {
       outputPath,
+
       outputSize: result.size,
+
       originalSize: inputStats.size,
+
       width: result.width,
-      height: result.pageHeight || result.height,
+
+      height:
+        result.pageHeight ||
+        result.height,
+
       format: outputFormat,
     };
   } catch (error) {
-    await fs.unlink(outputPath).catch(() => { });
+    await fs.unlink(outputPath)
+      .catch(() => { });
+
     throw error;
   }
+}
+
+module.exports = {
+  convertImage,
+};
+
+const outputPath = await reserveOutputPath(
+  inputPath,
+  outputFolder,
+  outputFormat
+);
+
+try {
+  const result = await image.toFile(outputPath);
+
+  return {
+    outputPath,
+    outputSize: result.size,
+    originalSize: inputStats.size,
+    width: result.width,
+    height: result.pageHeight || result.height,
+    format: outputFormat,
+  };
+} catch (error) {
+  await fs.unlink(outputPath).catch(() => { });
+  throw error;
+}
 }
 
 module.exports = { convertImage };

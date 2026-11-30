@@ -1,0 +1,93 @@
+// src/components/pdf-editor/PageCanvas.jsx
+
+import {
+    LoaderCircle,
+    AlertCircle,
+} from "lucide-react";
+
+import usePDFEditorStore
+    from "../../store/usePDFEditorStore";
+
+import usePDFPage
+    from "../../hooks/usePDFPage";
+
+import AnnotationLayer
+    from "./AnnotationLayer";
+
+export default function PageCanvas({
+    page,
+    documentId,
+}) {
+    const zoom = usePDFEditorStore(
+        (state) => state.zoom
+    );
+
+    const {
+        canvasRef,
+        loading,
+        error,
+        dimensions,
+    } = usePDFPage({
+        documentId,
+
+        sourceIndex: page.sourceIndex,
+
+        rotation: page.rotation,
+
+        scale: zoom,
+    });
+
+    return (
+        <div className="flex min-h-full min-w-max justify-center p-8">
+
+            <div className="relative self-start bg-white shadow-2xl">
+
+                <canvas
+                    ref={canvasRef}
+
+                    className="block"
+
+                    style={{
+                        opacity: loading ? 0.5 : 1,
+                    }}
+                />
+
+                {loading && (
+                    <div className="absolute inset-0 flex items-center justify-center">
+
+                        <LoaderCircle
+                            size={30}
+                            className="animate-spin text-indigo-500"
+                        />
+
+                    </div>
+                )}
+
+                {error && (
+                    <div className="flex items-center gap-2 p-6 text-sm text-red-600">
+
+                        <AlertCircle size={20} />
+
+                        {error}
+
+                    </div>
+                )}
+
+                {!loading &&
+                    !error &&
+                    dimensions?.geometry && (
+                        <AnnotationLayer
+                            pageId={page.id}
+
+                            geometry={
+                                dimensions.geometry
+                            }
+                        />
+                    )
+                }
+
+            </div>
+
+        </div>
+    );
+}

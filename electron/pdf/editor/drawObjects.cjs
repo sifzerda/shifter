@@ -1,0 +1,485 @@
+// electron/pdf/editor/drawObjects.cjs
+
+const {
+    StandardFonts,
+    rgb,
+
+    LineCapStyle,
+    BlendMode,
+
+    pushGraphicsState,
+    popGraphicsState,
+
+    rectangle,
+    clip,
+    endPath,
+} = require("pdf-lib");
+
+const FONT_MAP = {
+    Helvetica: [
+        StandardFonts.Helvetica,
+        StandardFonts.HelveticaBold,
+        StandardFonts.HelveticaOblique,
+        StandardFonts.HelveticaBoldOblique,
+    ],
+
+    Times: [
+        StandardFonts.TimesRoman,
+        StandardFonts.TimesRomanBold,
+        StandardFonts.TimesRomanItalic,
+        StandardFonts.TimesRomanBoldItalic,
+    ],
+
+    Courier: [
+        StandardFonts.Courier,
+        StandardFonts.CourierBold,
+        StandardFonts.CourierOblique,
+        StandardFonts.CourierBoldOblique,
+    ],
+};
+
+const MARK_PATHS = {
+    check: [
+        [
+            [0.12, 0.50],
+            [0.40, 0.80],
+        ],
+        [
+            [0.40, 0.80],
+            [0.88, 0.15],
+        ],
+    ],
+
+    cross: [
+        [
+            [0.16, 0.16],
+            [0.84, 0.84],
+        ],
+        [
+            [0.84, 0.16],
+            [0.16, 0.84],
+        ],
+    ],
+};
+
+function clamp(value, min, max, fallback) {
+    const number = Number(value);
+
+    return Number.isFinite(number)
+        ? Math.max(
+            min,
+            Math.min(max, number)
+        )
+        : fallback;
+}
+
+function parseColor(value) {
+    if (
+        typeof value !== "string" ||
+        !/^#[0-9a-f]{6}$/i.test(value)
+    ) {
+        return rgb(0, 0, 0);
+    }
+
+    return rgb(
+        parseInt(value.slice(1, 3), 16) / 255,
+
+        parseInt(value.slice(3, 5), 16) / 255,
+
+        parseInt(value.slice(5, 7), 16) / 255
+    );
+}
+
+function getPosition(object) {
+    return {
+        x: object.pdfLeft + object.x,
+
+        y: object.pdfTop -
+            object.y -
+            object.height,
+
+        width: object.width,
+
+        height: object.height,
+    };
+}
+
+function getFontName(object) {
+    const fonts =
+        Object.hasOwn(
+            FONT_MAP,
+            object.fontFamily
+        )
+            ? FONT_MAP[object.fontFamily]
+            : FONT_MAP.Helvetica;
+
+    const index =
+        Number(Boolean(object.bold)) +
+        Number(Boolean(object.italic)) * 2;
+
+    return fonts[index];
+}
+
+async function getFont(
+    document,
+    fontCache,
+    object
+) {
+    const fontName = getFontName(object);
+
+    if (!fontCache.has(fontName)) {
+        fontCache.set(
+            fontName,
+
+            await document.embedFont(
+                fontName
+            )
+        );
+    }
+
+    return fontCache.get(fontName);
+}
+
+const TEXT_ALIGNMENT = {
+    left: () => 0,
+
+    center: (width, textWidth) =>
+        (width - textWidth) / 2,
+
+    right: (width, textWidth) =>
+        width - textWidth,
+};
+
+async function drawTextObject({
+    document,
+    page,
+    object,
+    fontCache,
+}) {
+    if (!object.text) return;
+
+    const position = getPosition(object);
+
+    const font = await getFont(
+        document,
+        fontCache,
+        object
+    );
+
+    const fontSize = clamp(
+        object.fontSize,
+        6,
+        96,
+        12
+    );
+
+    const opacity = clamp(
+        object.opacity,
+        0,
+        1,
+        1
+    );
+
+    const lineHeight = fontSize * 1.2;
+
+    const color = parseColor(
+        object.color
+    );
+
+    const lines = object.text
+        .replace(/\r\n?/g, "\n")
+        .replace(/\t/g, "    ")
+        .split("\n");
+
+    const ascent = font.heightAtSize(
+        fontSize,
+        {
+            descender: false,
+        }
+    );
+
+    const align =
+        Object.hasOwn(
+            TEXT_ALIGNMENT,
+            object.alignment
+        )
+            ? TEXT_ALIGNMENT[object.alignment]
+            : TEXT_ALIGNMENT.left;
+
+    // Clip text to its bounding box.
+    page.pushOperators(
+        pushGraphicsState(),
+
+        rectangle(
+            position.x,
+            position.y,
+            position.width,
+            position.height
+        ),
+
+        clip(),
+
+        endPath()
+    );
+
+    try {
+        for (
+            let index = 0;
+            index < lines.length;
+            index++
+        ) {
+            const line = lines[index];
+
+            let textWidth;
+
+            try {
+                textWidth = font.widthOfTextAtSize(
+                    line,
+                    fontSize
+                );
+            } catch {
+                throw new Error(
+                    "A text box contains characters unsupported by the selected font."
+                );
+            }
+
+            const x =
+                position.x +
+                align(
+                    position.width,
+                    textWidth
+                );
+
+            const y =
+                position.y +
+                position.height -
+                ascent -
+                index * lineHeight;
+
+            if (line) {
+                page.drawText(line, {
+                    x,
+                    y,
+
+                    size: fontSize,
+
+                    font,
+
+                    color,
+
+                    opacity,
+                });
+            }
+
+            if (
+                object.underline &&
+                textWidth > 0
+            ) {
+                const underlineY =
+                    y - fontSize * 0.12;
+
+                page.drawLine({
+                    start: {
+                        x,
+
+                        y: underlineY,
+                    },
+
+                    end: {
+                        x: x + textWidth,
+
+                        y: underlineY,
+                    },
+
+                    thickness: Math.max(
+                        0.5,
+                        fontSize * 0.06
+                    ),
+
+                    color,
+
+                    opacity,
+                });
+            }
+        }
+    } finally {
+        page.pushOperators(
+            popGraphicsState()
+        );
+    }
+}
+
+function drawMarkObject({
+    page,
+    object,
+}) {
+    const {
+        x,
+        y,
+        width,
+        height,
+    } = getPosition(object);
+
+    const color = parseColor(
+        object.color
+    );
+
+    const thickness = Math.min(
+        clamp(
+            object.thickness,
+            0.5,
+            8,
+            2
+        ),
+
+        width / 3,
+
+        height / 3
+    );
+
+    function toPoint([px, py]) {
+        return {
+            x: x + width * px,
+
+            y: y + height * (1 - py),
+        };
+    }
+
+    const segments =
+        MARK_PATHS[object.type];
+
+    for (const [start, end] of segments) {
+        page.drawLine({
+            start: toPoint(start),
+
+            end: toPoint(end),
+
+            thickness,
+
+            color,
+
+            lineCap: LineCapStyle.Round,
+        });
+    }
+}
+
+function drawHighlightObject({
+    page,
+    object,
+}) {
+    page.drawRectangle({
+        ...getPosition(object),
+
+        color: parseColor(
+            object.color
+        ),
+
+        opacity: clamp(
+            object.opacity,
+            0.1,
+            0.8,
+            0.4
+        ),
+
+        blendMode: BlendMode.Multiply,
+
+        borderWidth: 0,
+    });
+}
+
+const DRAW_HANDLERS = {
+    text: drawTextObject,
+
+    check: drawMarkObject,
+
+    cross: drawMarkObject,
+
+    highlight: drawHighlightObject,
+};
+
+function validateObject(object) {
+    if (
+        !object ||
+        typeof object !== "object"
+    ) {
+        throw new Error(
+            "Invalid editing object."
+        );
+    }
+
+    if (!Object.hasOwn(
+        DRAW_HANDLERS,
+        object.type
+    )) {
+        throw new Error(
+            "Unsupported editing object."
+        );
+    }
+
+    const geometry = [
+        object.x,
+        object.y,
+
+        object.pdfLeft,
+        object.pdfTop,
+
+        object.width,
+        object.height,
+    ];
+
+    const invalidGeometry = geometry.some(
+        (value) =>
+            typeof value !== "number" ||
+            !Number.isFinite(value) ||
+            Math.abs(value) > 100000
+    );
+
+    if (invalidGeometry) {
+        throw new Error(
+            "Invalid object coordinates."
+        );
+    }
+
+    if (
+        object.width <= 0 ||
+        object.height <= 0
+    ) {
+        throw new Error(
+            "Invalid object dimensions."
+        );
+    }
+
+    if (
+        object.type === "text" &&
+        (
+            typeof object.text !== "string" ||
+            object.text.length > 10000
+        )
+    ) {
+        throw new Error(
+            "Invalid text box content."
+        );
+    }
+}
+
+async function drawObjects({
+    document,
+    page,
+    objects,
+    fontCache,
+}) {
+    for (const object of objects) {
+        validateObject(object);
+
+        await DRAW_HANDLERS[object.type]({
+            document,
+            page,
+            object,
+            fontCache,
+        });
+    }
+}
+
+module.exports = {
+    drawObjects,
+};

@@ -6,256 +6,286 @@ const path = require("node:path");
 const sharp = require("sharp");
 
 const {
-  loadPDF,
-  getPageRange,
+    loadPDF,
+    getPageRange,
 } = require("./pdfConverter.cjs");
 
 const {
-  reserveOutputPath,
+    reserveOutputPath,
 } = require("../../utils/outputPath.cjs");
-
-const OUTPUT_FORMATS = new Set([
-  "png",
-  "jpg",
-  "webp",
-  "tiff",
-]);
 
 const MAX_PAGE_PIXELS = 50_000_000;
 const MAX_PAGES_PER_JOB = 500;
 
-function clamp(value, min, max, fallback) {
-  const number = Number(value);
+const IMAGE_ENCODERS = {
+    png: (image) =>
+        image.png({
+            compressionLevel: 6,
+        }),
 
-  return Number.isFinite(number)
-    ? Math.min(max, Math.max(min, number))
-    : fallback;
+    jpg: (image, quality) =>
+        image.jpeg({
+            quality,
+            mozjpeg: true,
+        }),
+
+    webp: (image, quality) =>
+        image.webp({
+            quality,
+        }),
+
+    tiff: (image) =>
+        image.tiff({
+            compression: "lzw",
+        }),
+};
+
+function clamp(value, min, max, fallback) {
+    const number = Number(value);
+
+    return Number.isFinite(number)
+        ? Math.min(max, Math.max(min, number))
+        : fallback;
 }
 
 async function convertPDFToImages({
-  inputPath,
-  outputFolder,
-  outputFormat,
-  settings = {},
-  onProgress = () => {},
+    inputPath,
+    outputFolder,
+    outputFormat,
+    settings = {},
+    onProgress = () => {},
 }) {
-  if (!OUTPUT_FORMATS.has(outputFormat)) {
-    throw new Error(
-      "Unsupported PDF image output format."
-    );
-  }
-
-  const dpi = clamp(
-    settings.renderDpi,
-    72,
-    600,
-    150
-  );
-
-  const quality = Math.round(
-    clamp(settings.imageQuality, 1, 100, 90)
-  );
-
-  const scale = dpi / 72;
-
-  const originalStats = await fs.stat(inputPath);
-
-  const loadingTask = await loadPDF(inputPath);
-
-  const outputFiles = [];
-
-  // Track all reserved paths, including unfinished files.
-  const reservedPaths = [];
-
-  try {
-    const document = await loadingTask.promise;
-
-    const { first, last } = getPageRange(
-      settings,
-      document.numPages
-    );
-
-    const totalPages = last - first + 1;
-
-    if (totalPages > MAX_PAGES_PER_JOB) {
-      throw new Error(
-        `Select no more than ${MAX_PAGES_PER_JOB} pages per conversion.`
-      );
+    if (!Object.hasOwn(
+        IMAGE_ENCODERS,
+        outputFormat
+    )) {
+        throw new Error(
+            "Unsupported PDF image output format."
+        );
     }
 
-    const baseName = path.parse(inputPath).name;
+    const encodeImage =
+        IMAGE_ENCODERS[outputFormat];
 
-    const padding = Math.max(
-      3,
-      String(document.numPages).length
+    const dpi = clamp(
+        settings.renderDpi,
+        72,
+        600,
+        150
     );
 
-    for (
-      let pageNumber = first;
-      pageNumber <= last;
-      pageNumber++
-    ) {
-      const page = await document.getPage(
-        pageNumber
-      );
+    const quality = Math.round(
+        clamp(
+            settings.imageQuality,
+            1,
+            100,
+            90
+        )
+    );
 
-      const viewport = page.getViewport({
-        scale,
-      });
+    const scale = dpi / 72;
 
-      const width = Math.ceil(viewport.width);
-      const height = Math.ceil(viewport.height);
+    const originalStats = await fs.stat(
+        inputPath
+    );
 
-      if (width * height > MAX_PAGE_PIXELS) {
-        page.cleanup();
+    const loadingTask = await loadPDF(
+        inputPath
+    );
 
-        throw new Error(
-          `Page ${pageNumber} is too large at ${dpi} DPI. Select a lower DPI.`
+    const outputFiles = [];
+    const reservedPaths = [];
+
+    try {
+        const document = await loadingTask.promise;
+
+        const { first, last } = getPageRange(
+            settings,
+            document.numPages
         );
-      }
 
-      const canvasFactory = document.canvasFactory;
+        const totalPages = last - first + 1;
 
-      const canvasAndContext =
-        canvasFactory.create(width, height);
-
-      try {
-        await page.render({
-          canvas: canvasAndContext.canvas,
-
-          canvasContext:
-            canvasAndContext.context,
-
-          viewport,
-
-          background: "#ffffff",
-        }).promise;
-
-        const pngBuffer =
-          canvasAndContext.canvas.toBuffer(
-            "image/png"
-          );
-
-        let image = sharp(pngBuffer)
-          .withMetadata({
-            density: dpi,
-          });
-
-        switch (outputFormat) {
-          case "png":
-            image = image.png({
-              compressionLevel: 6,
-            });
-            break;
-
-          case "jpg":
-            image = image.jpeg({
-              quality,
-              mozjpeg: true,
-            });
-            break;
-
-          case "webp":
-            image = image.webp({
-              quality,
-            });
-            break;
-
-          case "tiff":
-            image = image.tiff({
-              compression: "lzw",
-            });
-            break;
+        if (totalPages > MAX_PAGES_PER_JOB) {
+            throw new Error(
+                `Select no more than ${MAX_PAGES_PER_JOB} pages per conversion.`
+            );
         }
 
-        const pageLabel = String(pageNumber)
-          .padStart(padding, "0");
+        const baseName = path.parse(
+            inputPath
+        ).name;
 
-        const virtualInputPath = path.join(
-          path.dirname(inputPath),
-          `${baseName}-page-${pageLabel}.pdf`
+        const padding = Math.max(
+            3,
+            String(document.numPages).length
         );
 
-        const outputPath =
-          await reserveOutputPath(
-            virtualInputPath,
-            outputFolder,
-            outputFormat
-          );
+        const canvasFactory =
+            document.canvasFactory;
 
-        reservedPaths.push(outputPath);
+        for (
+            let pageNumber = first;
+            pageNumber <= last;
+            pageNumber++
+        ) {
+            const page = await document.getPage(
+                pageNumber
+            );
 
-        const result = await image.toFile(
-          outputPath
+            const viewport = page.getViewport({
+                scale,
+            });
+
+            const width = Math.ceil(
+                viewport.width
+            );
+
+            const height = Math.ceil(
+                viewport.height
+            );
+
+            let canvasAndContext = null;
+
+            try {
+                if (
+                    !Number.isFinite(width) ||
+                    !Number.isFinite(height) ||
+                    width <= 0 ||
+                    height <= 0 ||
+                    width * height > MAX_PAGE_PIXELS
+                ) {
+                    throw new Error(
+                        `Page ${pageNumber} is too large or invalid at ${dpi} DPI. Select a lower DPI.`
+                    );
+                }
+
+                canvasAndContext =
+                    canvasFactory.create(
+                        width,
+                        height
+                    );
+
+                await page.render({
+                    canvas:
+                        canvasAndContext.canvas,
+
+                    canvasContext:
+                        canvasAndContext.context,
+
+                    viewport,
+
+                    background: "#ffffff",
+                }).promise;
+
+                const pngBuffer =
+                    canvasAndContext.canvas.toBuffer(
+                        "image/png"
+                    );
+
+                const image = encodeImage(
+                    sharp(pngBuffer)
+                        .withMetadata({
+                            density: dpi,
+                        }),
+
+                    quality
+                );
+
+                const pageLabel = String(
+                    pageNumber
+                ).padStart(padding, "0");
+
+                const virtualInputPath = path.join(
+                    path.dirname(inputPath),
+
+                    `${baseName}-page-${pageLabel}.pdf`
+                );
+
+                const outputPath =
+                    await reserveOutputPath(
+                        virtualInputPath,
+                        outputFolder,
+                        outputFormat
+                    );
+
+                reservedPaths.push(outputPath);
+
+                const result = await image.toFile(
+                    outputPath
+                );
+
+                outputFiles.push({
+                    path: outputPath,
+
+                    name: path.basename(
+                        outputPath
+                    ),
+
+                    size: result.size,
+
+                    width: result.width,
+                    height: result.height,
+
+                    pageNumber,
+                });
+
+                onProgress(
+                    Math.min(
+                        99,
+                        Math.round(
+                            (
+                                (pageNumber - first + 1) /
+                                totalPages
+                            ) * 100
+                        )
+                    )
+                );
+            } finally {
+                page.cleanup();
+
+                if (canvasAndContext) {
+                    canvasFactory.destroy(
+                        canvasAndContext
+                    );
+                }
+            }
+        }
+
+        const outputSize = outputFiles.reduce(
+            (total, file) =>
+                total + file.size,
+            0
         );
 
-        outputFiles.push({
-          path: outputPath,
+        return {
+            outputPath: outputFiles[0].path,
 
-          name: path.basename(outputPath),
+            outputFiles,
 
-          size: result.size,
+            outputCount: outputFiles.length,
 
-          width: result.width,
-          height: result.height,
+            outputSize,
 
-          pageNumber,
-        });
+            originalSize: originalStats.size,
 
-        onProgress(
-          Math.min(
-            99,
-            Math.round(
-              (
-                (pageNumber - first + 1) /
-                totalPages
-              ) * 100
+            pageCount: totalPages,
+
+            format: outputFormat,
+        };
+    } catch (error) {
+        await Promise.allSettled(
+            reservedPaths.map(
+                (filePath) => fs.unlink(filePath)
             )
-          )
         );
-      } finally {
-        page.cleanup();
 
-        canvasFactory.destroy(
-          canvasAndContext
-        );
-      }
+        throw error;
+    } finally {
+        await loadingTask.destroy();
     }
-
-    const outputSize = outputFiles.reduce(
-      (total, file) => total + file.size,
-      0
-    );
-
-    return {
-      outputPath: outputFiles[0].path,
-
-      outputFiles,
-
-      outputCount: outputFiles.length,
-
-      outputSize,
-
-      originalSize: originalStats.size,
-
-      pageCount: totalPages,
-
-      format: outputFormat,
-    };
-  } catch (error) {
-    // Remove incomplete conversion results.
-    await Promise.allSettled(
-      reservedPaths.map((filePath) =>
-        fs.unlink(filePath)
-      )
-    );
-
-    throw error;
-  } finally {
-    await loadingTask.destroy();
-  }
 }
 
 module.exports = {
-  convertPDFToImages,
+    convertPDFToImages,
 };

@@ -1,0 +1,216 @@
+// electron/pdf/editor/exportPDF.cjs
+
+const fs = require("node:fs/promises");
+const path = require("node:path");
+
+const {
+    PDFDocument,
+    degrees,
+} = require("pdf-lib");
+
+const {
+    drawObjects,
+} = require("./drawObjects.cjs");
+
+const MAX_OBJECTS = 5000;
+
+async function exportPDF({
+    sourceBytes,
+    outputPath,
+
+    pages,
+
+    objects = [],
+}) {
+    const source = await PDFDocument.load(
+        sourceBytes
+    );
+
+    if (
+        !Array.isArray(pages) ||
+        !pages.length
+    ) {
+        throw new Error(
+            "The PDF must contain at least one page."
+        );
+    }
+
+    if (
+        !Array.isArray(objects) ||
+        objects.length > MAX_OBJECTS
+    ) {
+        throw new Error(
+            "Invalid number of editing objects."
+        );
+    }
+
+    const sourcePageCount =
+        source.getPageCount();
+
+    const usedIndices = new Set();
+
+    const pageIds = new Set();
+
+    for (const page of pages) {
+        if (
+            typeof page.id !== "string" ||
+            !page.id ||
+            pageIds.has(page.id)
+        ) {
+            throw new Error(
+                "Invalid page identifier."
+            );
+        }
+
+        pageIds.add(page.id);
+
+        if (
+            !Number.isInteger(page.sourceIndex) ||
+            page.sourceIndex < 0 ||
+            page.sourceIndex >= sourcePageCount
+        ) {
+            throw new Error(
+                "Invalid source page index."
+            );
+        }
+
+        if (
+            usedIndices.has(page.sourceIndex)
+        ) {
+            throw new Error(
+                "Duplicate pages are not supported yet."
+            );
+        }
+
+        usedIndices.add(page.sourceIndex);
+
+        if (
+            ![0, 90, 180, 270].includes(
+                page.rotation
+            )
+        ) {
+            throw new Error(
+                "Invalid page rotation."
+            );
+        }
+    }
+
+    const objectsByPage = new Map();
+
+    for (const object of objects) {
+        if (
+            !object ||
+            !pageIds.has(object.pageId)
+        ) {
+            throw new Error(
+                "Editing object has an invalid page."
+            );
+        }
+
+        if (
+            !objectsByPage.has(object.pageId)
+        ) {
+            objectsByPage.set(
+                object.pageId,
+                []
+            );
+        }
+
+        objectsByPage.get(
+            object.pageId
+        ).push(object);
+    }
+
+    const output = await PDFDocument.create();
+
+    const fontCache = new Map();
+
+    const copiedPages = await output.copyPages(
+        source,
+
+        pages.map(
+            (page) => page.sourceIndex
+        )
+    );
+
+    for (
+        let index = 0;
+        index < copiedPages.length;
+        index++
+    ) {
+        const page = copiedPages[index];
+
+        const pageState = pages[index];
+
+        output.addPage(page);
+
+        const originalRotation =
+            page.getRotation().angle;
+
+        // Objects use original PDF coordinates.
+        // Draw them before applying additional rotation.
+
+        await drawObjects({
+            document: output,
+
+            page,
+
+            objects:
+                objectsByPage.get(pageState.id) ||
+                [],
+
+            fontCache,
+        });
+
+        const rotation =
+            (
+                (
+                    originalRotation +
+                    pageState.rotation
+                ) % 360 + 360
+            ) % 360;
+
+        page.setRotation(
+            degrees(rotation)
+        );
+    }
+
+    output.setCreator("Shifter");
+
+    output.setProducer(
+        "Shifter PDF Editor"
+    );
+
+    const bytes = await output.save();
+
+    const handle = await fs.open(
+        outputPath,
+        "wx"
+    );
+
+    try {
+        await handle.writeFile(bytes);
+    } catch (error) {
+        await handle.close().catch(() => {});
+
+        await fs.unlink(outputPath).catch(() => {});
+
+        throw error;
+    }
+
+    await handle.close();
+
+    return {
+        path: outputPath,
+
+        name: path.basename(outputPath),
+
+        size: bytes.length,
+
+        pageCount: output.getPageCount(),
+    };
+}
+
+module.exports = {
+    exportPDF,
+};

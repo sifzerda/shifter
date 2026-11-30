@@ -1,5 +1,9 @@
 // src/screens/PDFToolsScreen.jsx
 
+import { useState } from "react";
+import PDFEditorScreen from "./PDFEditorScreen";
+import usePDFEditorStore from "../store/usePDFEditorStore";
+
 import {
     FilePenLine,
     FolderOpen,
@@ -14,31 +18,18 @@ import {
 } from "lucide-react";
 
 import usePDFStore from "../store/usePDFStore";
+import useConverterStore from "../store/useConverterStore";
+import PDFToolSelector from "../components/pdf/PDFToolSelector";
+import PDFFileList from "../components/pdf/PDFFileList";
+import PDFToolSettings from "../components/pdf/PDFToolSettings";
+import { executePDFTool } from "../services/pdfService";
+import { PDF_TOOL_CONFIG } from "../../shared/pdfTools";
+import formatFileSize from "../utils/formatFileSize";
 
-import useConverterStore
-    from "../store/useConverterStore";
-
-import PDFToolSelector
-    from "../components/pdf/PDFToolSelector";
-
-import PDFFileList
-    from "../components/pdf/PDFFileList";
-
-import PDFToolSettings
-    from "../components/pdf/PDFToolSettings";
-
-import {
-    executePDFTool,
-} from "../services/pdfService";
-
-import {
-    PDF_TOOL_CONFIG,
-} from "../../shared/pdfTools";
-
-import formatFileSize
-    from "../utils/formatFileSize";
-
-export default function PDFToolsScreen() {
+function PDFQuickTools({
+    onOpenEditor,
+    document,
+}) {
     const tool = usePDFStore(
         (state) => state.activeTool
     );
@@ -151,7 +142,7 @@ export default function PDFToolsScreen() {
         !busy &&
         Boolean(outputFolder) &&
         workspace.files.length >=
-            config.minimumFiles;
+        config.minimumFiles;
 
     return (
         <div className="mx-auto max-w-5xl space-y-6 p-6">
@@ -182,6 +173,45 @@ export default function PDFToolsScreen() {
                 </div>
 
             </header>
+
+            <button
+                type="button"
+
+                disabled={busy}
+
+                onClick={onOpenEditor}
+
+                className="flex w-full items-center gap-5 rounded-xl border border-indigo-500/40 bg-indigo-500/10 p-5 text-left transition-colors hover:bg-indigo-500/15 disabled:opacity-50"
+            >
+
+                <div className="rounded-xl bg-indigo-500/15 p-3">
+
+                    <FilePenLine
+                        size={30}
+                        className="text-indigo-400"
+                    />
+
+                </div>
+
+                <div className="flex-1">
+
+                    <h2 className="font-semibold">
+                        PDF Editor
+                    </h2>
+
+                    <p className="mt-1 text-sm text-zinc-400">
+                        {document
+                            ? `Currently editing: ${document.name}`
+                            : "Open a PDF in the interactive document editor."}
+                    </p>
+
+                </div>
+
+                <span className="text-sm text-indigo-400">
+                    {document ? "Resume editing" : "Open editor"}
+                </span>
+
+            </button>
 
             <PDFToolSelector />
 
@@ -446,5 +476,28 @@ export default function PDFToolsScreen() {
             )}
 
         </div>
+    );
+}
+
+export default function PDFToolsScreen() {
+    const [mode, setMode] = useState("tools");
+
+    const document = usePDFEditorStore(
+        (state) => state.document
+    );
+
+    if (mode === "editor") {
+        return (
+            <PDFEditorScreen
+                onBack={() => setMode("tools")}
+            />
+        );
+    }
+
+    return (
+        <PDFQuickTools
+            document={document}
+            onOpenEditor={() => setMode("editor")}
+        />
     );
 }

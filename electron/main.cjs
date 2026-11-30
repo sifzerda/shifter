@@ -12,6 +12,10 @@ const {
 const {
     registerPDFHandlers,
 } = require("./ipc/pdfHandlers.cjs");
+const {
+    registerPDFEditorHandlers,
+} = require("./ipc/pdfEditorHandlers.cjs");
+
 const isDev = !app.isPackaged && process.env.NODE_ENV === "development";
 
 let mainWindow;
@@ -118,8 +122,8 @@ app.whenReady().then(() => {
     registerHandlers();
     registerConversionHandlers(() => mainWindow);
     createWindow();
-    registerConversionHandlers(() => mainWindow);
     registerPDFHandlers(() => mainWindow);
+    registerPDFEditorHandlers(() => mainWindow);
 
     app.on("activate", () => {
         if (BrowserWindow.getAllWindows().length === 0) {

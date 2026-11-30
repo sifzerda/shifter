@@ -30,11 +30,25 @@ export default function App() {
           version={version}
         />
 
-        <main className="min-w-0 flex-1 overflow-y-auto">
+        <main className="min-h-0 min-w-0 flex-1 overflow-hidden">
 
-          {screen === "converter" && <ConverterScreen />}
-          {screen === "pdf" && <PDFToolsScreen />}
-          {screen === "settings" && <SettingsScreen />}
+          {screen === "converter" && (
+            <div className="h-full overflow-y-auto">
+              <ConverterScreen />
+            </div>
+          )}
+
+          {screen === "pdf-tools" && (
+            <div className="h-full min-h-0 overflow-y-auto">
+              <PDFToolsScreen />
+            </div>
+          )}
+
+          {screen === "settings" && (
+            <div className="h-full overflow-y-auto">
+              <SettingsScreen />
+            </div>
+          )}
 
         </main>
 
