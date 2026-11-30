@@ -222,3 +222,22 @@ npm run db:seed	Populate demo products
 npm test	Run cart unit tests
 npm run lint	Check code quality
 ```
+
+
+
+## Further Development:
+
+Feature	Description
+Freehand drawing:	Draw directly on PDF pages
+Shapes:	Rectangles, circles, arrows and lines
+Whiteout:	Cover existing content visually
+Redaction:	Permanently remove sensitive content
+Comments:	Sticky-note annotations
+Hyperlinks:	Insert clickable links
+Watermarks:	Add text or image watermarks
+Page numbers:	Automatically number pages
+Headers and footers:	Add repeating page content
+Stamps:	Approved, confidential, draft and custom stamps
+Form creation:	Interactive text fields and checkboxes
+Save project:	Retain editable Shifter objects for future editing
+OCR	: Recognise text on scanned documents
