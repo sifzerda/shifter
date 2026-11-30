@@ -1,15 +1,17 @@
 // electron/ipc/conversionHandlers.cjs
 
+const { createSenderValidator } = require("./validateSender.cjs");
+
 const { ipcMain, shell } = require("electron");
 const path = require("node:path");
-const { convertAudio } = require("../converters/audioConverter.cjs");
-const { convertImage } = require("../converters/imageConverter.cjs");
-const { convertVideo } = require("../converters/videoConverter.cjs");
+const { convertAudio } = require("../converters/audio/audioConverter.cjs");
+const { convertImage } = require("../converters/images/imageConverter.cjs");
+const { convertVideo } = require("../converters/video/videoConverter.cjs");
 const selectedFiles = new Set();
 const selectedFolders = new Set();
 const convertedFiles = new Set();
 
-const { convertDocument } = require("../converters/documentConverter.cjs");
+const { convertDocument } = require("../converters/documents/documentConverter.cjs");
 const { isPandocAvailable } = require("../utils/pandocPath.cjs");
 
 const converters = {
@@ -30,18 +32,7 @@ function authorizeFolder(folder) {
 }
 
 function registerConversionHandlers(getWindow) {
-    function validateSender(event) {
-        const win = getWindow();
-
-        if (
-            !win ||
-            win.isDestroyed() ||
-            event.sender !== win.webContents ||
-            event.senderFrame !== win.webContents.mainFrame
-        ) {
-            throw new Error("Unauthorized IPC request.");
-        }
-    }
+    const validateSender = createSenderValidator(getWindow);
 
     ipcMain.handle("conversion:convert",
         async (event, request) => {

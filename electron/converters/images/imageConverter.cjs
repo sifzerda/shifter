@@ -18,15 +18,6 @@ const INPUT_FORMATS = new Set([
   "avif",
 ]);
 
-const OUTPUT_FORMATS = new Set([
-  "png",
-  "jpg",
-  "webp",
-  "gif",
-  "tiff",
-  "avif",
-]);
-
 const ANIMATED_FORMATS = new Set([
   "gif",
   "webp",
@@ -112,7 +103,7 @@ async function convertImage({
     });
   }
 
-  if (!OUTPUT_FORMATS.has(outputFormat)) {
+  if (!Object.hasOwn(IMAGE_ENCODERS, outputFormat)) {
     throw new Error("Unsupported output image format.");
   }
 
@@ -221,28 +212,3 @@ async function convertImage({
 module.exports = {
   convertImage,
 };
-
-const outputPath = await reserveOutputPath(
-  inputPath,
-  outputFolder,
-  outputFormat
-);
-
-try {
-  const result = await image.toFile(outputPath);
-
-  return {
-    outputPath,
-    outputSize: result.size,
-    originalSize: inputStats.size,
-    width: result.width,
-    height: result.pageHeight || result.height,
-    format: outputFormat,
-  };
-} catch (error) {
-  await fs.unlink(outputPath).catch(() => { });
-  throw error;
-}
-}
-
-module.exports = { convertImage };

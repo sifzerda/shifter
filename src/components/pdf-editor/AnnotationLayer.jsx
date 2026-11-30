@@ -22,9 +22,9 @@ export default function AnnotationLayer({
     const surfaceRef = useRef(null);
     const highlightStart = useRef(null);
     const [highlightDraft, setHighlightDraft] = useState(null);
-    const textHighlighting = activeTool === "text-highlight";
     const objects = usePDFEditorStore((state) => state.objects);
     const activeTool = usePDFEditorStore((state) => state.activeTool);
+    const textHighlighting = activeTool === "text-highlight";
     const settings = usePDFEditorStore((state) => state.settings);
     const selectedObjectId = usePDFEditorStore((state) => state.selectedObjectId);
     const setSelectedObject = usePDFEditorStore((state) => state.setSelectedObject);

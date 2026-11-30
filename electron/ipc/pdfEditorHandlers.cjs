@@ -1,5 +1,7 @@
 // electron/ipc/pdfEditorHandlers.cjs
 
+const { createSenderValidator } = require("./validateSender.cjs");
+
 const { ipcMain, dialog, shell } = require("electron");
 const { prepareImage } = require("../pdf/editor/prepareImage.cjs");
 const fs = require("node:fs/promises");
@@ -17,18 +19,7 @@ function registerPDFEditorHandlers(
 
     let saving = false;
 
-    function validateSender(event) {
-        const window = getMainWindow();
-
-        if (
-            !window ||
-            window.isDestroyed() ||
-            event.sender !== window.webContents ||
-            event.senderFrame !== window.webContents.mainFrame
-        ) {
-            throw new Error("Unauthorised PDF editor request.");
-        }
-    }
+    const validateSender = createSenderValidator(getMainWindow);
 
     ipcMain.handle(
         "pdf-editor:open",

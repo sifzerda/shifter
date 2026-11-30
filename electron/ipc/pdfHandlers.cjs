@@ -1,5 +1,7 @@
 // electron/ipc/pdfHandlers.cjs
 
+const { createSenderValidator } = require("./validateSender.cjs");
+
 const {
     ipcMain,
     dialog,
@@ -56,20 +58,7 @@ function registerPDFHandlers(getMainWindow) {
 
     let processing = false;
 
-    function validateSender(event) {
-        const window = getMainWindow();
-
-        if (
-            !window ||
-            window.isDestroyed() ||
-            event.sender !== window.webContents ||
-            event.senderFrame !== window.webContents.mainFrame
-        ) {
-            throw new Error(
-                "Unauthorised PDF request."
-            );
-        }
-    }
+    const validateSender = createSenderValidator(getMainWindow);
 
     function validateFilename(filename) {
         if (!filename) return;

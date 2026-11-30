@@ -18,6 +18,7 @@ export default function usePDFPage({
     rotation = 0,
     scale = 1,
     maxWidth = null,
+    enabled = true,
 }) {
     const canvasRef = useRef(null);
     const [loading, setLoading] = useState(true);
@@ -25,6 +26,8 @@ export default function usePDFPage({
     const [dimensions, setDimensions] = useState(null);
 
     useEffect(() => {
+        if (!enabled) return;
+
         let cancelled = false;
         let renderTask = null;
 
@@ -72,7 +75,7 @@ export default function usePDFPage({
                 });
 
                 const pixelRatio = Math.min(
-                    window.devicePixelRatio || 1,
+                    maxWidth ? 1 : window.devicePixelRatio || 1,
 
                     2,
 
@@ -173,6 +176,7 @@ export default function usePDFPage({
         rotation,
         scale,
         maxWidth,
+        enabled,
     ]);
 
     return {

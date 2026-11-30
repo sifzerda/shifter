@@ -1,13 +1,27 @@
 // src/utils/createEditorObject.js
-
 import { constrainObject } from "./editorGeometry";
 
-function createMarkProperties(settings) {
+const markProperties = (settings) => ({
+    width: settings.markSize,
+    height: settings.markSize,
+    color: settings.markColor,
+    thickness: settings.markThickness,
+});
+
+function imageProperties(settings, asset, geometry) {
+    if (!asset || !Number.isFinite(asset.width) || !Number.isFinite(asset.height) ||
+        asset.width <= 0 || asset.height <= 0) {
+        throw new Error("Invalid image asset.");
+    }
+    const scale = Math.min(180 / asset.width, 180 / asset.height,
+        geometry.width / asset.width, geometry.height / asset.height);
     return {
-        width: settings.markSize,
-        height: settings.markSize,
-        color: settings.markColor,
-        thickness: settings.markThickness,
+        assetId: asset.id,
+        width: asset.width * scale,
+        height: asset.height * scale,
+        aspectRatio: asset.width / asset.height,
+        opacity: settings.imageOpacity ?? 1,
+        lockAspectRatio: settings.lockAspectRatio !== false,
     };
 }
 
@@ -24,47 +38,33 @@ const OBJECT_FACTORIES = {
         underline: settings.underline,
         alignment: settings.alignment,
     }),
-
-    check: createMarkProperties,
-    cross: createMarkProperties,
-
+    check: markProperties,
+    cross: markProperties,
     highlight: (settings) => ({
         width: 120,
         height: 16,
         color: settings.highlightColor,
         opacity: settings.highlightOpacity,
     }),
+    image: imageProperties,
+    signature: imageProperties,
 };
 
-export function createEditorObject({
-    type,
-    pageId,
-    position,
-    geometry,
-    settings,
-}) {
+export function createEditorObject({ type, pageId, position, geometry, settings, asset = null }) {
     if (!Object.hasOwn(OBJECT_FACTORIES, type)) {
         throw new Error(`Unsupported editor object: ${type}`);
     }
-
-    const object = {
+    return constrainObject({
         id: crypto.randomUUID(),
         pageId,
         type,
-
         x: position.x,
         y: position.y,
-
         pdfLeft: geometry.left,
         pdfTop: geometry.top,
-
         width: 100,
         height: 30,
-
         opacity: 1,
-
-        ...OBJECT_FACTORIES[type](settings),
-    };
-
-    return constrainObject(object, geometry);
+        ...OBJECT_FACTORIES[type](settings, asset, geometry),
+    }, geometry);
 }

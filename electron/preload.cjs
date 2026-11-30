@@ -2,6 +2,12 @@
 
 const { contextBridge, ipcRenderer } = require("electron");
 
+function subscribe(channel, callback) {
+  const listener = (_event, data) => callback(data);
+  ipcRenderer.on(channel, listener);
+  return () => ipcRenderer.removeListener(channel, listener);
+}
+
 contextBridge.exposeInMainWorld("electronAPI", {
   getVersion: () => ipcRenderer.invoke("app:get-version"),
   selectFiles: () => ipcRenderer.invoke("files:select"),
@@ -19,29 +25,9 @@ contextBridge.exposeInMainWorld("electronAPI", {
   openPDFOutput: (filePath) => ipcRenderer.invoke("pdf:open-file", filePath),
   showPDFOutputInFolder: (filePath) => ipcRenderer.invoke("pdf:show-in-folder", filePath),
 
-  onPDFProgress: (callback) => {
-    const listener = (_event, progress) => {
-      callback(progress);
-    };
+  onPDFProgress: (callback) => subscribe("pdf:progress", callback),
 
-    ipcRenderer.on("pdf:progress", listener);
-
-    return () => {
-      ipcRenderer.removeListener("pdf:progress", listener);
-    };
-  },
-
-  onConversionProgress: (callback) => {
-    const listener = (_event, data) => {
-      callback(data);
-    };
-
-    ipcRenderer.on("conversion:progress", listener);
-
-    return () => {
-      ipcRenderer.removeListener("conversion:progress", listener);
-    };
-  },
+  onConversionProgress: (callback) => subscribe("conversion:progress", callback),
 
   // Interactive PDF editor
 

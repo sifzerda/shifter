@@ -1,5 +1,7 @@
 // src/components/pdf-editor/PageThumbnail.jsx
 
+import { useEffect, useState } from "react";
+
 import {
     useSortable,
 } from "@dnd-kit/sortable";
@@ -55,6 +57,8 @@ export default function PageThumbnail({
         (state) => state.pages.length
     );
 
+    const [visible, setVisible] = useState(false);
+
     const {
         canvasRef,
         loading,
@@ -67,7 +71,24 @@ export default function PageThumbnail({
         rotation: page.rotation,
 
         maxWidth: 110,
+        enabled: visible,
     });
+
+    useEffect(() => {
+        if (visible || !canvasRef.current) return;
+        if (typeof IntersectionObserver === "undefined") {
+            setVisible(true);
+            return;
+        }
+        const observer = new IntersectionObserver(([entry]) => {
+            if (entry.isIntersecting) {
+                setVisible(true);
+                observer.disconnect();
+            }
+        }, { rootMargin: "250px" });
+        observer.observe(canvasRef.current);
+        return () => observer.disconnect();
+    }, [visible, canvasRef]);
 
     return (
         <div
@@ -108,9 +129,11 @@ export default function PageThumbnail({
                     <canvas
                         ref={canvasRef}
                         className="block"
+                        width={110}
+                        height={150}
                     />
 
-                    {loading && (
+                    {loading && visible && (
                         <div className="absolute inset-0 animate-pulse bg-zinc-200/60" />
                     )}
 

@@ -4,16 +4,16 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const os = require("node:os");
 
-const { normalizeDocumentFormat, getDocumentOutputFormats } = require("../../shared/documentFormats.cjs");
-const { convertPDFToImages } = require("./documents/pdfToImage.cjs");
-const { reserveOutputPath } = require("../utils/outputPath.cjs");
-const { convertWithPandoc } = require("./documents/pandocConverter.cjs");
-const { wordToHTML, wordToText, textToWord } = require("./documents/wordConverter.cjs");
-const { extractPDFText } = require("./documents/pdfConverter.cjs");
-const { sanitizeDocumentHTML, htmlToMarkdown, createHTMLDocument } = require("./documents/htmlConverter.cjs");
-const { markdownToHTML } = require("./documents/markdownConverter.cjs");
-const { textToHTML, textToMarkdown } = require("./documents/textConverter.cjs");
-const { printHTMLToPDF } = require("./documents/printToPDF.cjs");
+const { normalizeDocumentFormat, getDocumentOutputFormats } = require("../../../shared/documentFormats.cjs");
+const { convertPDFToImages } = require("./pdfToImage.cjs");
+const { reserveOutputPath } = require("../../utils/outputPath.cjs");
+const { convertWithPandoc } = require("./pandocConverter.cjs");
+const { wordToHTML, wordToText, textToWord } = require("./wordConverter.cjs");
+const { extractPDFText } = require("./pdfConverter.cjs");
+const { sanitizeDocumentHTML, htmlToMarkdown, createHTMLDocument } = require("./htmlConverter.cjs");
+const { markdownToHTML } = require("./markdownConverter.cjs");
+const { textToHTML, textToMarkdown } = require("./textConverter.cjs");
+const { printHTMLToPDF } = require("./printToPDF.cjs");
 
 const MAX_DOCUMENT_SIZE = 100 * 1024 * 1024;
 

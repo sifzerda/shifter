@@ -3,6 +3,7 @@
 
 const { app, BrowserWindow, ipcMain, dialog } = require("electron");
 const path = require("node:path");
+const { createSenderValidator } = require("./ipc/validateSender.cjs");
 const fs = require("node:fs/promises");
 const {
     registerConversionHandlers,
@@ -60,12 +61,15 @@ function createWindow() {
 }
 
 function registerHandlers() {
-    ipcMain.handle("app:get-version", () => {
+    const validateSender = createSenderValidator(() => mainWindow);
+    ipcMain.handle("app:get-version", (event) => {
+        validateSender(event);
         return app.getVersion();
     });
 
     // native file selection handler
-    ipcMain.handle("files:select", async () => {
+    ipcMain.handle("files:select", async (event) => {
+        validateSender(event);
         const result = await dialog.showOpenDialog(mainWindow, {
             title: "Select files to convert",
             properties: ["openFile", "multiSelections"],
@@ -102,7 +106,8 @@ function registerHandlers() {
         );
     });
 
-    ipcMain.handle("files:select-output", async () => {
+    ipcMain.handle("files:select-output", async (event) => {
+        validateSender(event);
         const result = await dialog.showOpenDialog(mainWindow, {
             title: "Select output folder",
             properties: ["openDirectory", "createDirectory"],

@@ -57,6 +57,7 @@ export default function PDFTextLayer({
         const container = layerRef.current;
 
         setReady(false);
+        if (!enabled) return;
 
         async function renderText() {
             try {
@@ -106,7 +107,7 @@ export default function PDFTextLayer({
             container?.replaceChildren();
         };
 
-    }, [page.sourceIndex, geometry]);
+    }, [page.sourceIndex, geometry, enabled]);
 
     useEffect(() => {
         if (!enabled) return;
