@@ -1,5 +1,6 @@
 // electron/converters/documents/pdfConverter.cjs
 
+const { getPageRange } = require("../../utils/pageRange.cjs");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 
@@ -37,52 +38,6 @@ async function loadPDF(inputPath) {
   });
 
   return loadingTask;
-}
-
-function getPageRange(
-  settings,
-  pageCount
-) {
-  function parsePage(value, fallback) {
-    if (
-      value === "" ||
-      value == null
-    ) {
-      return fallback;
-    }
-
-    const page = Number(value);
-
-    if (
-      !Number.isInteger(page) ||
-      page < 1 ||
-      page > pageCount
-    ) {
-      throw new Error(
-        `Page must be between 1 and ${pageCount}.`
-      );
-    }
-
-    return page;
-  }
-
-  const first = parsePage(
-    settings.firstPage,
-    1
-  );
-
-  const last = parsePage(
-    settings.lastPage,
-    pageCount
-  );
-
-  if (last < first) {
-    throw new Error(
-      "Last page cannot precede first page."
-    );
-  }
-
-  return { first, last };
 }
 
 async function extractPDFText({

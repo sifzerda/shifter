@@ -1,10 +1,12 @@
 // electron/converters/video/videoConverter.cjs
 
+const { getTrimRange } = require("../../utils/mediaSettings.cjs");
+const { clamp } = require("../../utils/numbers.cjs");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 
 const {
-  reserveOutputPath,
+  withReservedOutput,
 } = require("../../utils/outputPath.cjs");
 
 const {
@@ -165,14 +167,6 @@ const PRESETS = [
   "veryslow",
 ];
 
-function clamp(value, min, max, fallback) {
-  const number = Number(value);
-
-  return Number.isFinite(number)
-    ? Math.max(min, Math.min(max, number))
-    : fallback;
-}
-
 function parseFrameRate(value) {
   if (!value) return null;
 
@@ -186,42 +180,6 @@ function parseFrameRate(value) {
   return Number.isFinite(fps) && fps > 0
     ? Math.round(fps * 100) / 100
     : null;
-}
-
-function getTrimRange(settings, duration) {
-  const maximum =
-    duration || Number.MAX_SAFE_INTEGER;
-
-  const start = clamp(
-    settings.trimStart,
-    0,
-    maximum,
-    0
-  );
-
-  const hasEnd =
-    settings.trimEnd !== "" &&
-    settings.trimEnd != null;
-
-  const end = hasEnd
-    ? clamp(
-        settings.trimEnd,
-        0,
-        maximum,
-        maximum
-      )
-    : duration || null;
-
-  if (end !== null && end <= start) {
-    throw new Error(
-      "Trim end must be greater than trim start."
-    );
-  }
-
-  return {
-    start,
-    length: end === null ? 0 : end - start,
-  };
 }
 
 function getCodec(format, requestedCodec) {
@@ -569,13 +527,10 @@ async function convertVideo({
     }
   }
 
-  const outputPath = await reserveOutputPath(
+  return withReservedOutput(
     inputPath,
     outputFolder,
-    outputFormat
-  );
-
-  try {
+    outputFormat, async (outputPath) => {
     await runFFmpeg(
       [...args, outputPath],
       {
@@ -640,11 +595,7 @@ async function convertVideo({
 
       channels: outputAudio?.channels || null,
     };
-  } catch (error) {
-    await fs.unlink(outputPath).catch(() => {});
-
-    throw error;
-  }
+  });
 }
 
 module.exports = {

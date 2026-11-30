@@ -1,5 +1,7 @@
 // electron/converters/documents/pdfToImage.cjs
 
+const { encodeImage, PDF_IMAGE_FORMATS } = require("../../utils/imageEncoders.cjs");
+const { clamp } = require("../../utils/numbers.cjs");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 
@@ -17,37 +19,6 @@ const {
 const MAX_PAGE_PIXELS = 50_000_000;
 const MAX_PAGES_PER_JOB = 500;
 
-const IMAGE_ENCODERS = {
-    png: (image) =>
-        image.png({
-            compressionLevel: 6,
-        }),
-
-    jpg: (image, quality) =>
-        image.jpeg({
-            quality,
-            mozjpeg: true,
-        }),
-
-    webp: (image, quality) =>
-        image.webp({
-            quality,
-        }),
-
-    tiff: (image) =>
-        image.tiff({
-            compression: "lzw",
-        }),
-};
-
-function clamp(value, min, max, fallback) {
-    const number = Number(value);
-
-    return Number.isFinite(number)
-        ? Math.min(max, Math.max(min, number))
-        : fallback;
-}
-
 async function convertPDFToImages({
     inputPath,
     outputFolder,
@@ -55,17 +26,11 @@ async function convertPDFToImages({
     settings = {},
     onProgress = () => {},
 }) {
-    if (!Object.hasOwn(
-        IMAGE_ENCODERS,
-        outputFormat
-    )) {
+    if (!PDF_IMAGE_FORMATS.has(outputFormat)) {
         throw new Error(
             "Unsupported PDF image output format."
         );
     }
-
-    const encodeImage =
-        IMAGE_ENCODERS[outputFormat];
 
     const dpi = clamp(
         settings.renderDpi,
@@ -189,7 +154,8 @@ async function convertPDFToImages({
                             density: dpi,
                         }),
 
-                    quality
+                    outputFormat,
+                    { quality }
                 );
 
                 const pageLabel = String(

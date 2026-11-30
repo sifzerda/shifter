@@ -61,7 +61,7 @@ test('shared image page helper retains orientation, DPI, margins and encoder cho
     const calls = [];
     const image = { autoOrient() { return this; }, png() { calls.push('png'); return this; }, flatten() { return this; }, jpeg() { calls.push('jpeg'); return this; }, async toBuffer() { return Buffer.from('mock'); } };
     const module = { exports: {} };
-    const requireMock = (name) => name === 'sharp' ? () => image : { rgb: (...values) => values };
+    const requireMock = (name) => name === 'sharp' ? () => image : name === '../utils/numbers.cjs' ? require('../electron/utils/numbers.cjs') : { rgb: (...values) => values };
     vm.runInNewContext(fs.readFileSync(path.join(root, 'electron/pdf/addImagePage.cjs'), 'utf8'), { require: requireMock, module });
     const pdf = {
         async embedPng() { return { width: 400, height: 200 }; },

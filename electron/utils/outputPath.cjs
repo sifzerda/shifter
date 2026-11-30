@@ -36,4 +36,14 @@ async function reserveOutputPath(
   }
 }
 
-module.exports = { reserveOutputPath };
+async function withReservedOutput(inputPath, outputFolder, outputFormat, write) {
+  const outputPath = await reserveOutputPath(inputPath, outputFolder, outputFormat);
+  try {
+    return await write(outputPath);
+  } catch (error) {
+    await fs.unlink(outputPath).catch(() => {});
+    throw error;
+  }
+}
+
+module.exports = { reserveOutputPath, withReservedOutput };

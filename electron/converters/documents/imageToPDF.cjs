@@ -1,6 +1,6 @@
 const fs = require("node:fs/promises");
 const { PDFDocument } = require("pdf-lib");
-const { reserveOutputPath } = require("../../utils/outputPath.cjs");
+const { withReservedOutput } = require("../../utils/outputPath.cjs");
 const { addImagePage } = require("../../pdf/addImagePage.cjs");
 
 async function convertImageToPDF({ inputPath, outputFolder, settings = {} }) {
@@ -18,13 +18,10 @@ async function convertImageToPDF({ inputPath, outputFolder, settings = {} }) {
   pdf.setCreator("Shifter");
   pdf.setProducer("Shifter");
 
-  const outputPath = await reserveOutputPath(
+  return withReservedOutput(
     inputPath,
     outputFolder,
-    "pdf"
-  );
-
-  try {
+    "pdf", async (outputPath) => {
     const bytes = await pdf.save();
 
     await fs.writeFile(
@@ -47,12 +44,7 @@ async function convertImageToPDF({ inputPath, outputFolder, settings = {} }) {
 
       format: "pdf",
     };
-  } catch (error) {
-    await fs.unlink(outputPath)
-      .catch(() => {});
-
-    throw error;
-  }
+  });
 }
 
 module.exports = {

@@ -1,9 +1,11 @@
 // electron/converters/audio/audioConverter.cjs
 
+const { getTrimRange } = require("../../utils/mediaSettings.cjs");
+const { clamp } = require("../../utils/numbers.cjs");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 
-const { reserveOutputPath } = require("../../utils/outputPath.cjs");
+const { withReservedOutput } = require("../../utils/outputPath.cjs");
 const { probeMedia, runFFmpeg } = require("../../utils/ffmpeg.cjs");
 
 const INPUT_FORMATS = new Set([
@@ -76,45 +78,6 @@ const CODECS = {
     bitrate: true,
   },
 };
-
-function clamp(value, min, max, fallback) {
-  const number = Number(value);
-
-  return Number.isFinite(number)
-    ? Math.min(max, Math.max(min, number))
-    : fallback;
-}
-
-function getTrimRange(settings, duration) {
-  const start = clamp(
-    settings.trimStart,
-    0,
-    duration || Number.MAX_SAFE_INTEGER,
-    0
-  );
-
-  const end =
-    settings.trimEnd === "" ||
-    settings.trimEnd == null
-      ? duration || null
-      : clamp(
-          settings.trimEnd,
-          0,
-          duration || Number.MAX_SAFE_INTEGER,
-          duration
-        );
-
-  if (end !== null && end <= start) {
-    throw new Error(
-      "Trim end must be greater than trim start."
-    );
-  }
-
-  return {
-    start,
-    length: end === null ? 0 : end - start,
-  };
-}
 
 async function convertAudio({
   inputPath,
@@ -278,13 +241,10 @@ async function convertAudio({
     args.push("-movflags", "+faststart");
   }
 
-  const outputPath = await reserveOutputPath(
+  return withReservedOutput(
     inputPath,
     outputFolder,
-    outputFormat
-  );
-
-  try {
+    outputFormat, async (outputPath) => {
     await runFFmpeg(
       [...args, outputPath],
       {
@@ -329,11 +289,7 @@ async function convertAudio({
 
       codec: outputAudio?.codec_name || null,
     };
-  } catch (error) {
-    await fs.unlink(outputPath).catch(() => {});
-
-    throw error;
-  }
+  });
 }
 
 module.exports = {

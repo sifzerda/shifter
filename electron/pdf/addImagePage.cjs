@@ -1,3 +1,4 @@
+const { clamp } = require("../utils/numbers.cjs");
 const sharp = require("sharp");
 const { rgb } = require("pdf-lib");
 
@@ -8,13 +9,6 @@ const PAGE_SIZES = {
     Letter: [612, 792],
     Legal: [612, 1008],
 };
-
-function clamp(value, min, max, fallback) {
-    const number = Number(value);
-    return Number.isFinite(number)
-        ? Math.max(min, Math.min(max, number))
-        : fallback;
-}
 
 function getPageDimensions(image, { pageSize, orientation, imageDpi }, margin) {
     if (pageSize === "image") {

@@ -1,10 +1,12 @@
 // electron/converters/images/imageConverter.cjs
 
+const { encodeImage, IMAGE_ENCODERS } = require("../../utils/imageEncoders.cjs");
+const { clampInteger: clamp } = require("../../utils/numbers.cjs");
 const sharp = require("sharp");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const { convertImageToPDF } = require("../documents/imageToPDF.cjs");
-const { reserveOutputPath } = require("../../utils/outputPath.cjs");
+const { withReservedOutput } = require("../../utils/outputPath.cjs");
 
 const INPUT_FORMATS = new Set([
   "png",
@@ -22,52 +24,6 @@ const ANIMATED_FORMATS = new Set([
   "gif",
   "webp",
 ]);
-
-const IMAGE_ENCODERS = {
-  jpg: (image, settings) =>
-    image.jpeg({
-      quality: settings.quality,
-      mozjpeg: true,
-    }),
-
-  png: (image, settings) =>
-    image.png({
-      compressionLevel:
-        settings.compressionLevel,
-    }),
-
-  webp: (image, settings) =>
-    image.webp({
-      quality: settings.quality,
-      lossless: settings.lossless,
-      effort: 4,
-    }),
-
-  avif: (image, settings) =>
-    image.avif({
-      quality: settings.quality,
-      lossless: settings.lossless,
-      effort: 4,
-    }),
-
-  gif: (image) =>
-    image.gif({
-      effort: 5,
-    }),
-
-  tiff: (image) =>
-    image.tiff({
-      compression: "lzw",
-    }),
-};
-
-function clamp(value, min, max, fallback) {
-  const number = Number(value);
-
-  return Number.isFinite(number)
-    ? Math.min(max, Math.max(min, Math.round(number)))
-    : fallback;
-}
 
 function normalizeDimension(value) {
   if (!value) return undefined;
@@ -136,6 +92,7 @@ async function convertImage({
     ),
 
     lossless,
+    effort: 4,
   };
 
   const safeWidth = normalizeDimension(width);
@@ -170,18 +127,12 @@ async function convertImage({
     image = image.keepMetadata();
   }
 
-  image = IMAGE_ENCODERS[outputFormat](
-    image,
-    encoderSettings
-  );
+  image = encodeImage(image, outputFormat, encoderSettings);
 
-  const outputPath = await reserveOutputPath(
+  return withReservedOutput(
     inputPath,
     outputFolder,
-    outputFormat
-  );
-
-  try {
+    outputFormat, async (outputPath) => {
     const result = await image.toFile(
       outputPath
     );
@@ -201,12 +152,7 @@ async function convertImage({
 
       format: outputFormat,
     };
-  } catch (error) {
-    await fs.unlink(outputPath)
-      .catch(() => { });
-
-    throw error;
-  }
+  });
 }
 
 module.exports = {

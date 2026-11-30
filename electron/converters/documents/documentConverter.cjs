@@ -1,12 +1,13 @@
 // electron/converters/documentConverter.cjs
 
+const { PDF_IMAGE_FORMATS } = require("../../utils/imageEncoders.cjs");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const os = require("node:os");
 
 const { normalizeDocumentFormat, getDocumentOutputFormats } = require("../../../shared/documentFormats.cjs");
 const { convertPDFToImages } = require("./pdfToImage.cjs");
-const { reserveOutputPath } = require("../../utils/outputPath.cjs");
+const { withReservedOutput } = require("../../utils/outputPath.cjs");
 const { convertWithPandoc } = require("./pandocConverter.cjs");
 const { wordToHTML, wordToText, textToWord } = require("./wordConverter.cjs");
 const { extractPDFText } = require("./pdfConverter.cjs");
@@ -17,12 +18,6 @@ const { printHTMLToPDF } = require("./printToPDF.cjs");
 
 const MAX_DOCUMENT_SIZE = 100 * 1024 * 1024;
 
-const PDF_IMAGE_FORMATS = new Set([
-    "png",
-    "jpg",
-    "webp",
-    "tiff",
-]);
 
 function readText(inputPath) {
     return fs.readFile(inputPath, "utf8");
@@ -411,8 +406,6 @@ async function convertDocument({
         )
     );
 
-    let outputPath = null;
-
     try {
         const temporaryOutput = path.join(
             workingFolder,
@@ -444,39 +437,17 @@ async function convertDocument({
             );
         }
 
-        outputPath = await reserveOutputPath(
-            inputPath,
-            outputFolder,
-            outputFormat
-        );
-
-        await fs.copyFile(
-            temporaryOutput,
-            outputPath
-        );
-
-        const outputStats = await fs.stat(
-            outputPath
-        );
-
-        onProgress(100);
-
-        return {
-            outputPath,
-
-            outputSize: outputStats.size,
-
-            originalSize: originalStats.size,
-
-            format: outputFormat,
-        };
-    } catch (error) {
-        if (outputPath) {
-            await fs.unlink(outputPath)
-                .catch(() => {});
-        }
-
-        throw error;
+        return await withReservedOutput(inputPath, outputFolder, outputFormat, async (outputPath) => {
+            await fs.copyFile(temporaryOutput, outputPath);
+            const outputStats = await fs.stat(outputPath);
+            onProgress(100);
+            return {
+                outputPath,
+                outputSize: outputStats.size,
+                originalSize: originalStats.size,
+                format: outputFormat,
+            };
+        });
     } finally {
         await fs.rm(workingFolder, {
             recursive: true,
