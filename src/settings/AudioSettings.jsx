@@ -1,14 +1,10 @@
 // src/settings/AudioSettings.jsx
 
-import { useState } from "react";
-
 import {
-  SlidersHorizontal,
-  ChevronDown,
-  RotateCcw,
   Volume2,
 } from "lucide-react";
 
+import { SettingsPanel, SelectField, NumberField, Checkbox, RangeField } from "./SettingsControls";
 import useConverterStore from "../store/useConverterStore";
 
 const BITRATES = [
@@ -29,11 +25,7 @@ const SAMPLE_RATES = [
   192000,
 ];
 
-const inputClass =
-  "w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm";
-
 export default function AudioSettings() {
-  const [expanded, setExpanded] = useState(true);
 
   const settings = useConverterStore(
     (s) => s.audioSettings
@@ -52,267 +44,54 @@ export default function AudioSettings() {
   );
 
   return (
-    <section className="overflow-hidden rounded-xl border border-border bg-panel">
+    <SettingsPanel title="Audio settings" disabled={isConverting} reset={reset}>
 
-      <button
-        type="button"
-        onClick={() => setExpanded(!expanded)}
-        className="flex w-full items-center gap-3 p-4"
-      >
-        <SlidersHorizontal
-          size={20}
-          className="text-indigo-400"
-        />
+      {/* Bitrate and sample rate */}
 
-        <span className="flex-1 text-left font-semibold">
-          Audio settings
-        </span>
+      <div className="grid grid-cols-2 gap-4">
 
-        <ChevronDown
-          size={18}
-          className={`transition-transform ${
-            expanded ? "rotate-180" : ""
-          }`}
-        />
-      </button>
+        <SelectField label="Audio bitrate" value={settings.bitrate}
+          options={BITRATES.map((rate) => [rate, `${rate} kbps`])}
+          onChange={(value) => update({ bitrate: Number(value) })}
+          description="Applies to lossy audio formats." />
+        <SelectField label="Sample rate" value={settings.sampleRate}
+          options={[["original", "Original"], ...SAMPLE_RATES.map((rate) => [rate, `${rate.toLocaleString()} Hz`])]}
+          onChange={(sampleRate) => update({ sampleRate })} />
+      </div>
+      <SelectField label="Audio channels" value={settings.channels}
+        options={[["original", "Original"], ["1", "Mono"], ["2", "Stereo"]]}
+        onChange={(channels) => update({ channels })} />
+      <RangeField label="Volume" Icon={Volume2} min={0} max={200} step={5} suffix="%"
+        value={settings.volume} onChange={(volume) => update({ volume })}
+        description="100% retains the original volume. Higher values may cause clipping." />
 
-      {expanded && (
-        <fieldset
-          disabled={isConverting}
-          className="space-y-6 border-t border-border p-5 disabled:opacity-60"
-        >
+      {/* Trimming */}
 
-          {/* Bitrate and sample rate */}
+      <div className="space-y-3">
 
-          <div className="grid grid-cols-2 gap-4">
+        <h3 className="text-sm font-medium">
+          Audio trimming
+        </h3>
 
-            <label className="space-y-2 text-sm">
+        <div className="grid grid-cols-2 gap-4">
 
-              <span>Audio bitrate</span>
+          <NumberField label="Start time (seconds)" min="0" step="0.1" placeholder="Beginning" value={settings.trimStart} onChange={(value) => update({ trimStart: value })} />
 
-              <select
-                value={settings.bitrate}
-                onChange={(event) =>
-                  update({
-                    bitrate: Number(
-                      event.target.value
-                    ),
-                  })
-                }
-                className={inputClass}
-              >
-                {BITRATES.map((bitrate) => (
-                  <option
-                    key={bitrate}
-                    value={bitrate}
-                  >
-                    {bitrate} kbps
-                  </option>
-                ))}
-              </select>
+          <NumberField label="End time (seconds)" min="0" step="0.1" placeholder="End of file" value={settings.trimEnd} onChange={(value) => update({ trimEnd: value })} />
 
-              <p className="text-xs text-zinc-500">
-                Applies to lossy audio formats.
-              </p>
+        </div>
 
-            </label>
+        <p className="text-xs text-zinc-500">
+          Leave both fields empty to convert
+          the entire audio file.
+        </p>
 
-            <label className="space-y-2 text-sm">
+      </div>
 
-              <span>Sample rate</span>
+      {/* Metadata */}
 
-              <select
-                value={settings.sampleRate}
-                onChange={(event) =>
-                  update({
-                    sampleRate: event.target.value,
-                  })
-                }
-                className={inputClass}
-              >
-
-                <option value="original">
-                  Original
-                </option>
-
-                {SAMPLE_RATES.map((rate) => (
-                  <option key={rate} value={rate}>
-                    {rate.toLocaleString()} Hz
-                  </option>
-                ))}
-
-              </select>
-
-            </label>
-
-          </div>
-
-          {/* Channels */}
-
-          <label className="block space-y-2 text-sm">
-
-            <span>Audio channels</span>
-
-            <select
-              value={settings.channels}
-              onChange={(event) =>
-                update({
-                  channels: event.target.value,
-                })
-              }
-              className={inputClass}
-            >
-              <option value="original">
-                Original
-              </option>
-
-              <option value="1">
-                Mono
-              </option>
-
-              <option value="2">
-                Stereo
-              </option>
-            </select>
-
-          </label>
-
-          {/* Volume */}
-
-          <div className="space-y-3">
-
-            <div className="flex items-center gap-2 text-sm">
-
-              <Volume2 size={18} />
-
-              <label
-                htmlFor="audio-volume"
-                className="flex-1"
-              >
-                Volume
-              </label>
-
-              <span className="text-indigo-400">
-                {settings.volume}%
-              </span>
-
-            </div>
-
-            <input
-              id="audio-volume"
-              type="range"
-              min="0"
-              max="200"
-              step="5"
-              value={settings.volume}
-              onChange={(event) =>
-                update({
-                  volume: Number(
-                    event.target.value
-                  ),
-                })
-              }
-              className="w-full accent-indigo-500"
-            />
-
-            <p className="text-xs text-zinc-500">
-              100% retains the original volume.
-              Higher values may cause clipping.
-            </p>
-
-          </div>
-
-          {/* Trimming */}
-
-          <div className="space-y-3">
-
-            <h3 className="text-sm font-medium">
-              Audio trimming
-            </h3>
-
-            <div className="grid grid-cols-2 gap-4">
-
-              <label className="space-y-2 text-sm">
-
-                <span>Start time (seconds)</span>
-
-                <input
-                  type="number"
-                  min="0"
-                  step="0.1"
-                  placeholder="Beginning"
-                  value={settings.trimStart}
-                  onChange={(event) =>
-                    update({
-                      trimStart: event.target.value,
-                    })
-                  }
-                  className={inputClass}
-                />
-
-              </label>
-
-              <label className="space-y-2 text-sm">
-
-                <span>End time (seconds)</span>
-
-                <input
-                  type="number"
-                  min="0"
-                  step="0.1"
-                  placeholder="End of file"
-                  value={settings.trimEnd}
-                  onChange={(event) =>
-                    update({
-                      trimEnd: event.target.value,
-                    })
-                  }
-                  className={inputClass}
-                />
-
-              </label>
-
-            </div>
-
-            <p className="text-xs text-zinc-500">
-              Leave both fields empty to convert
-              the entire audio file.
-            </p>
-
-          </div>
-
-          {/* Metadata */}
-
-          <label className="flex items-center gap-3 text-sm">
-
-            <input
-              type="checkbox"
-              checked={settings.preserveMetadata}
-              onChange={(event) =>
-                update({
-                  preserveMetadata:
-                    event.target.checked,
-                })
-              }
-              className="size-4 accent-indigo-500"
-            />
-
-            Preserve audio metadata
-
-          </label>
-
-          <button
-            type="button"
-            onClick={reset}
-            className="flex items-center gap-2 text-sm text-zinc-400 hover:text-white"
-          >
-            <RotateCcw size={15} />
-            Reset defaults
-          </button>
-
-        </fieldset>
-      )}
-
-    </section>
+      <Checkbox label="Preserve audio metadata" checked={settings.preserveMetadata}
+        onChange={(preserveMetadata) => update({ preserveMetadata })} />
+    </SettingsPanel>
   );
 }

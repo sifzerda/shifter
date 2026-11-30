@@ -2,80 +2,11 @@
 
 import {
     SlidersHorizontal,
-    RotateCcw,
 } from "lucide-react";
 
 import usePDFStore from "../../store/usePDFStore";
 
-const inputClass =
-    "w-full rounded-lg border border-border " +
-    "bg-surface px-3 py-2 text-sm";
-
-function Field({ label, children }) {
-    return (
-        <label className="block space-y-2 text-sm">
-            <span>{label}</span>
-            {children}
-        </label>
-    );
-}
-
-function Select({
-    label,
-    value,
-    options,
-    onChange,
-}) {
-    return (
-        <Field label={label}>
-
-            <select
-                value={value}
-                onChange={(event) =>
-                    onChange(event.target.value)
-                }
-                className={inputClass}
-            >
-                {options.map((option) => (
-                    <option
-                        key={option}
-                        value={option}
-                    >
-                        {option}
-                    </option>
-                ))}
-            </select>
-
-        </Field>
-    );
-}
-
-function NumberInput({
-    label,
-    value,
-    min,
-    max,
-    placeholder,
-    onChange,
-}) {
-    return (
-        <Field label={label}>
-
-            <input
-                type="number"
-                min={min}
-                max={max}
-                value={value}
-                placeholder={placeholder}
-                onChange={(event) =>
-                    onChange(event.target.value)
-                }
-                className={inputClass}
-            />
-
-        </Field>
-    );
-}
+import { Field, SelectField as Select, NumberField as NumberInput, inputClass, Checkbox, RangeField, ResetButton } from "../../settings/SettingsControls";
 
 export default function PDFToolSettings() {
     const tool = usePDFStore(
@@ -276,57 +207,15 @@ export default function PDFToolSettings() {
 
                         </div>
 
-                        <label className="flex items-center gap-3 text-sm">
-
-                            <input
-                                type="checkbox"
-                                checked={settings.lossless}
-                                onChange={(event) =>
-                                    update({
-                                        lossless: event.target.checked,
-                                    })
-                                }
-                                className="size-4 accent-indigo-500"
-                            />
-
-                            Lossless image embedding
-
-                        </label>
-
-                        {!settings.lossless && (
-                            <Field label={`Image quality: ${settings.quality}%`}>
-
-                                <input
-                                    type="range"
-                                    min={1}
-                                    max={100}
-                                    value={settings.quality}
-                                    onChange={(event) =>
-                                        update({
-                                            quality: Number(
-                                                event.target.value
-                                            ),
-                                        })
-                                    }
-                                    className="w-full accent-indigo-500"
-                                />
-
-                            </Field>
-                        )}
+                        <Checkbox label="Lossless image embedding" checked={settings.lossless}
+                            onChange={(lossless) => update({ lossless })} />
+                        {!settings.lossless && <RangeField label="Image quality" min={1} max={100} suffix="%"
+                            value={settings.quality} onChange={(quality) => update({ quality })} />}
 
                     </>
                 )}
 
-                <button
-                    type="button"
-                    onClick={() => resetSettings(tool)}
-                    className="flex items-center gap-2 text-sm text-zinc-400 hover:text-white"
-                >
-                    <RotateCcw size={15} />
-
-                    Reset defaults
-
-                </button>
+                <ResetButton onClick={() => resetSettings(tool)} />
 
             </fieldset>
 
