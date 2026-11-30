@@ -18,12 +18,9 @@ import {
     RotateCcw,
 } from "lucide-react";
 import formatDuration from "../utils/formatDuration";
-import useConverterStore, {
-    STATUS,
-} from "../store/useConverterStore";
-
+import useConverterStore, { STATUS } from "../store/useConverterStore";
+import { getOutputFormats, VIDEO_AUDIO_FORMATS } from "../../shared/formats";
 import formatFileSize from "../utils/formatFileSize";
-import { getOutputFormats } from "../../shared/formats";
 
 const icons = {
     image: Image,
@@ -98,10 +95,8 @@ function FileSizeResult({ file }) {
     );
 }
 
-const FileRow = memo(function FileRow({
-    file,
-    isConverting,
-}) {
+const FileRow = memo(function FileRow({ file, isConverting }) {
+
     const removeFile = useConverterStore((s) => s.removeFile);
     const updateFile = useConverterStore((s) => s.updateFile);
     const Icon = icons[file.category] || FileText;
@@ -113,6 +108,10 @@ const FileRow = memo(function FileRow({
 
     const completed = file.status === STATUS.COMPLETED;
     const converting = file.status === STATUS.CONVERTING;
+
+    const isVideo = file.category === "video";
+    const videoFormats = formats.filter((format) => !VIDEO_AUDIO_FORMATS.includes(format));
+    const audioFormats = formats.filter((format) => VIDEO_AUDIO_FORMATS.includes(format));
 
     function resetFile(outputFormat = file.outputFormat) {
         updateFile(file.id, {
@@ -128,6 +127,9 @@ const FileRow = memo(function FileRow({
             outputChannels: null,
             outputBitrate: null,
             outputCodec: null,
+            outputFrameRate: null,
+            outputVideoBitrate: null,
+            outputAudioCodec: null,
             error: null,
         });
     }
@@ -168,48 +170,89 @@ const FileRow = memo(function FileRow({
                         </p>
                     )}
 
-                    {completed && file.outputWidth && (
-                        <p className="mt-1 text-xs text-zinc-500">
-                            {file.outputWidth} × {file.outputHeight} px
-                        </p>
-                    )}
+                    {completed && file.category === "image" &&
+                        file.outputWidth && (
+                            <p className="mt-1 text-xs text-zinc-500">
+                                {file.outputWidth} × {file.outputHeight} px
+                            </p>
+                        )}
 
-                    {completed && file.category === "audio" && (
+                    {completed && file.category === "video" &&
+                        file.outputWidth && (
+                            <div className="mt-1 flex flex-wrap gap-2 text-xs text-zinc-500">
 
-
-
-                        <div className="mt-1 flex flex-wrap gap-2 text-xs text-zinc-500">
-
-                            {file.outputDuration != null && (
                                 <span>
-                                    {formatDuration(file.outputDuration)}
+                                    {file.outputWidth} × {file.outputHeight}
                                 </span>
-                            )}
 
-                            {file.outputSampleRate && (
-                                <span>
-                                    {file.outputSampleRate.toLocaleString()} Hz
-                                </span>
-                            )}
+                                {file.outputDuration != null && (
+                                    <span>
+                                        {formatDuration(file.outputDuration)}
+                                    </span>
+                                )}
 
-                            {file.outputBitrate && (
-                                <span>
-                                    {Math.round(file.outputBitrate / 1000)} kbps
-                                </span>
-                            )}
+                                {file.outputFrameRate && (
+                                    <span>
+                                        {file.outputFrameRate} FPS
+                                    </span>
+                                )}
 
-                            {file.outputChannels && (
-                                <span>
-                                    {file.outputChannels === 1
-                                        ? "Mono"
-                                        : file.outputChannels === 2
-                                            ? "Stereo"
-                                            : `${file.outputChannels} channels`}
-                                </span>
-                            )}
+                                {file.outputCodec && (
+                                    <span className="uppercase">
+                                        {file.outputCodec}
+                                    </span>
+                                )}
 
-                        </div>
-                    )}
+                                {file.outputBitrate && (
+                                    <span>
+                                        {(file.outputBitrate / 1000000).toFixed(2)}
+                                        {" "}Mbps
+                                    </span>
+                                )}
+
+                            </div>
+                        )}
+
+                    {completed &&
+                        (
+                            file.category === "audio" ||
+                            (
+                                file.category === "video" && VIDEO_AUDIO_FORMATS.includes(file.outputFormat)
+                            )
+                        ) && (
+
+                            <div className="mt-1 flex flex-wrap gap-2 text-xs text-zinc-500">
+
+                                {file.outputDuration != null && (
+                                    <span>
+                                        {formatDuration(file.outputDuration)}
+                                    </span>
+                                )}
+
+                                {file.outputSampleRate && (
+                                    <span>
+                                        {file.outputSampleRate.toLocaleString()} Hz
+                                    </span>
+                                )}
+
+                                {file.outputBitrate && (
+                                    <span>
+                                        {Math.round(file.outputBitrate / 1000)} kbps
+                                    </span>
+                                )}
+
+                                {file.outputChannels && (
+                                    <span>
+                                        {file.outputChannels === 1
+                                            ? "Mono"
+                                            : file.outputChannels === 2
+                                                ? "Stereo"
+                                                : `${file.outputChannels} channels`}
+                                    </span>
+                                )}
+
+                            </div>
+                        )}
 
                 </div>
 
@@ -228,13 +271,46 @@ const FileRow = memo(function FileRow({
                     onChange={(event) =>
                         resetFile(event.target.value)
                     }
-                    className="w-24 rounded-lg border border-border bg-surface px-3 py-2 text-sm uppercase"
+                    className="w-28 rounded-lg border border-border bg-surface px-3 py-2 text-sm uppercase"
                 >
-                    {formats.map((format) => (
-                        <option key={format} value={format}>
-                            {format.toUpperCase()}
-                        </option>
-                    ))}
+                    {isVideo ? (
+                        <>
+                            <optgroup label="Video formats">
+
+                                {videoFormats.map((format) => (
+                                    <option
+                                        key={format}
+                                        value={format}
+                                    >
+                                        {format.toUpperCase()}
+                                    </option>
+                                ))}
+
+                            </optgroup>
+
+                            <optgroup label="Extract audio">
+
+                                {audioFormats.map((format) => (
+                                    <option
+                                        key={format}
+                                        value={format}
+                                    >
+                                        {format.toUpperCase()}
+                                    </option>
+                                ))}
+
+                            </optgroup>
+                        </>
+                    ) : (
+                        formats.map((format) => (
+                            <option
+                                key={format}
+                                value={format}
+                            >
+                                {format.toUpperCase()}
+                            </option>
+                        ))
+                    )}
                 </select>
 
                 <div

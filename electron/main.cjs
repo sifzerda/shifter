@@ -70,7 +70,7 @@ function registerHandlers() {
                     extensions: [
                         "png", "jpg", "jpeg", "webp", "gif", "tiff", "tif", "svg", "avif",
                         "mp3", "wav", "flac", "aac", "ogg", "m4a", "wma", "aiff",  "aif", "opus",
-                        "mp4", "webm", "avi", "mov", "mkv", "mpeg", "wmv",
+                        "mp4", "webm", "avi", "mov", "mkv", "mpeg", "mpg", "wmv",
                         "pdf", "docx", "doc", "txt", "rtf", "odt", "html", "md",
                     ],
                 },

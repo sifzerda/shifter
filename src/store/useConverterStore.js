@@ -9,6 +9,7 @@ import {
     DEFAULT_FORMATS,
     DEFAULT_IMAGE_SETTINGS,
     DEFAULT_AUDIO_SETTINGS,
+    DEFAULT_VIDEO_SETTINGS,
 } from "../../shared/formats";
 
 export const STATUS = {
@@ -32,6 +33,7 @@ const useConverterStore = create((set) => ({
     setIsConverting: (isConverting) => set({ isConverting }),
     imageSettings: { ...DEFAULT_IMAGE_SETTINGS },
     audioSettings: { ...DEFAULT_AUDIO_SETTINGS },
+    videoSettings: { ...DEFAULT_VIDEO_SETTINGS },
 
     addFiles: (incomingFiles) =>
         set((state) => {
@@ -59,13 +61,19 @@ const useConverterStore = create((set) => ({
 
                     category,
                     outputSize: null,
+                    // image
                     outputWidth: null,
                     outputHeight: null,
+                    // audio
                     outputDuration: null,
                     outputSampleRate: null,
                     outputChannels: null,
                     outputBitrate: null,
                     outputCodec: null,
+                    // video
+                    outputFrameRate: null,
+                    outputVideoBitrate: null,
+                    outputAudioCodec: null,
 
                     outputFormat: formats.includes(defaultFormat)
                         ? defaultFormat
@@ -158,6 +166,21 @@ const useConverterStore = create((set) => ({
         set({
             imageSettings: {
                 ...DEFAULT_IMAGE_SETTINGS,
+            },
+        }),
+
+    setVideoSettings: (changes) =>
+        set((state) => ({
+            videoSettings: {
+                ...state.videoSettings,
+                ...changes,
+            },
+        })),
+
+    resetVideoSettings: () =>
+        set({
+            videoSettings: {
+                ...DEFAULT_VIDEO_SETTINGS,
             },
         }),
 }));

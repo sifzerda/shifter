@@ -16,6 +16,7 @@ import FileDropzone from "../components/FileDropzone";
 import FileQueue from "../components/FileQueue";
 import ImageSettings from "../settings/ImageSettings";
 import AudioSettings from "../settings/AudioSettings";
+import VideoSettings from "../settings/VideoSettings";
 import useConverterStore, { STATUS } from "../store/useConverterStore";
 import { AVAILABLE_CONVERTERS } from "../../shared/formats";
 import { convertCategory } from "../services/conversionService";
@@ -149,6 +150,7 @@ export default function ConverterScreen() {
 
             {category === "image" && <ImageSettings />}
             {category === "audio" && <AudioSettings />}
+            {category === "video" && <VideoSettings />}
 
             <div className="mt-auto space-y-4">
 

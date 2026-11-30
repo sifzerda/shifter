@@ -3,16 +3,11 @@
 const fs = require("node:fs/promises");
 const path = require("node:path");
 
-const {
-  reserveOutputPath,
-} = require("../utils/outputPath.cjs");
-
-const {
-  probeMedia,
-  runFFmpeg,
-} = require("../utils/ffmpeg.cjs");
+const { reserveOutputPath } = require("../utils/outputPath.cjs");
+const { probeMedia, runFFmpeg } = require("../utils/ffmpeg.cjs");
 
 const INPUT_FORMATS = new Set([
+  // Audio
   "mp3",
   "wav",
   "flac",
@@ -23,6 +18,16 @@ const INPUT_FORMATS = new Set([
   "aiff",
   "aif",
   "opus",
+
+  // Video (audio extraction)
+  "mp4",
+  "webm",
+  "avi",
+  "mov",
+  "mkv",
+  "mpeg",
+  "mpg",
+  "wmv",
 ]);
 
 const CODECS = {

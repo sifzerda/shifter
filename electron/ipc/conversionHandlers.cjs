@@ -4,14 +4,15 @@ const { ipcMain, shell } = require("electron");
 const path = require("node:path");
 const { convertAudio } = require("../converters/audioConverter.cjs");
 const { convertImage } = require("../converters/imageConverter.cjs");
-
+const { convertVideo } = require("../converters/videoConverter.cjs");
 const selectedFiles = new Set();
 const selectedFolders = new Set();
 const convertedFiles = new Set();
 
 const converters = {
-    image: convertImage,
-    audio: convertAudio,
+  image: convertImage,
+  audio: convertAudio,
+  video: convertVideo,
 };
 
 function authorizeFiles(files) {
