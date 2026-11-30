@@ -1,6 +1,7 @@
 // src/components/pdf-editor/AnnotationLayer.jsx
 
 import { useRef, useState } from "react";
+import { useShallow } from "zustand/react/shallow";
 import usePDFEditorStore from "../../store/usePDFEditorStore";
 import { createEditorObject } from "../../utils/createEditorObject";
 import { getPointerPosition, constrainObject, createRectangle } from "../../utils/editorGeometry";
@@ -22,7 +23,9 @@ export default function AnnotationLayer({
     const surfaceRef = useRef(null);
     const highlightStart = useRef(null);
     const [highlightDraft, setHighlightDraft] = useState(null);
-    const objects = usePDFEditorStore((state) => state.objects);
+    const pageObjects = usePDFEditorStore(useShallow(
+        (state) => state.objects.filter((object) => object.pageId === pageId)
+    ));
     const activeTool = usePDFEditorStore((state) => state.activeTool);
     const textHighlighting = activeTool === "text-highlight";
     const settings = usePDFEditorStore((state) => state.settings);
@@ -34,7 +37,6 @@ export default function AnnotationLayer({
     const isSaving = usePDFEditorStore((state) => state.isSaving);
     const isLoading = usePDFEditorStore((state) => state.isLoading);
     const disabled = isSaving || isLoading;
-    const pageObjects = objects.filter((object) => object.pageId === pageId);
 
     const pendingAssetId = usePDFEditorStore((state) => state.pendingAssetId);
     const pendingAsset = usePDFEditorStore((state) => state.assets[state.pendingAssetId]);

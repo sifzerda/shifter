@@ -34,9 +34,8 @@ export default function PDFTextLayer({
         (state) => state.activeTool
     );
 
-    const settings = usePDFEditorStore(
-        (state) => state.settings
-    );
+    const highlightColor = usePDFEditorStore((state) => state.settings.highlightColor);
+    const highlightOpacity = usePDFEditorStore((state) => state.settings.highlightOpacity);
 
     const addObjects = usePDFEditorStore(
         (state) => state.addObjects
@@ -144,9 +143,9 @@ export default function PDFTextLayer({
 
                     ...rect,
 
-                    color: settings.highlightColor,
+                    color: highlightColor,
 
-                    opacity: settings.highlightOpacity,
+                    opacity: highlightOpacity,
                 })
             );
 
@@ -172,8 +171,8 @@ export default function PDFTextLayer({
         ready,
         geometry,
         page.id,
-        settings.highlightColor,
-        settings.highlightOpacity,
+        highlightColor,
+        highlightOpacity,
         addObjects,
     ]);
 

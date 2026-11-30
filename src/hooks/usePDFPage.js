@@ -10,6 +10,8 @@ import {
     getPageGeometry,
 } from "../utils/editorGeometry";
 
+import { queuePDFRender } from "../utils/renderQueue";
+
 const MAX_RENDER_PIXELS = 16_000_000;
 
 export default function usePDFPage({
@@ -28,15 +30,18 @@ export default function usePDFPage({
     useEffect(() => {
         if (!enabled) return;
 
+        const controller = new AbortController();
         let cancelled = false;
         let renderTask = null;
 
         const canvas = canvasRef.current;
 
+        setLoading(true);
+        setError(null);
+        setDimensions(null);
+
         async function render() {
-            setLoading(true);
-            setError(null);
-            setDimensions(null);
+            let buffer = null;
 
             try {
                 const pdf = getCurrentPDF();
@@ -88,7 +93,7 @@ export default function usePDFPage({
                     )
                 );
 
-                const buffer = document.createElement(
+                buffer = document.createElement(
                     "canvas"
                 );
 
@@ -156,17 +161,24 @@ export default function usePDFPage({
                     setError(error.message);
                 }
             } finally {
+                if (buffer) {
+                    buffer.width = 0;
+                    buffer.height = 0;
+                }
                 if (!cancelled) {
                     setLoading(false);
                 }
             }
         }
 
-        render();
+        queuePDFRender(render, {
+            signal: controller.signal,
+            priority: maxWidth === null,
+        });
 
         return () => {
             cancelled = true;
-
+            controller.abort();
             renderTask?.cancel();
         };
 
