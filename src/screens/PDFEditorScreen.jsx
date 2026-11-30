@@ -1,6 +1,5 @@
 // src/screens/PDFEditorScreen.jsx
 
-import { useEffect } from "react";
 import {
     FilePenLine,
     FolderOpen,
@@ -75,62 +74,6 @@ export default function PDFEditorScreen({
             setError(error.message);
         }
     }
-
-    useEffect(() => {
-        function handleKeyDown(event) {
-            const state = usePDFEditorStore.getState();
-
-            if (
-                state.isSaving ||
-                state.isLoading
-            ) {
-                return;
-            }
-
-            const target = event.target;
-
-            if (
-                target instanceof HTMLElement &&
-                (target.matches("input, textarea, select") || target.isContentEditable)
-            ) {
-                return;
-            }
-
-            const key = event.key.toLowerCase();
-
-            if (key === "s") {
-                event.preventDefault();
-                savePDFDocument();
-            }
-
-            if (key === "z") {
-                event.preventDefault();
-
-                if (event.shiftKey) {
-                    state.redo();
-                } else {
-                    state.undo();
-                }
-            }
-
-            if (key === "y") {
-                event.preventDefault();
-                state.redo();
-            }
-        }
-
-        window.addEventListener(
-            "keydown",
-            handleKeyDown
-        );
-
-        return () => {
-            window.removeEventListener(
-                "keydown",
-                handleKeyDown
-            );
-        };
-    }, []);
 
     return (
         <div className="flex h-full min-h-0 flex-col">

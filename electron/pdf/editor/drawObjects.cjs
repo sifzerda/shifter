@@ -2,7 +2,9 @@
 const {
     drawImageObject,
 } = require("./drawImageObject.cjs");
-
+const {
+    wrapText,
+} = require("./wrapText.cjs");
 const {
     StandardFonts,
     rgb,
@@ -189,10 +191,23 @@ async function drawTextObject({
         object.color
     );
 
-    const lines = object.text
-        .replace(/\r\n?/g, "\n")
-        .replace(/\t/g, "    ")
-        .split("\n");
+    let lines;
+
+    try {
+        lines = wrapText({
+            text: object.text,
+
+            font,
+
+            fontSize,
+
+            maxWidth: position.width,
+        });
+    } catch {
+        throw new Error(
+            "A text box contains characters unsupported by the selected font."
+        );
+    }
 
     const ascent = font.heightAtSize(
         fontSize,
@@ -232,8 +247,13 @@ async function drawTextObject({
             index++
         ) {
             const line = lines[index];
-
-            let textWidth;
+            const verticalOffset = index * lineHeight;
+            if (
+                verticalOffset >= position.height
+            ) {
+                break;
+            }
+            const textWidth = font.widthOfTextAtSize(line, fontSize);
 
             try {
                 textWidth = font.widthOfTextAtSize(

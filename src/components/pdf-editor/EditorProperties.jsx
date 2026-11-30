@@ -9,6 +9,10 @@ import {
     AlignCenter,
     AlignRight,
     Trash2,
+    ArrowUp,
+    ArrowDown,
+    BringToFront,
+    SendToBack,
 } from "lucide-react";
 
 import usePDFEditorStore from "../../store/usePDFEditorStore";
@@ -44,11 +48,10 @@ function ToggleButton({
             aria-pressed={active}
             onClick={onClick}
 
-            className={`flex flex-1 items-center justify-center rounded-md border p-2 ${
-                active
-                    ? "border-indigo-500 bg-indigo-500/15 text-indigo-400"
-                    : "border-border bg-surface text-zinc-400"
-            }`}
+            className={`flex flex-1 items-center justify-center rounded-md border p-2 ${active
+                ? "border-indigo-500 bg-indigo-500/15 text-indigo-400"
+                : "border-border bg-surface text-zinc-400"
+                }`}
         >
             <Icon size={17} />
         </button>
@@ -56,53 +59,28 @@ function ToggleButton({
 }
 
 export default function EditorProperties() {
-    const settings = usePDFEditorStore(
-        (state) => state.settings
-    );
+    const settings = usePDFEditorStore((state) => state.settings);
+    const activeTool = usePDFEditorStore((state) => state.activeTool);
+    const object = usePDFEditorStore((state) => state.objects.find((item) => item.id === state.selectedObjectId));
+    const updateSettings = usePDFEditorStore((state) => state.updateSettings);
+    const updateObject = usePDFEditorStore((state) => state.updateObject);
+    const deleteObject = usePDFEditorStore((state) => state.deleteObject);
+    const isSaving = usePDFEditorStore((state) => state.isSaving);
+    const isLoading = usePDFEditorStore((state) => state.isLoading);
+   
+   const moveObjectLayer = usePDFEditorStore(
+    (state) => state.moveObjectLayer
+);
 
-    const activeTool = usePDFEditorStore(
-        (state) => state.activeTool
-    );
+const moveObjectToEdge = usePDFEditorStore(
+    (state) => state.moveObjectToEdge
+);
+   
+    const toolType = activeTool === "text-highlight" ? "highlight" : activeTool;
+    const type = object?.type || toolType;
+    const properties = object || settings;
 
-    const object = usePDFEditorStore(
-        (state) =>
-            state.objects.find(
-                (item) =>
-                    item.id === state.selectedObjectId
-            )
-    );
-
-    const updateSettings = usePDFEditorStore(
-        (state) => state.updateSettings
-    );
-
-    const updateObject = usePDFEditorStore(
-        (state) => state.updateObject
-    );
-
-    const deleteObject = usePDFEditorStore(
-        (state) => state.deleteObject
-    );
-
-    const isSaving = usePDFEditorStore(
-        (state) => state.isSaving
-    );
-
-    const isLoading = usePDFEditorStore(
-        (state) => state.isLoading
-    );
-
-    const type =
-        object?.type || activeTool;
-
-    const properties =
-        object || settings;
-
-    function update(
-        objectKey,
-        settingsKey,
-        value
-    ) {
+    function update(objectKey, settingsKey, value) {
         if (object) {
             updateObject(object.id, {
                 [objectKey]: value,
@@ -447,11 +425,10 @@ export default function EditorProperties() {
                                                 )
                                             }
 
-                                            className={`aspect-square rounded-md ${
-                                                color === item.color
-                                                    ? "ring-2 ring-indigo-400 ring-offset-2 ring-offset-zinc-900"
-                                                    : ""
-                                            }`}
+                                            className={`aspect-square rounded-md ${color === item.color
+                                                ? "ring-2 ring-indigo-400 ring-offset-2 ring-offset-zinc-900"
+                                                : ""
+                                                }`}
 
                                             style={{
                                                 backgroundColor:
@@ -528,65 +505,65 @@ export default function EditorProperties() {
 
                 {/* Image and signature settings */}
 
-{["image", "signature"].includes(type) && (
-    <>
+                {["image", "signature"].includes(type) && (
+                    <>
 
-        <Field label="Opacity">
+                        <Field label="Opacity">
 
-            <input
-                type="range"
+                            <input
+                                type="range"
 
-                min="0.1"
-                max="1"
-                step="0.05"
+                                min="0.1"
+                                max="1"
+                                step="0.05"
 
-                value={
-                    object?.opacity ??
-                    settings.imageOpacity
-                }
+                                value={
+                                    object?.opacity ??
+                                    settings.imageOpacity
+                                }
 
-                onChange={(event) =>
-                    update(
-                        "opacity",
+                                onChange={(event) =>
+                                    update(
+                                        "opacity",
 
-                        "imageOpacity",
+                                        "imageOpacity",
 
-                        Number(event.target.value)
-                    )
-                }
+                                        Number(event.target.value)
+                                    )
+                                }
 
-                className="w-full accent-indigo-500"
-            />
+                                className="w-full accent-indigo-500"
+                            />
 
-            <p className="text-xs text-zinc-400">
+                            <p className="text-xs text-zinc-400">
 
-                {Math.round(
-                    (
-                        object?.opacity ??
-                        settings.imageOpacity
-                    ) * 100
-                )}%
+                                {Math.round(
+                                    (
+                                        object?.opacity ??
+                                        settings.imageOpacity
+                                    ) * 100
+                                )}%
 
-            </p>
+                            </p>
 
-        </Field>
+                        </Field>
 
-        <label className="flex items-center gap-3 text-sm">
+                        <label className="flex items-center gap-3 text-sm">
 
-            <input type="checkbox"
-                checked={
-                    object?.lockAspectRatio ??
-                    settings.lockAspectRatio
-                }
-                onChange={(event) => update("lockAspectRatio", "lockAspectRatio", event.target.checked)
-                }
-                className="size-4 accent-indigo-500"
-            />
-            Lock aspect ratio
-        </label>
+                            <input type="checkbox"
+                                checked={
+                                    object?.lockAspectRatio ??
+                                    settings.lockAspectRatio
+                                }
+                                onChange={(event) => update("lockAspectRatio", "lockAspectRatio", event.target.checked)
+                                }
+                                className="size-4 accent-indigo-500"
+                            />
+                            Lock aspect ratio
+                        </label>
 
-    </>
-)}
+                    </>
+                )}
 
                 {/* Object dimensions */}
 
@@ -625,8 +602,96 @@ export default function EditorProperties() {
 
                         </div>
 
+                        <div className="space-y-3">
+
+    <p className="text-xs font-medium text-zinc-400">
+        Layer order
+    </p>
+
+    <div className="grid grid-cols-2 gap-2">
+
+        <button
+            type="button"
+
+            title="Bring forward"
+
+            onClick={() =>
+                moveObjectLayer(
+                    object.id,
+                    "forward"
+                )
+            }
+
+            className="flex items-center justify-center gap-2 rounded-md border border-border bg-surface p-2 text-xs hover:text-white"
+        >
+            <ArrowUp size={15} />
+
+            Forward
+        </button>
+
+        <button
+            type="button"
+
+            title="Send backward"
+
+            onClick={() =>
+                moveObjectLayer(
+                    object.id,
+                    "backward"
+                )
+            }
+
+            className="flex items-center justify-center gap-2 rounded-md border border-border bg-surface p-2 text-xs hover:text-white"
+        >
+            <ArrowDown size={15} />
+
+            Backward
+        </button>
+
+        <button
+            type="button"
+
+            title="Bring to front"
+
+            onClick={() =>
+                moveObjectToEdge(
+                    object.id,
+                    "front"
+                )
+            }
+
+            className="flex items-center justify-center gap-2 rounded-md border border-border bg-surface p-2 text-xs hover:text-white"
+        >
+            <BringToFront size={15} />
+
+            Front
+        </button>
+
+        <button
+            type="button"
+
+            title="Send to back"
+
+            onClick={() =>
+                moveObjectToEdge(
+                    object.id,
+                    "back"
+                )
+            }
+
+            className="flex items-center justify-center gap-2 rounded-md border border-border bg-surface p-2 text-xs hover:text-white"
+        >
+            <SendToBack size={15} />
+
+            Back
+        </button>
+
+    </div>
+
+</div>
+
                         <button type="button"
-                            onClick={() => deleteObject(object.id) }
+                            onClick={() => deleteObject(object.id)}
                             className="flex w-full items-center justify-center gap-2 rounded-lg border border-red-500/20 bg-red-500/10 p-2 text-sm text-red-400 hover:bg-red-500/20">
 
                             <Trash2 size={16} />

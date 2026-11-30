@@ -34,6 +34,8 @@ function createInitialState() {
 
         error: null,
         savedPath: null,
+        clipboard: null,
+        lastTextEdit: null,
     };
 }
 
@@ -55,6 +57,8 @@ function commitChange(state, changes) {
         ].slice(-MAX_HISTORY),
 
         future: [],
+
+        lastTextEdit: null,
 
         dirty: true,
         savedPath: null,
@@ -102,13 +106,7 @@ const usePDFEditorStore = create((set) => ({
 
     setSelectedObject: (selectedObjectId) => set({ selectedObjectId }),
 
-    setZoom: (value) =>
-        set({
-            zoom: Math.min(
-                MAX_ZOOM,
-                Math.max(MIN_ZOOM, value)
-            ),
-        }),
+    setZoom: (value) => set({ zoom: Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, value)) }),
 
     zoomIn: () =>
         set((state) => ({
@@ -242,7 +240,22 @@ const usePDFEditorStore = create((set) => ({
             });
         }),
 
-    updateObject: (id, changes) =>
+    copyObject: (id) =>
+        set((state) => {
+            const object = state.objects.find(
+                (item) => item.id === id
+            );
+
+            if (!object) return state;
+
+            return {
+                clipboard: {
+                    ...object,
+                },
+            };
+        }),
+
+    cutObject: (id) =>
         set((state) => {
             if (
                 state.isSaving ||
@@ -257,27 +270,241 @@ const usePDFEditorStore = create((set) => ({
 
             if (!object) return state;
 
-            const changed = Object.entries(
-                changes
-            ).some(
-                ([key, value]) =>
-                    object[key] !== value
-            );
-
-            if (!changed) return state;
-
             return commitChange(state, {
-                objects: state.objects.map(
-                    (item) =>
-                        item.id === id
-                            ? {
-                                ...item,
-                                ...changes,
-                            }
-                            : item
+                clipboard: {
+                    ...object,
+                },
+
+                objects: state.objects.filter(
+                    (item) => item.id !== id
                 ),
+
+                selectedObjectId: null,
             });
         }),
+
+    pasteObject: (geometry) =>
+        set((state) => {
+            if (
+                !state.clipboard ||
+                !state.activePageId ||
+                !geometry ||
+                state.isSaving ||
+                state.isLoading
+            ) {
+                return state;
+            }
+
+            const object = {
+                ...state.clipboard,
+
+                id: crypto.randomUUID(),
+
+                pageId: state.activePageId,
+
+                pdfLeft: geometry.left,
+                pdfTop: geometry.top,
+
+                x: state.clipboard.x + 12,
+                y: state.clipboard.y + 12,
+            };
+
+            object.width = Math.min(
+                object.width,
+                geometry.width
+            );
+
+            object.height = Math.min(
+                object.height,
+                geometry.height
+            );
+
+            object.x = Math.max(
+                0,
+                Math.min(
+                    object.x,
+                    geometry.width - object.width
+                )
+            );
+
+            object.y = Math.max(
+                0,
+                Math.min(
+                    object.y,
+                    geometry.height - object.height
+                )
+            );
+
+            return commitChange(state, {
+                objects: [
+                    ...state.objects,
+                    object,
+                ],
+
+                activeTool: "select",
+
+                selectedObjectId: object.id,
+            });
+        }),
+
+    duplicateObject: (id, geometry) =>
+        set((state) => {
+            if (
+                !geometry ||
+                state.isSaving ||
+                state.isLoading
+            ) {
+                return state;
+            }
+
+            const original = state.objects.find(
+                (item) => item.id === id
+            );
+
+            if (
+                !original ||
+                original.pageId !== state.activePageId
+            ) {
+                return state;
+            }
+
+            const object = {
+                ...original,
+
+                id: crypto.randomUUID(),
+
+                x: Math.max(
+                    0,
+                    Math.min(
+                        original.x + 12,
+                        geometry.width - original.width
+                    )
+                ),
+
+                y: Math.max(
+                    0,
+                    Math.min(
+                        original.y + 12,
+                        geometry.height - original.height
+                    )
+                ),
+            };
+
+            return commitChange(state, {
+                objects: [
+                    ...state.objects,
+                    object,
+                ],
+
+                selectedObjectId: object.id,
+            });
+        }),
+
+    addObjects: (objects) =>
+        set((state) => {
+            if (
+                state.isSaving ||
+                state.isLoading ||
+                !Array.isArray(objects) ||
+                !objects.length
+            ) {
+                return state;
+            }
+
+            const pageIds = new Set(
+                state.pages.map((page) => page.id)
+            );
+
+            if (
+                objects.some(
+                    (object) => !pageIds.has(object.pageId)
+                )
+            ) {
+                return state;
+            }
+
+            return commitChange(state, {
+                objects: [
+                    ...state.objects,
+                    ...objects,
+                ],
+
+                selectedObjectId: null,
+            });
+        }),
+
+   updateObject: (id, changes) =>
+    set((state) => {
+        if (
+            state.isSaving ||
+            state.isLoading
+        ) {
+            return state;
+        }
+
+        const object = state.objects.find(
+            (item) => item.id === id
+        );
+
+        if (!object) return state;
+
+        const keys = Object.keys(changes);
+
+        const changed = keys.some(
+            (key) => object[key] !== changes[key]
+        );
+
+        if (!changed) return state;
+
+        const objects = state.objects.map(
+            (item) =>
+                item.id === id
+                    ? {
+                        ...item,
+                        ...changes,
+                    }
+                    : item
+        );
+
+        const now = Date.now();
+
+        const typing =
+            object.type === "text" &&
+            keys.length === 1 &&
+            keys[0] === "text";
+
+        const groupWithPrevious =
+            typing &&
+            state.lastTextEdit?.id === id &&
+            now - state.lastTextEdit.time < 750 &&
+            state.future.length === 0;
+
+        const lastTextEdit = typing
+            ? {
+                id,
+                time: now,
+            }
+            : null;
+
+        if (groupWithPrevious) {
+            return {
+                objects,
+
+                lastTextEdit,
+
+                dirty: true,
+                savedPath: null,
+            };
+        }
+
+        return {
+            ...commitChange(state, {
+                objects,
+            }),
+
+            lastTextEdit,
+        };
+    }),
 
     deleteObject: (id) =>
         set((state) => {
@@ -304,6 +531,104 @@ const usePDFEditorStore = create((set) => ({
                 selectedObjectId: null,
             });
         }),
+
+    moveObjectLayer: (id, direction) =>
+        set((state) => {
+            if (
+                state.isSaving ||
+                state.isLoading
+            ) {
+                return state;
+            }
+
+            const index = state.objects.findIndex(
+                (object) => object.id === id
+            );
+
+            if (index < 0) return state;
+
+            const object = state.objects[index];
+
+            const step =
+                direction === "forward" ? 1 : -1;
+
+            let target = index + step;
+
+            while (
+                target >= 0 &&
+                target < state.objects.length
+            ) {
+                if (
+                    state.objects[target].pageId ===
+                    object.pageId
+                ) {
+                    break;
+                }
+
+                target += step;
+            }
+
+            if (
+                target < 0 ||
+                target >= state.objects.length
+            ) {
+                return state;
+            }
+
+            return commitChange(state, {
+                objects: arrayMove(
+                    state.objects,
+                    index,
+                    target
+                ),
+            });
+        }),
+
+        moveObjectToEdge: (id, edge) =>
+    set((state) => {
+        if (
+            state.isSaving ||
+            state.isLoading
+        ) {
+            return state;
+        }
+
+        const index = state.objects.findIndex(
+            (object) => object.id === id
+        );
+
+        if (index < 0) return state;
+
+        const object = state.objects[index];
+
+        const indices = state.objects
+            .map((item, position) =>
+                item.pageId === object.pageId
+                    ? position
+                    : -1
+            )
+            .filter((position) => position >= 0);
+
+        const target =
+            edge === "front"
+                ? indices.at(-1)
+                : indices[0];
+
+        if (
+            target == null ||
+            target === index
+        ) {
+            return state;
+        }
+
+        return commitChange(state, {
+            objects: arrayMove(
+                state.objects,
+                index,
+                target
+            ),
+        });
+    }),
 
     addAsset: (asset) => {
         const id = crypto.randomUUID();
@@ -350,6 +675,7 @@ const usePDFEditorStore = create((set) => ({
                 selectedObjectId: null,
                 dirty: true,
                 savedPath: null,
+                lastTextEdit: null,
             };
         }),
 
@@ -374,6 +700,7 @@ const usePDFEditorStore = create((set) => ({
                 selectedObjectId: null,
                 dirty: true,
                 savedPath: null,
+                lastTextEdit: null,
             };
         }),
 

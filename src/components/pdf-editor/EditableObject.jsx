@@ -264,7 +264,7 @@ function EditableObject({
                 width: current.width,
                 height: current.height,
                 outline: selected ? "1px solid #6366f1" : "none",
-                zIndex: selected ? 10 : 1,
+                zIndex: 1,
                 touchAction: "none",
             }}
 
@@ -285,7 +285,8 @@ function EditableObject({
                     value={current.text}
                     disabled={disabled}
                     spellCheck={false}
-                    wrap="off"
+                    wrap="soft"
+                    maxLength={10000}
 
                     onChange={(event) =>
                         onUpdate(object.id, {
@@ -305,6 +306,10 @@ function EditableObject({
                         color: current.color,
                         lineHeight: 1.2,
                         opacity: current.opacity,
+                        whiteSpace: "pre-wrap",
+                        overflowWrap: "anywhere",
+                        wordBreak: "normal",
+                        boxSizing: "border-box",
                     }}
                 />
             )}
@@ -354,7 +359,7 @@ function EditableObject({
                 >
                     {asset && (
                         <img src={asset.dataUrl}
-                            alt={ current.type === "signature" ? "Signature" : asset.name }
+                            alt={current.type === "signature" ? "Signature" : asset.name}
                             draggable={false}
                             className="pointer-events-none block h-full w-full select-none"
                             style={{ opacity: current.opacity, objectFit: "fill" }}

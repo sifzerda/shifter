@@ -1,23 +1,9 @@
 // src/components/pdf-editor/AnnotationLayer.jsx
 
-import {
-    useRef,
-    useState,
-} from "react";
-
-import usePDFEditorStore
-    from "../../store/usePDFEditorStore";
-
-import {
-    createEditorObject,
-} from "../../utils/createEditorObject";
-
-import {
-    getPointerPosition,
-    constrainObject,
-    createRectangle,
-} from "../../utils/editorGeometry";
-
+import { useRef, useState } from "react";
+import usePDFEditorStore from "../../store/usePDFEditorStore";
+import { createEditorObject } from "../../utils/createEditorObject";
+import { getPointerPosition, constrainObject, createRectangle } from "../../utils/editorGeometry";
 import EditableObject from "./EditableObject";
 
 const INSERT_TOOLS = new Set([
@@ -36,7 +22,7 @@ export default function AnnotationLayer({
     const surfaceRef = useRef(null);
     const highlightStart = useRef(null);
     const [highlightDraft, setHighlightDraft] = useState(null);
-
+    const textHighlighting = activeTool === "text-highlight";
     const objects = usePDFEditorStore((state) => state.objects);
     const activeTool = usePDFEditorStore((state) => state.activeTool);
     const settings = usePDFEditorStore((state) => state.settings);
@@ -55,9 +41,7 @@ export default function AnnotationLayer({
     const clearPendingAsset = usePDFEditorStore((state) => state.clearPendingAsset);
 
     function insertObject(type, position, size) {
-        const requiresAsset =
-            type === "image" ||
-            type === "signature";
+        const requiresAsset = type === "image" || type === "signature";
 
         if (requiresAsset && !pendingAsset) {
             return;
@@ -65,18 +49,11 @@ export default function AnnotationLayer({
 
         let object = createEditorObject({
             type,
-
             pageId,
-
             position,
-
             geometry,
-
             settings,
-
-            asset: requiresAsset
-                ? pendingAsset
-                : null,
+            asset: requiresAsset ? pendingAsset : null,
         });
 
         if (size) {
@@ -173,7 +150,10 @@ export default function AnnotationLayer({
                 cursor:
                     activeTool === "select" ? "default" :
                         activeTool === "text" ? "text" : "crosshair",
-                pointerEvents: disabled ? "none" : "auto",
+                pointerEvents:
+                    disabled || textHighlighting
+                        ? "none"
+                        : "auto",
                 touchAction: "none",
             }}
 

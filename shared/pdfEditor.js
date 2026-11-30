@@ -6,16 +6,18 @@ export const EDITOR_TOOLS = {
     CHECK: "check",
     CROSS: "cross",
     HIGHLIGHT: "highlight",
+    TEXT_HIGHLIGHT: "text-highlight",
     IMAGE: "image",
     SIGNATURE: "signature",
 };
 
 export const HIGHLIGHT_COLORS = [
-    { name: "Yellow", color: "#ffff00" },
+    { name: "Yellow", color: "#CEFF05" },
     { name: "Pink", color: "#ff69d4" },
     { name: "Blue", color: "#00dfff" },
     { name: "Green", color: "#55ff00" },
     { name: "Orange", color: "#ff9b00" },
+    { name: "Purple", color: "#9E86E9" },
 ];
 
 export const DEFAULT_EDITOR_SETTINGS = {
@@ -33,7 +35,7 @@ export const DEFAULT_EDITOR_SETTINGS = {
     markSize: 18,
     markThickness: 2,
 
-    highlightColor: "#ffff00",
+    highlightColor: "#CEFF05",
     highlightOpacity: 0.4,
 
     imageOpacity: 1,

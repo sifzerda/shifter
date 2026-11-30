@@ -1,18 +1,12 @@
 // src/components/pdf-editor/PageCanvas.jsx
 
-import {
-    LoaderCircle,
-    AlertCircle,
-} from "lucide-react";
-
-import usePDFEditorStore
-    from "../../store/usePDFEditorStore";
-
-import usePDFPage
-    from "../../hooks/usePDFPage";
-
-import AnnotationLayer
-    from "./AnnotationLayer";
+import { LoaderCircle, AlertCircle } from "lucide-react";
+import PDFTextLayer from "./PDFTextLayer";
+import usePDFEditorStore from "../../store/usePDFEditorStore";
+import usePDFPage from "../../hooks/usePDFPage";
+import AnnotationLayer from "./AnnotationLayer";
+import useEditorShortcuts
+    from "../../hooks/useEditorShortcuts";
 
 export default function PageCanvas({
     page,
@@ -36,6 +30,12 @@ export default function PageCanvas({
 
         scale: zoom,
     });
+
+    useEditorShortcuts(
+        !loading && !error
+            ? dimensions?.geometry
+            : null
+    );
 
     return (
         <div className="flex min-h-full min-w-max justify-center p-8">
@@ -76,13 +76,17 @@ export default function PageCanvas({
                 {!loading &&
                     !error &&
                     dimensions?.geometry && (
-                        <AnnotationLayer
-                            pageId={page.id}
+                        <>
+                            <AnnotationLayer
+                                pageId={page.id}
+                                geometry={dimensions.geometry}
+                            />
 
-                            geometry={
-                                dimensions.geometry
-                            }
-                        />
+                            <PDFTextLayer
+                                page={page}
+                                geometry={dimensions.geometry}
+                            />
+                        </>
                     )
                 }
 

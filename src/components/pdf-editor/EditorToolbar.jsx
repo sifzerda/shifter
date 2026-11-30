@@ -12,6 +12,13 @@ import {
     Redo2,
     RotateCw,
     Trash2,
+    ScanLine,
+    Copy,
+    ClipboardPaste,
+    Scissors,
+    CopyPlus,
+    BringToFront,
+    SendToBack,
 } from "lucide-react";
 import { useState } from "react";
 import SignatureDialog from "./SignatureDialog";
@@ -44,9 +51,15 @@ const TOOLS = [
         available: true,
     },
     {
-        id: "highlight",
-        label: "Highlight",
+        id: "text-highlight",
+        label: "Highlight text",
         Icon: Highlighter,
+        available: true,
+    },
+    {
+        id: "highlight",
+        label: "Highlight area",
+        Icon: ScanLine,
         available: true,
     },
     {
@@ -64,11 +77,8 @@ const TOOLS = [
 ];
 
 const TOOL_ACTIONS = {
-    image: () =>
-        selectEditorImage("image"),
-
-    signature: () =>
-        setSignatureOpen(true),
+    image: () => selectEditorImage("image"),
+    signature: () => setSignatureOpen(true),
 };
 
 function activateTool(toolId) {
@@ -162,6 +172,22 @@ export default function EditorToolbar() {
         (state) => state.isLoading
     );
 
+    const selectedObjectId = usePDFEditorStore(
+        (state) => state.selectedObjectId
+    );
+
+    const copyObject = usePDFEditorStore(
+        (state) => state.copyObject
+    );
+
+    const cutObject = usePDFEditorStore(
+        (state) => state.cutObject
+    );
+
+    const moveObjectToEdge = usePDFEditorStore(
+        (state) => state.moveObjectToEdge
+    );
+
     const [signatureOpen, setSignatureOpen] = useState(false);
 
     const busy = isSaving || isLoading;
@@ -239,6 +265,62 @@ export default function EditorToolbar() {
                 label="Redo"
                 disabled={!canRedo || busy}
                 onClick={redo}
+            />
+
+            <div className="mx-1 h-9 w-px bg-border" />
+
+            <ToolButton
+                Icon={Copy}
+
+                label="Copy"
+
+                disabled={!selectedObjectId || busy}
+
+                onClick={() =>
+                    copyObject(selectedObjectId)
+                }
+            />
+
+            <ToolButton
+                Icon={Scissors}
+
+                label="Cut"
+
+                disabled={!selectedObjectId || busy}
+
+                onClick={() =>
+                    cutObject(selectedObjectId)
+                }
+            />
+
+            <ToolButton
+                Icon={BringToFront}
+
+                label="Front"
+
+                disabled={!selectedObjectId || busy}
+
+                onClick={() =>
+                    moveObjectToEdge(
+                        selectedObjectId,
+                        "front"
+                    )
+                }
+            />
+
+            <ToolButton
+                Icon={SendToBack}
+
+                label="Back"
+
+                disabled={!selectedObjectId || busy}
+
+                onClick={() =>
+                    moveObjectToEdge(
+                        selectedObjectId,
+                        "back"
+                    )
+                }
             />
 
             {signatureOpen && (
