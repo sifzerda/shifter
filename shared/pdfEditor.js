@@ -9,6 +9,7 @@ export const EDITOR_TOOLS = {
     TEXT_HIGHLIGHT: "text-highlight",
     IMAGE: "image",
     SIGNATURE: "signature",
+    FORM: "form",
 };
 
 export const HIGHLIGHT_COLORS = [

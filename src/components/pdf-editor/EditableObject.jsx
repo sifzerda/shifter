@@ -1,9 +1,9 @@
 // src/components/pdf-editor/EditableObject.jsx
 
 import { memo, useEffect, useRef, useState } from "react";
-import { Move } from "lucide-react";
+import { Move, RotateCw } from "lucide-react";
 import usePDFEditorStore from "../../store/usePDFEditorStore";
-import { clamp, getPointerPosition, resizeProportional } from "../../utils/editorGeometry";
+import { clamp, getPointerPosition, resizeProportional, pointerRotation, resizeRotatedObject } from "../../utils/editorGeometry";
 
 const HANDLES = [
     { id: "nw", left: "0%", top: "0%", cursor: "nwse-resize" },
@@ -56,7 +56,7 @@ function resizeObject(object, dx, dy, direction, geometry) {
 }
 
 const FONT_FAMILIES = {
-    "Noto Sans": '"Shifter Noto Sans", sans-serif',
+    "Noto Sans": '"Shifter Noto Sans", "Noto Sans", sans-serif',
     Helvetica: "Arial, Helvetica, sans-serif",
     Times: '"Times New Roman", serif',
     Courier: '"Courier New", monospace',
@@ -190,6 +190,11 @@ function EditableObject({
                 x: clamp(original.x + dx, 0, Math.max(0, geometry.width - original.width)),
                 y: clamp(original.y + dy, 0, Math.max(0, geometry.height - original.height)),
             };
+        } else if (session.mode === "rotate") {
+            const rotation = pointerRotation(original, session.start, position);
+            changes = { rotation: event.shiftKey ? Math.round(rotation / 15) * 15 % 360 : rotation };
+        } else if (original.rotation) {
+            changes = resizeRotatedObject(original, dx, dy, session.direction);
         } else {
             changes = resizeObject(
                 original,
@@ -226,13 +231,15 @@ function EditableObject({
             latest.x !== original.x ||
             latest.y !== original.y ||
             latest.width !== original.width ||
-            latest.height !== original.height
+            latest.height !== original.height ||
+            (latest.rotation || 0) !== (original.rotation || 0)
         ) {
             onUpdate(object.id, {
                 x: latest.x,
                 y: latest.y,
                 width: latest.width,
                 height: latest.height,
+                rotation: latest.rotation || 0,
             });
         }
 
@@ -264,6 +271,8 @@ function EditableObject({
                 top: current.y,
                 width: current.width,
                 height: current.height,
+                transform: `rotate(${current.rotation || 0}deg)`,
+                transformOrigin: "center",
                 outline: selected ? "1px solid #6366f1" : "none",
                 zIndex: 1,
                 touchAction: "none",
@@ -277,6 +286,8 @@ function EditableObject({
                 }
             }}
         >
+
+            {current.type === "form" && <FormPreview object={current} disabled={disabled} onChange={fieldValue => onUpdate(object.id, { fieldValue })} />}
 
             {/* Text object */}
 
@@ -384,6 +395,15 @@ function EditableObject({
                 </button>
             )}
 
+            {selected && !disabled && current.type !== "form" && (
+                <button type="button" title="Rotate object (Shift: 15° snap)"
+                    aria-label="Rotate object" className="absolute -top-6 right-0 flex h-5 items-center rounded bg-indigo-600 px-2 text-white cursor-grab"
+                    onPointerDown={(event) => startInteraction(event, "rotate")}
+                    {...interactionHandlers}>
+                    <RotateCw size={13} />
+                </button>
+            )}
+
             {/* Resize handles */}
 
             {selected && !disabled &&
@@ -395,7 +415,7 @@ function EditableObject({
                             left: handle.left,
                             top: handle.top,
                             transform: "translate(-50%, -50%)",
-                            cursor: handle.cursor,
+                            cursor: current.rotation ? "move" : handle.cursor,
                             touchAction: "none",
                         }}
                         onPointerDown={(event) => startInteraction(event, "resize", handle.id)
@@ -407,6 +427,18 @@ function EditableObject({
 
         </div>
     );
+}
+
+function FormPreview({ object, disabled, onChange }) {
+    const { fieldKind, fieldValue, fieldOptions, fieldName } = object;
+    const props = { disabled, "aria-label": fieldName || "Form field", className: "block h-full w-full border border-zinc-500 bg-white text-black text-xs px-1", style: { fontFamily: "Arial, sans-serif" } };
+    if (fieldKind === "checkbox") return <input type="checkbox" aria-label={props["aria-label"]} disabled={disabled} checked={fieldValue === true} onChange={e => onChange(e.target.checked)} className="block h-full w-full accent-indigo-600" />;
+    if (fieldKind === "radio") return <div className="flex h-full flex-col overflow-hidden bg-white text-black text-xs">
+        {fieldOptions.map(option => <label key={option} className="flex min-h-0 flex-1 items-center gap-1 overflow-hidden"><input type="radio" name={object.id} disabled={disabled} checked={fieldValue === option} onChange={() => onChange(option)} />{option}</label>)}
+    </div>;
+    if (["dropdown", "list"].includes(fieldKind)) return <select {...props} size={fieldKind === "list" ? Math.min(12, fieldOptions.length + 1) : 1} value={fieldValue} onChange={e => onChange(e.target.value)}><option value="">None</option>{fieldOptions.map(option => <option key={option}>{option}</option>)}</select>;
+    const textProps = { ...props, value: fieldValue, maxLength: 10000, onChange: e => onChange(e.target.value) };
+    return fieldKind === "multiline" ? <textarea {...textProps} className={`${props.className} resize-none`} /> : <input {...textProps} type="text" />;
 }
 
 export default memo(EditableObject);

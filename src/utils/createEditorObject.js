@@ -48,6 +48,7 @@ const OBJECT_FACTORIES = {
     }),
     image: imageProperties,
     signature: imageProperties,
+    form: () => ({ width: 180, height: 32, fieldKind: "text", fieldName: "Field", fieldValue: "", fieldOptions: ["Option 1", "Option 2"], required: false }),
 };
 
 export function createEditorObject({ type, pageId, position, geometry, settings, asset = null }) {
@@ -65,6 +66,7 @@ export function createEditorObject({ type, pageId, position, geometry, settings,
         width: 100,
         height: 30,
         opacity: 1,
+        rotation: 0,
         ...OBJECT_FACTORIES[type](settings, asset, geometry),
     }, geometry);
 }

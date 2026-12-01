@@ -12,6 +12,7 @@ const {
     LineCapStyle,
     BlendMode,
 
+    concatTransformationMatrix,
     pushGraphicsState,
     popGraphicsState,
 
@@ -23,6 +24,8 @@ const {
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const { assertFontCoverage } = require("./fontCoverage.cjs");
+
+const { getRotationMatrix } = require("./objectRotation.cjs");
 
 const FONT_MAP = {
     "Noto Sans": ["NotoSans-Regular.ttf", "NotoSans-Bold.ttf", "NotoSans-Italic.ttf", "NotoSans-BoldItalic.ttf"],
@@ -462,6 +465,10 @@ function validateObject(object) {
         );
     }
 
+    if (object.rotation !== undefined && !Number.isFinite(object.rotation)) {
+        throw new Error("Invalid object rotation.");
+    }
+
     const geometry = [
         object.x,
         object.y,
@@ -519,14 +526,13 @@ async function drawObjects({
     for (const object of objects) {
         validateObject(object);
 
-        await DRAW_HANDLERS[object.type]({
-            document,
-            page,
-            object,
-            fontCache,
-            assets,
-            imageCache,
-        });
+        const matrix = getRotationMatrix(object);
+        if (matrix) page.pushOperators(pushGraphicsState(), concatTransformationMatrix(...matrix));
+        try {
+            await DRAW_HANDLERS[object.type]({ document, page, object, fontCache, assets, imageCache });
+        } finally {
+            if (matrix) page.pushOperators(popGraphicsState());
+        }
     }
 }
 

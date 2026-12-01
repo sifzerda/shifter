@@ -2,6 +2,7 @@
 
 import {
     MousePointer2,
+    ListChecks,
     Type,
     Check,
     X,
@@ -26,6 +27,7 @@ import { selectEditorImage } from "../../services/pdfEditorService";
 import usePDFEditorStore from "../../store/usePDFEditorStore";
 
 const TOOLS = [
+    { id: "form", label: "Form field", Icon: ListChecks, available: true },
     {
         id: "select",
         label: "Select",
@@ -75,19 +77,6 @@ const TOOLS = [
         available: true,
     },
 ];
-
-const TOOL_ACTIONS = {
-    image: () => selectEditorImage("image"),
-    signature: () => setSignatureOpen(true),
-};
-
-function activateTool(toolId) {
-    if (Object.hasOwn(TOOL_ACTIONS, toolId)) {
-        return TOOL_ACTIONS[toolId]();
-    }
-
-    setActiveTool(toolId);
-}
 
 function ToolButton({
     Icon,
@@ -191,6 +180,8 @@ export default function EditorToolbar() {
     const [signatureOpen, setSignatureOpen] = useState(false);
 
     const busy = isSaving || isLoading;
+    const toolActions = { image: () => selectEditorImage("image"), signature: () => setSignatureOpen(true) };
+    const activateTool = (id) => Object.hasOwn(toolActions, id) ? toolActions[id]() : setActiveTool(id);
 
     return (
         <div className="flex shrink-0 flex-wrap items-center gap-1 border-b border-border bg-panel p-2">

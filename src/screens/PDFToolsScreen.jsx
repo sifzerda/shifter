@@ -1,6 +1,7 @@
 // src/screens/PDFToolsScreen.jsx
 
 import { useState } from "react";
+import ExistingFormFiller from "../components/pdf/ExistingFormFiller";
 import CertificateSigning from "../components/pdf/CertificateSigning";
 import PDFEditorScreen from "./PDFEditorScreen";
 import usePDFEditorStore from "../store/usePDFEditorStore";
@@ -214,6 +215,7 @@ function PDFQuickTools({
 
             </button>
 
+            <ExistingFormFiller disabled={busy} />
             <CertificateSigning disabled={busy} />
 
             <PDFToolSelector />

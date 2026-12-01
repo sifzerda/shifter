@@ -14,6 +14,7 @@ const INSERT_TOOLS = new Set([
     "highlight",
     "image",
     "signature",
+    "form",
 ]);
 
 export default function AnnotationLayer({

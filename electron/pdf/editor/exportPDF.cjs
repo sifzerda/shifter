@@ -6,11 +6,14 @@ const path = require("node:path");
 const {
     PDFDocument,
     degrees,
+    StandardFonts,
 } = require("pdf-lib");
 
 const {
     drawObjects,
 } = require("./drawObjects.cjs");
+
+const { addFormField } = require("./formFields.cjs");
 
 const MAX_OBJECTS = 5000;
 const MAX_ASSETS = 200;
@@ -171,7 +174,14 @@ async function exportPDF({
         ).push(object);
     }
 
+    require("./existingForms.cjs").assertUnsigned(source, require("pdf-lib"));
+    const hasFields = objects.some(o => o.type === "form");
+    if (source.getForm().getFields().length) {
+        throw new Error("This PDF contains existing form fields. Use Fill existing PDF forms in PDF Tools to preserve them.");
+    }
     const output = await PDFDocument.create();
+    const form = hasFields ? output.getForm() : null;
+    const formFont = hasFields ? await output.embedFont(StandardFonts.Helvetica) : null;
 
     const fontCache = new Map();
     const imageCache = new Map();
@@ -208,8 +218,7 @@ async function exportPDF({
             page,
 
             objects:
-                objectsByPage.get(pageState.id) ||
-                [],
+                (objectsByPage.get(pageState.id) || []).filter(object => object.type !== "form"),
 
             fontCache,
 
@@ -217,6 +226,12 @@ async function exportPDF({
 
             imageCache,
         });
+
+        if (form) {
+            for (const object of objectsByPage.get(pageState.id) || []) {
+                if (object.type === "form") addFormField(form, page, object, formFont);
+            }
+        }
 
         const rotation =
             (
@@ -237,6 +252,7 @@ async function exportPDF({
         "Shifter PDF Editor"
     );
 
+    if (form) form.updateFieldAppearances(formFont);
     const bytes = await output.save();
 
     const handle = await fs.open(

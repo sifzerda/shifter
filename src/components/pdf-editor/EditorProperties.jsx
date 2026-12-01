@@ -2,6 +2,7 @@ import {
     SlidersHorizontal, Bold, Italic, Underline, AlignLeft, AlignCenter,
     AlignRight, Trash2, ArrowUp, ArrowDown, BringToFront, SendToBack,
 } from "lucide-react";
+import { normalizeRotation } from "../../utils/editorGeometry";
 import usePDFEditorStore from "../../store/usePDFEditorStore";
 import { HIGHLIGHT_COLORS } from "../../../shared/pdfEditor";
 
@@ -122,7 +123,28 @@ function ImageProperties({ value, change }) {
     </>;
 }
 
+const FORM_KINDS = [["text", "Text"], ["multiline", "Multiline text"], ["checkbox", "Checkbox"], ["radio", "Radio group"], ["dropdown", "Dropdown"], ["list", "List box"]];
+function FormProperties({ object }) {
+    if (!object) return <p className="text-xs text-zinc-400">Click the page to place a form field, then configure it here.</p>;
+    const update = (changes) => usePDFEditorStore.getState().updateObject(object.id, changes);
+    const choice = ["radio", "dropdown", "list"].includes(object.fieldKind);
+    return <>
+        <Field label="Field type"><select className={INPUT_CLASS} value={object.fieldKind} onChange={e => update({ fieldKind: e.target.value, fieldValue: e.target.value === "checkbox" ? false : "" })}>
+            {FORM_KINDS.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+        </select></Field>
+        <Field label="Field name"><input className={INPUT_CLASS} maxLength={64} value={object.fieldName} onChange={e => update({ fieldName: e.target.value })} /></Field>
+        {choice && <Field label="Options (one per line)"><textarea key={`${object.id}:${object.fieldOptions.join("\n")}`} className={INPUT_CLASS} rows={4} maxLength={1200} defaultValue={object.fieldOptions.join("\n")} onBlur={e => {
+            const options = [...new Set(e.target.value.split(/\r?\n/).map(v => v.trim()).filter(Boolean))].slice(0, 12).map(v => v.slice(0, 100));
+            if (options.length && new Set(options).size === options.length) update({ fieldOptions: options, fieldValue: options.includes(object.fieldValue) ? object.fieldValue : "" });
+            else e.target.value = object.fieldOptions.join("\n");
+        }} /></Field>}
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={object.required} onChange={e => update({ required: e.target.checked })} /> Required</label>
+        <p className="text-xs text-zinc-400">Fill the field on the page. Form fields export as interactive widgets, not flattened text.</p>
+    </>;
+}
+
 const PANELS = {
+    form: FormProperties,
     text: TextProperties,
     check: MarkProperties,
     cross: MarkProperties,
@@ -144,6 +166,23 @@ function ObjectActions({ object }) {
                     <p className="text-sm">{size.toFixed(1)}</p>
                 </div>)}
         </div>
+        {object.type !== "form" && <>
+        <Field label="Rotation (degrees)">
+            <input type="number" min={0} max={359} step={1} className={INPUT_CLASS}
+                value={object.rotation || 0} onChange={(event) => {
+                    if (event.target.value !== "" && Number.isFinite(event.target.valueAsNumber)) {
+                        act("updateObject", { rotation: normalizeRotation(event.target.valueAsNumber) });
+                    }
+                }} />
+        </Field>
+        <div className="grid grid-cols-3 gap-2">
+            {[["−90°", -90], ["Reset", null], ["+90°", 90]].map(([label, delta]) =>
+                <button key={label} type="button" className="rounded-md border border-border bg-surface p-2 text-xs"
+                    onClick={() => act("updateObject", { rotation: delta === null ? 0 : normalizeRotation((object.rotation || 0) + delta) })}>
+                    {label}
+                </button>)}
+        </div>
+        </>}
         <p className="text-xs font-medium text-zinc-400">Layer order</p>
         <div className="grid grid-cols-2 gap-2">
             {LAYERS.map(([label, title, Icon, action, argument]) =>

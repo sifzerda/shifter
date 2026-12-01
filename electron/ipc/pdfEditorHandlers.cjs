@@ -25,6 +25,44 @@ function registerPDFEditorHandlers(
 
     const handle = createHandlerRegistrar(getMainWindow);
 
+    // A single in-memory source snapshot, never a renderer-supplied path.
+    let formSession = null;
+    let formBusy = false;
+    handle("pdf-editor:inspect-form", async () => {
+        if (formBusy) throw new Error("A form operation is running.");
+        formBusy = true;
+        try {
+            const [source] = await pickFiles(getMainWindow(), { title: "Open existing PDF form", name: "PDF", extensions: ["pdf"] });
+            if (!source) return null;
+            const { inspectForm } = require("../pdf/editor/existingForms.cjs");
+            const { bytes, fields } = await inspectForm(source);
+            const id = randomUUID();
+            formSession = { id, source, bytes };
+            return { id, name: path.basename(source), fields };
+        } finally { formBusy = false; }
+    });
+    handle("pdf-editor:close-form", (_event, id) => {
+        if (!formBusy && formSession?.id === id) formSession = null;
+    });
+    handle("pdf-editor:fill-form", async (_event, request) => {
+        if (formBusy || !formSession || formSession.id !== request?.id) throw new Error("Open a PDF form first.");
+        formBusy = true;
+        try {
+            const { source, bytes } = formSession;
+            const result = await dialog.showSaveDialog(getMainWindow(), {
+                title: "Save filled PDF as a new copy",
+                defaultPath: path.join(path.dirname(source), `${path.parse(source).name}-filled.pdf`),
+                filters: [{ name: "PDF", extensions: ["pdf"] }],
+            });
+            if (result.canceled || !result.filePath) return null;
+            const outputPath = /\.pdf$/i.test(result.filePath) ? result.filePath : `${result.filePath}.pdf`;
+            const { saveFilledForm } = require("../pdf/editor/existingForms.cjs");
+            const output = await saveFilledForm(bytes, request.changes, outputPath);
+            savedFiles.add(path.resolve(output.path));
+            return output;
+        } finally { formBusy = false; }
+    });
+
     let signing = false;
     handle("pdf-editor:sign-certificate", async (_event, request) => {
         if (signing) throw new Error("A signing operation is already running.");

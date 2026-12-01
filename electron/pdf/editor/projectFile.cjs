@@ -6,7 +6,8 @@ const MAX_ASSETS = 100 * 1024 * 1024;
 const MAX_PROJECT = 250 * 1024 * 1024;
 const PREFIX = 'data:image/png;base64,';
 const PNG = Buffer.from([137,80,78,71,13,10,26,10]);
-const TYPES = new Set(['text','check','cross','highlight','image','signature']);
+const { validateFormObject } = require('./formFields.cjs');
+const TYPES = new Set(['text','check','cross','highlight','image','signature','form']);
 const validId = value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(value) && !['__proto__','constructor','prototype'].includes(value);
 const finite = (value, min, max) => Number.isFinite(value) && value >= min && value <= max;
 function check(condition, message) { if (!condition) throw new Error(message); }
@@ -37,7 +38,7 @@ function validateState({ pages, objects, assets, activePageId }) {
     }
     check(Array.isArray(objects) && objects.length <= 5000, 'Invalid project objects.');
     const ids = new Set();
-    const objectKeys = ['id','pageId','type','x','y','pdfLeft','pdfTop','width','height','rotation','color','opacity','text','fontFamily','fontSize','bold','italic','underline','alignment','thickness','assetId','aspectRatio','lockAspectRatio'];
+    const objectKeys = ['id','pageId','type','x','y','pdfLeft','pdfTop','width','height','rotation','color','opacity','text','fontFamily','fontSize','bold','italic','underline','alignment','thickness','assetId','aspectRatio','lockAspectRatio','fieldKind','fieldName','fieldValue','fieldOptions','required'];
     for (const o of objects) {
         check(o && validId(o.id) && !ids.has(o.id) && pageIds.has(o.pageId) && TYPES.has(o.type), 'Invalid project object.');
         check(['x','y','pdfLeft','pdfTop'].every(k => finite(o[k],-100000,100000)) && finite(o.width,0.00001,100000) && finite(o.height,0.00001,100000), 'Invalid project object geometry.');
@@ -50,6 +51,7 @@ function validateState({ pages, objects, assets, activePageId }) {
         check(o.alignment === undefined || ['left','center','right'].includes(o.alignment), 'Invalid project alignment.');
         check(o.type !== 'text' || (typeof o.text === 'string' && o.text.length <= 10000), 'Invalid project text.');
         check(!['image','signature'].includes(o.type) || assetIds.has(o.assetId), 'Missing project image.');
+        if (o.type === "form") validateFormObject(o);
         ids.add(o.id);
     }
     return {

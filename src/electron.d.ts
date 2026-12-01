@@ -11,6 +11,9 @@ declare global {
             onConversionProgress: (callback: (data: { jobId: any; progress: number }) => void) => () => void;
             getDocumentEngines: () => Promise<any>;
 
+            inspectExistingPDFForm(): Promise<{ id: string; name: string; fields: { name: string; kind: string; readOnly: boolean; required: boolean; value?: string | boolean | string[]; options?: string[]; multiple?: boolean; maxLength?: number }[] } | null>;
+            closeExistingPDFForm(id: string): Promise<void>;
+            fillExistingPDFForm(request: { id: string; changes: { name: string; value: string | boolean | string[] }[] }): Promise<{ path: string; name: string; size: number } | null>;
             signPDFWithCertificate(request: { password: string; reason: string; certification?: 0 | 1 | 2 | 3 }): Promise<{ path: string; name: string; size: number } | null>;
             openPDFEditorDocument(): Promise<{
                 id: string;
@@ -77,7 +80,13 @@ declare global {
         | "cross"
         | "highlight"
         | "image"
-        | "signature";
+        | "signature"
+        | "form";
+        fieldKind?: "text" | "multiline" | "checkbox" | "radio" | "dropdown" | "list";
+        fieldName?: string;
+        fieldValue?: string | boolean;
+        fieldOptions?: string[];
+        required?: boolean;
 
         x: number;
         y: number;
@@ -88,6 +97,7 @@ declare global {
         height: number;
         color?: string;
         opacity?: number;
+        rotation?: number;
         text?: string;
         fontFamily?: string;
         fontSize?: number;
