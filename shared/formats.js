@@ -1,15 +1,14 @@
 // shared/formats.js
 
-import documentFormats from "./documentFormats.cjs";
-
-const {
+import {
     DOCUMENT_INPUT_FORMATS,
     DOCUMENT_OUTPUT_FORMATS,
     getDocumentOutputFormats,
-} = documentFormats;
+} from "./documentFormats.js";
 
-export const DEFAULT_DOCUMENT_SETTINGS =
-    documentFormats.DEFAULT_DOCUMENT_SETTINGS;
+export {
+    DEFAULT_DOCUMENT_SETTINGS,
+} from "./documentFormats.js";
 
 export const CATEGORIES = {
     IMAGE: "image",

@@ -19,6 +19,9 @@ declare global {
             } | null>;
 
             closePDFEditorDocument(documentId: string): Promise<void>;
+            listSavedSignatures(): Promise<SavedSignature[]>;
+            saveLibrarySignature(request: { name: string; kind: "signature" | "initials"; asset: PDFEditorAsset }): Promise<SavedSignature[]>;
+            updateLibrarySignature(request: { id: string; action: "rename" | "delete" | "use"; name?: string }): Promise<SavedSignature[]>;
             selectPDFEditorImage(): Promise<PDFEditorAsset | null>;
 
             savePDFEditorDocument(request: {
@@ -97,4 +100,5 @@ declare global {
         mimeType: string;
         dataUrl: string;
     }
+    interface SavedSignature { id: string; name: string; kind: "signature" | "initials"; asset: PDFEditorAsset; lastUsed: number; }
 }

@@ -36,6 +36,9 @@ contextBridge.exposeInMainWorld("electronAPI", {
   savePDFEditorDocument: (request) => ipcRenderer.invoke("pdf-editor:save", request),
   openPDFEditorOutput: (filePath) => ipcRenderer.invoke("pdf-editor:open-output", filePath),
   showPDFEditorOutput: (filePath) => ipcRenderer.invoke("pdf-editor:show-output", filePath),
+  listSavedSignatures: () => ipcRenderer.invoke("pdf-editor:signatures-list"),
+  saveLibrarySignature: (request) => ipcRenderer.invoke("pdf-editor:signatures-save", request),
+  updateLibrarySignature: (request) => ipcRenderer.invoke("pdf-editor:signatures-update", request),
   selectPDFEditorImage: () => ipcRenderer.invoke("pdf-editor:select-image"),
 
 });

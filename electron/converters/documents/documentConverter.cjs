@@ -5,7 +5,7 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const os = require("node:os");
 
-const { normalizeDocumentFormat, getDocumentOutputFormats } = require("../../../shared/documentFormats.cjs");
+const { normalizeDocumentFormat, getDocumentOutputFormats } = require("../../../shared/documentFormats.js");
 const { convertPDFToImages } = require("./pdfToImage.cjs");
 const { withReservedOutput } = require("../../utils/outputPath.cjs");
 const { convertWithPandoc } = require("./pandocConverter.cjs");

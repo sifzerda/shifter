@@ -12,6 +12,9 @@ import {
     Type,
     Upload,
     RotateCcw,
+    FolderOpen,
+    Trash2,
+    Pencil,
     X,
 } from "lucide-react";
 
@@ -19,10 +22,10 @@ import SignaturePad from "signature_pad";
 
 import {
     prepareEditorSignature,
-    selectEditorImage,
 } from "../../services/pdfEditorService";
 
 const MODES = [
+    { id: "saved", label: "Saved", Icon: FolderOpen },
     {
         id: "draw",
         label: "Draw",
@@ -197,6 +200,47 @@ export default function SignatureDialog({
     const [busy, setBusy] =
         useState(false);
 
+    const [entries, setEntries] = useState([]);
+    const [saveToLibrary, setSaveToLibrary] = useState(false);
+    const [name, setName] = useState("");
+    const [kind, setKind] = useState("signature");
+    const [editingId, setEditingId] = useState(null);
+    const [rename, setRename] = useState("");
+    const api = window.electronAPI;
+
+    useEffect(() => {
+        let active = true;
+        api.listSavedSignatures().then(items => {
+            if (active) setEntries(items);
+        }).catch(error => {
+            if (active) setError(error.message);
+        });
+        return () => { active = false; };
+    }, [api]);
+
+    async function perform(action) {
+        setBusy(true);
+        setError(null);
+        try { await action(); }
+        catch (error) { setError(error.message); }
+        finally { setBusy(false); }
+    }
+
+    async function place(asset) {
+        if (saveToLibrary) {
+            setEntries(await api.saveLibrarySignature({ name, kind, asset }));
+        }
+        if (prepareEditorSignature(asset)) onClose();
+        else throw new Error("No editable PDF is available.");
+    }
+
+    function updateEntry(id, action, newName) {
+        return perform(async () => {
+            setEntries(await api.updateLibrarySignature({ id, action, name: newName }));
+            setEditingId(null);
+        });
+    }
+
     const canvasRef = useRef(null);
 
     const padRef = useRef(null);
@@ -291,71 +335,23 @@ export default function SignatureDialog({
         setError(null);
     }
 
-    async function uploadSignature() {
-        setBusy(true);
-        setError(null);
-
-        try {
-            const assetId =
-                await selectEditorImage(
-                    "signature"
-                );
-
-            if (assetId) {
-                onClose();
-            }
-        } finally {
-            setBusy(false);
-        }
+    function uploadSignature() {
+        return perform(async () => {
+            const asset = await api.selectPDFEditorImage();
+            if (asset) await place(asset);
+        });
     }
 
     function insertSignature() {
-        setError(null);
-
-        try {
-            let asset;
-
+        return perform(async () => {
             if (mode === "draw") {
-                if (
-                    !padRef.current ||
-                    padRef.current.isEmpty()
-                ) {
-                    throw new Error(
-                        "Draw your signature first."
-                    );
-                }
-
-                asset = canvasToAsset(
-                    canvasRef.current,
-
-                    "drawn-signature.png"
-                );
+                if (!padRef.current || padRef.current.isEmpty()) throw new Error("Draw your signature first.");
+                await place(canvasToAsset(canvasRef.current, "drawn-signature.png"));
             } else if (mode === "type") {
-                if (!text.trim()) {
-                    throw new Error(
-                        "Enter your signature text."
-                    );
-                }
-
-                asset = createTypedSignature({
-                    text: text.trim(),
-                    font,
-                    color,
-                });
+                if (!text.trim()) throw new Error("Enter your signature text.");
+                await place(createTypedSignature({ text: text.trim(), font, color }));
             }
-
-            if (!asset) return;
-
-            const assetId =
-                prepareEditorSignature(asset);
-
-            if (assetId) {
-                onClose();
-            }
-
-        } catch (error) {
-            setError(error.message);
-        }
+        });
     }
 
     return (
@@ -371,7 +367,7 @@ export default function SignatureDialog({
             }
         >
 
-            <div className="w-full max-w-xl space-y-5 rounded-xl border border-border bg-panel p-6 shadow-2xl">
+            <div className="w-full max-w-xl max-h-[90vh] overflow-y-auto space-y-5 rounded-xl border border-border bg-panel p-6 shadow-2xl">
 
                 {/* Header */}
 
@@ -400,7 +396,7 @@ export default function SignatureDialog({
 
                 {/* Signature modes */}
 
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-4 gap-3">
 
                     {MODES.map(({ id, label, Icon }) => (
                         <button
@@ -426,6 +422,52 @@ export default function SignatureDialog({
                     ))}
 
                 </div>
+
+                {mode === "saved" && (
+                    <div className="max-h-80 space-y-2 overflow-y-auto">
+                        {!entries.length && <p className="p-4 text-sm text-zinc-400">No saved signatures yet. Draw, type or upload a signature and select Save to library.</p>}
+                        {entries.map(entry => (
+                            <div key={entry.id} className="space-y-2 rounded-lg border border-border p-3">
+                                <div className="flex items-center gap-3">
+                                    <img src={entry.asset.dataUrl} alt="Saved signature preview" className="h-14 w-28 rounded bg-white object-contain" />
+                                    <div className="min-w-0 flex-1">
+                                        <p className="truncate text-sm font-medium">{entry.name}</p>
+                                        <p className="text-xs text-zinc-400">{entry.kind === "initials" ? "Initials" : "Signature"}{entry.id === entries[0]?.id ? " · Most recent" : ""}</p>
+                                    </div>
+                                    <button type="button" disabled={busy} title="Rename" aria-label={`Rename ${entry.name}`} onClick={() => { setEditingId(entry.id); setRename(entry.name); }}><Pencil size={16}/></button>
+                                    <button type="button" disabled={busy} title="Delete" aria-label={`Delete ${entry.name}`} onClick={() => { if (window.confirm(`Delete saved signature “${entry.name}”?`)) updateEntry(entry.id, "delete"); }}><Trash2 size={16}/></button>
+                                    <button type="button" disabled={busy} className="rounded bg-indigo-600 px-3 py-2 text-sm text-white" onClick={() => perform(async () => {
+                                        setEntries(await api.updateLibrarySignature({ id: entry.id, action: "use" }));
+                                        if (prepareEditorSignature(entry.asset)) onClose();
+                                        else throw new Error("No editable PDF is available.");
+                                    })}>Use</button>
+                                </div>
+                                {editingId === entry.id && <div className="flex gap-2">
+                                    <input aria-label="New signature name" disabled={busy} maxLength={80} value={rename} onChange={event => setRename(event.target.value)} className="min-w-0 flex-1 rounded border border-border bg-surface p-2 text-sm" />
+                                    <button type="button" disabled={busy || !rename.trim()} onClick={() => updateEntry(entry.id, "rename", rename)}>Save</button>
+                                    <button type="button" disabled={busy} onClick={() => setEditingId(null)}>Cancel</button>
+                                </div>}
+                            </div>
+                        ))}
+                    </div>
+                )}
+
+                {mode !== "saved" && (
+                    <div className="space-y-2 rounded-lg border border-border p-3 text-sm">
+                        <label className="flex items-center gap-2">
+                            <input type="checkbox" disabled={busy} checked={saveToLibrary} onChange={event => setSaveToLibrary(event.target.checked)} />
+                            Save to signature library
+                        </label>
+                        {saveToLibrary && <>
+                            <input aria-label="Signature name" placeholder="Name (e.g. Personal signature)" disabled={busy} maxLength={80} value={name} onChange={event => setName(event.target.value)} className="w-full rounded border border-border bg-surface p-2" />
+                            <select aria-label="Signature type" disabled={busy} value={kind} onChange={event => setKind(event.target.value)} className="w-full rounded border border-border bg-surface p-2">
+                                <option value="signature">Signature</option>
+                                <option value="initials">Initials</option>
+                            </select>
+                            <p className="text-xs text-zinc-400">Saved locally, without encryption. Anyone with access to your Windows account may access these images.</p>
+                        </>}
+                    </div>
+                )}
 
                 {/* Draw signature */}
 
@@ -551,7 +593,7 @@ export default function SignatureDialog({
 
                 {/* Ink colours */}
 
-                {mode !== "upload" && (
+                {(mode === "draw" || mode === "type") && (
                     <div className="flex items-center gap-3">
 
                         <span className="mr-2 text-sm text-zinc-400">
@@ -610,15 +652,16 @@ export default function SignatureDialog({
                         Cancel
                     </button>
 
-                    {mode !== "upload" && (
+                    {(mode === "draw" || mode === "type") && (
                         <button
                             type="button"
 
+                            disabled={busy}
                             onClick={insertSignature}
 
                             className="rounded-lg bg-indigo-600 px-4 py-2 text-sm text-white hover:bg-indigo-500"
                         >
-                            Insert signature
+                            {saveToLibrary ? "Save & insert" : "Insert signature"}
                         </button>
                     )}
 

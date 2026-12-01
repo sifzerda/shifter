@@ -1,4 +1,4 @@
-// shared/documentFormats.cjs
+// shared/documentFormats.js
 
 const DOCUMENT_INPUT_FORMATS = [
     "pdf",
@@ -62,21 +62,12 @@ function normalizeDocumentFormat(format) {
 function getDocumentOutputFormats(extension) {
     const format = normalizeDocumentFormat(extension);
 
-    if (
-        !Object.hasOwn(
-            DOCUMENT_CONVERSION_PAIRS,
-            format
-        )
-    ) {
-        return [];
-    }
-
-    return [
-        ...DOCUMENT_CONVERSION_PAIRS[format],
-    ];
+    return Object.hasOwn(DOCUMENT_CONVERSION_PAIRS, format)
+        ? [...DOCUMENT_CONVERSION_PAIRS[format]]
+        : [];
 }
 
-module.exports = {
+export {
     DOCUMENT_INPUT_FORMATS,
     DOCUMENT_OUTPUT_FORMATS,
     DOCUMENT_CONVERSION_PAIRS,

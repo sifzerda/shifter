@@ -2,12 +2,14 @@
 
 const { IMAGE_EXTENSIONS, createHandlerRegistrar, registerOutputHandlers, pickFiles } = require("./ipcHelpers.cjs");
 
-const { dialog } = require("electron");
+const { app, dialog } = require("electron");
 const { prepareImage } = require("../pdf/editor/prepareImage.cjs");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const { randomUUID } = require("node:crypto");
 const { exportPDF } = require("../pdf/editor/exportPDF.cjs");
+
+const { createSignatureLibrary } = require("../pdf/editor/signatureLibrary.cjs");
 
 const MAX_PDF_SIZE = 100 * 1024 * 1024;
 
@@ -20,6 +22,11 @@ function registerPDFEditorHandlers(
     let saving = false;
 
     const handle = createHandlerRegistrar(getMainWindow);
+
+    const library = createSignatureLibrary(path.join(app.getPath("userData"), "signature-library"));
+    handle("pdf-editor:signatures-list", () => library.list());
+    handle("pdf-editor:signatures-save", (_event, request) => library.save(request));
+    handle("pdf-editor:signatures-update", (_event, request) => library.update(request));
 
     handle(
         "pdf-editor:open",

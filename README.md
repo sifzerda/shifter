@@ -16,7 +16,7 @@
 
 ## Description
 
-A downloadable desktop app for file conversion.
+A downloadable desktop app for file conversion + PDF editing.
 
 ### Features:
 
@@ -241,3 +241,14 @@ Stamps:	Approved, confidential, draft and custom stamps
 Form creation:	Interactive text fields and checkboxes
 Save project:	Retain editable Shifter objects for future editing
 OCR	: Recognise text on scanned documents
+
+
+
+Bundled custom fonts	Next
+Unicode text support	Next
+Object rotation	Pending
+Reusable signature library	Pending
+Editable project saving	Pending
+Interactive PDF form fields	Pending
+Certificate-based digital signatures	Pending
+PDF certification signatures	Pending
