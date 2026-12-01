@@ -9,7 +9,9 @@ function validateSigningRequest(request) {
     if (typeof reason !== 'string' || !/^[\x20-\x7e]{0,200}$/.test(reason)) {
         throw new Error('Use up to 200 printable ASCII characters for the signing reason.');
     }
-    return { password: request.password, reason };
+    const certification = request.certification ?? 0;
+    if (![0, 1, 2, 3].includes(certification)) throw new Error('Invalid signing mode.');
+    return { password: request.password, reason, certification };
 }
 
 async function readLimited(filePath, limit) {
@@ -39,9 +41,11 @@ async function writeNewFile(outputPath, bytes) {
 }
 
 async function signPDF(pdfBytes, certificateBytes, request) {
-    const { password, reason } = validateSigningRequest(request);
+    const { password, reason, certification } = validateSigningRequest(request);
     // Load on demand: missing optional signing dependencies must not prevent startup.
-    const { PDFDocument, PDFDict, PDFArray, PDFName } = require('pdf-lib');
+    const pdfLib = require('pdf-lib');
+    const { PDFDocument, PDFDict, PDFArray, PDFName } = pdfLib;
+    const { addCertification } = require('./certification.cjs');
     const { pdflibAddPlaceholder } = require('@signpdf/placeholder-pdf-lib');
     const { P12Signer } = require('@signpdf/signer-p12');
     const { SignPdf } = require('@signpdf/signpdf');
@@ -65,7 +69,9 @@ async function signPDF(pdfBytes, certificateBytes, request) {
     for (const [, object] of pdf.context.enumerateIndirectObjects()) inspect(object);
     if (/\/ByteRange\b/.test(pdfBytes.toString('latin1'))) throw new Error('PDF may already contain a digital signature.');
     if (!pdf.getPageCount()) throw new Error('PDF has no pages.');
+    const existingRefs = new Set(pdf.context.enumerateIndirectObjects().map(([ref]) => ref.toString()));
     pdflibAddPlaceholder({ pdfDoc: pdf, reason, name: '', location: '', contactInfo: '', signatureLength: 32768 });
+    if (certification) addCertification(pdf, existingRefs, certification, pdfLib);
     const prepared = Buffer.from(await pdf.save({ useObjectStreams: false, updateFieldAppearances: false }));
     try {
         const signer = new P12Signer(certificateBytes, { passphrase: password });

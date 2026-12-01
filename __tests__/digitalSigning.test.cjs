@@ -6,7 +6,7 @@ const path = require('node:path');
 const { validateSigningRequest, readLimited, writeNewFile } = require('../electron/pdf/editor/digitalSigning.cjs');
 
 test('signing request validates credentials and reason without changing password', () => {
-    assert.deepEqual(validateSigningRequest({ password: ' secret ', reason: 'Approval' }), { password: ' secret ', reason: 'Approval' });
+    assert.deepEqual(validateSigningRequest({ password: ' secret ', reason: 'Approval' }), { password: ' secret ', reason: 'Approval', certification: 0 });
     assert.throws(() => validateSigningRequest({ password: 123 }));
     assert.throws(() => validateSigningRequest({ password: '', reason: 'x'.repeat(201) }));
 });
