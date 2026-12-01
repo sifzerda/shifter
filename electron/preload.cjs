@@ -32,6 +32,8 @@ contextBridge.exposeInMainWorld("electronAPI", {
   // Interactive PDF editor
 
   openPDFEditorDocument: () => ipcRenderer.invoke("pdf-editor:open"),
+  openPDFEditorProject: () => ipcRenderer.invoke("pdf-editor:open-project"),
+  savePDFEditorProject: (request) => ipcRenderer.invoke("pdf-editor:save-project", request),
   closePDFEditorDocument: (documentId) => ipcRenderer.invoke("pdf-editor:close", documentId),
   savePDFEditorDocument: (request) => ipcRenderer.invoke("pdf-editor:save", request),
   openPDFEditorOutput: (filePath) => ipcRenderer.invoke("pdf-editor:open-output", filePath),

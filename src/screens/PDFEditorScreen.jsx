@@ -18,6 +18,7 @@ import {
     openPDFDocument,
     closePDFDocument,
     savePDFDocument,
+    savePDFProject,
 } from "../services/pdfEditorService";
 
 import EditorToolbar from "../components/pdf-editor/EditorToolbar";
@@ -34,6 +35,7 @@ export default function PDFEditorScreen({
     const activePageId = usePDFEditorStore((state) => state.activePageId);
     const dirty = usePDFEditorStore((state) => state.dirty);
     const error = usePDFEditorStore((state) => state.error);
+    const projectPath = usePDFEditorStore((state) => state.projectPath);
     const savedPath = usePDFEditorStore((state) => state.savedPath);
     const isLoading = usePDFEditorStore((state) => state.isLoading);
     const isSaving = usePDFEditorStore((state) => state.isSaving);
@@ -41,7 +43,7 @@ export default function PDFEditorScreen({
     const busy = isLoading || isSaving;
     const activePage = pages.find((page) => page.id === activePageId);
 
-    async function handleOpen() {
+    async function handleOpen(openProject = false) {
         const state = usePDFEditorStore.getState();
 
         if (
@@ -50,7 +52,7 @@ export default function PDFEditorScreen({
             return;
         }
 
-        await openPDFDocument();
+        await openPDFDocument(openProject);
     }
 
     async function handleClose() {
@@ -130,7 +132,7 @@ export default function PDFEditorScreen({
 
                     disabled={busy}
 
-                    onClick={handleOpen}
+                    onClick={() => handleOpen()}
 
                     className="flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm disabled:opacity-50"
                 >
@@ -139,12 +141,22 @@ export default function PDFEditorScreen({
                         ? <LoaderCircle size={17} className="animate-spin" />
                         : <FolderOpen size={17} />}
 
-                    Open
+                    Open PDF
 
+                </button>
+
+                <button type="button" disabled={busy} onClick={() => handleOpen(true)}
+                    className="flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm disabled:opacity-50">
+                    <FolderOpen size={17} /> Open project
                 </button>
 
                 {document && (
                     <>
+                        <button type="button" disabled={busy} onClick={savePDFProject}
+                            title="Save editable project (Ctrl+Shift+S)"
+                            className="flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm disabled:opacity-50">
+                            <Save size={17} /> Save project as
+                        </button>
                         <button
                             type="button"
 
@@ -159,7 +171,7 @@ export default function PDFEditorScreen({
                                 ? <LoaderCircle size={17} className="animate-spin" />
                                 : <Save size={17} />}
 
-                            Save as
+                            Export PDF
 
                         </button>
 
@@ -204,6 +216,12 @@ export default function PDFEditorScreen({
 
                     </button>
 
+                </div>
+            )}
+
+            {projectPath && (
+                <div className="shrink-0 truncate border-b border-border px-3 py-2 text-xs text-zinc-400" title={projectPath}>
+                    {dirty ? "Project has unsaved edits: " : "Editable project saved: "}{projectPath}
                 </div>
             )}
 
@@ -266,7 +284,7 @@ export default function PDFEditorScreen({
 
                         disabled={busy}
 
-                        onClick={handleOpen}
+                        onClick={() => handleOpen()}
 
                         className="flex items-center gap-2 rounded-xl bg-indigo-600 px-6 py-3 font-medium text-white hover:bg-indigo-500 disabled:opacity-50"
                     >

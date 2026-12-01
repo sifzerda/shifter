@@ -18,6 +18,11 @@ declare global {
                 data: Uint8Array;
             } | null>;
 
+            openPDFEditorProject(): Promise<{
+                id: string; name: string; size: number; data: Uint8Array;
+                projectPath: string; project: PDFEditorProjectState;
+            } | null>;
+            savePDFEditorProject(request: PDFEditorProjectState & { documentId: string }): Promise<{ path: string } | null>;
             closePDFEditorDocument(documentId: string): Promise<void>;
             listSavedSignatures(): Promise<SavedSignature[]>;
             saveLibrarySignature(request: { name: string; kind: "signature" | "initials"; asset: PDFEditorAsset }): Promise<SavedSignature[]>;
@@ -52,6 +57,13 @@ declare global {
             [key: string]: any;
 
         };
+    }
+
+    interface PDFEditorProjectState {
+        pages: Array<{ id: string; sourceIndex: number; rotation: number }>;
+        objects: PDFEditorObject[];
+        assets: PDFEditorAsset[];
+        activePageId: string | null;
     }
 
     interface PDFEditorObject {

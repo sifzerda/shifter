@@ -24,6 +24,7 @@ const initialState = () => ({
     dirty: false,
     error: null,
     savedPath: null,
+    projectPath: null,
     clipboard: null,
     lastTextEdit: null,
 });
@@ -113,8 +114,11 @@ const usePDFEditorStore = create((set) => {
 
     return {
         ...initialState(),
-        openDocument: (document, pages) => set({
-            ...initialState(), document, pages, activePageId: pages[0]?.id ?? null,
+        openDocument: (document, pages, project = null, projectPath = null) => set({
+            ...initialState(), document, pages, projectPath,
+            activePageId: project?.activePageId ?? pages[0]?.id ?? null,
+            objects: project?.objects ?? [],
+            assets: Object.fromEntries((project?.assets ?? []).map(asset => [asset.id, asset])),
         }),
         closeDocument: () => set(initialState()),
         setLoading: (isLoading) => set({ isLoading }),
@@ -225,7 +229,8 @@ const usePDFEditorStore = create((set) => {
                 selectedObjectId: null,
             };
         }, { history: false }),
-        markSaved: (savedPath) => set({ savedPath, dirty: false, lastTextEdit: null }),
+        markSaved: (savedPath) => set({ savedPath, lastTextEdit: null }),
+        markProjectSaved: (projectPath) => set({ projectPath, dirty: false, lastTextEdit: null }),
     };
 });
 

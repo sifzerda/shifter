@@ -24,7 +24,7 @@ async function releasePDF(task, documentId) {
     if (failure) throw failure.reason;
 }
 
-export async function openPDFDocument() {
+export async function openPDFDocument(openProject = false) {
     const state = usePDFEditorStore.getState();
 
     if (
@@ -41,8 +41,9 @@ export async function openPDFDocument() {
     let loadingTask = null;
 
     try {
-        selected = await window.electronAPI
-            .openPDFEditorDocument();
+        selected = await (openProject
+            ? window.electronAPI.openPDFEditorProject()
+            : window.electronAPI.openPDFEditorDocument());
 
         if (!selected) return;
 
@@ -62,7 +63,7 @@ export async function openPDFDocument() {
             throw new Error("The editor currently supports up to 500 pages.");
         }
 
-        const pages = Array.from(
+        const pages = selected.project?.pages ?? Array.from(
             {
                 length: pdf.numPages,
             },
@@ -72,6 +73,10 @@ export async function openPDFDocument() {
                 rotation: 0,
             })
         );
+
+        if (pages.some(page => page.sourceIndex >= pdf.numPages)) {
+            throw new Error("Project refers to a missing PDF page.");
+        }
 
         const previousDocument = usePDFEditorStore.getState().document;
         const previousTask = currentLoadingTask;
@@ -87,7 +92,7 @@ export async function openPDFDocument() {
                 size: selected.size,
                 pageCount: pdf.numPages,
             },
-            pages
+            pages, selected.project, selected.projectPath
         );
 
         state.setLoading(true);
@@ -200,6 +205,27 @@ export async function savePDFDocument() {
     } finally {
         state.setSaving(false);
     }
+}
+
+export async function savePDFProject() {
+    const state = usePDFEditorStore.getState();
+    if (!state.document || state.isLoading || state.isSaving) return;
+    state.setSaving(true);
+    state.setError(null);
+    try {
+        const ids = new Set(state.objects.map(object => object.assetId).filter(Boolean));
+        const result = await window.electronAPI.savePDFEditorProject({
+            documentId: state.document.id,
+            pages: state.pages,
+            objects: state.objects,
+            assets: [...ids].map(id => state.assets[id]),
+            activePageId: state.activePageId,
+        });
+        if (result) state.markProjectSaved(result.path);
+        return result;
+    } catch (error) {
+        state.setError(error instanceof Error ? error.message : String(error));
+    } finally { state.setSaving(false); }
 }
 
 export async function selectEditorImage(

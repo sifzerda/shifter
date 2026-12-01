@@ -7,6 +7,7 @@ import usePDFEditorStore
 
 import {
     savePDFDocument,
+    savePDFProject,
 } from "../services/pdfEditorService";
 
 const OBJECT_SHORTCUTS = {
@@ -86,7 +87,8 @@ export default function useEditorShortcuts(
             if (modifier && key === "s") {
                 event.preventDefault();
 
-                savePDFDocument();
+                if (event.shiftKey) savePDFProject();
+                else savePDFDocument();
 
                 return;
             }

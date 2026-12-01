@@ -11,6 +11,8 @@ const { exportPDF } = require("../pdf/editor/exportPDF.cjs");
 
 const { createSignatureLibrary } = require("../pdf/editor/signatureLibrary.cjs");
 
+const { readProject, writeProject } = require("../pdf/editor/projectFile.cjs");
+
 const MAX_PDF_SIZE = 100 * 1024 * 1024;
 
 function registerPDFEditorHandlers(
@@ -71,6 +73,43 @@ function registerPDFEditorHandlers(
             };
         }
     );
+
+    handle("pdf-editor:open-project", async () => {
+        const [selected] = await pickFiles(getMainWindow(), {
+            title: "Open Shifter project", name: "Shifter Projects", extensions: ["shifter"],
+        });
+        if (!selected) return null;
+        const filePath = await fs.realpath(selected);
+        if (path.extname(filePath).toLowerCase() !== ".shifter") throw new Error("Invalid project extension.");
+        const project = await readProject(filePath);
+        const id = randomUUID();
+        documents.set(id, { filePath, bytes: project.bytes, name: project.name });
+        return { id, name: project.name, size: project.bytes.length,
+            data: new Uint8Array(project.bytes), project: project.state, projectPath: filePath };
+    });
+
+    handle("pdf-editor:save-project", async (_event, request) => {
+        if (saving) throw new Error("A save operation is already running.");
+        const source = documents.get(request?.documentId);
+        if (!source) throw new Error("The source document is no longer available.");
+        saving = true;
+        try {
+            const result = await dialog.showSaveDialog(getMainWindow(), {
+                title: "Save editable project as a new file",
+                defaultPath: path.join(path.dirname(source.filePath), `${path.parse(source.filePath).name}-project.shifter`),
+                filters: [{ name: "Shifter Projects", extensions: ["shifter"] }],
+            });
+            if (result.canceled || !result.filePath) return null;
+            const outputPath = path.extname(result.filePath).toLowerCase() === ".shifter"
+                ? result.filePath : `${result.filePath}.shifter`;
+            try {
+                return await writeProject(outputPath, source.bytes, source.name || path.basename(source.filePath), request);
+            } catch (error) {
+                if (error.code === "EEXIST") throw new Error("This project already exists. Choose a new filename.");
+                throw error;
+            }
+        } finally { saving = false; }
+    });
 
     handle("pdf-editor:close",
         (event, documentId) => {
