@@ -25,6 +25,38 @@ function registerPDFEditorHandlers(
 
     const handle = createHandlerRegistrar(getMainWindow);
 
+    let signing = false;
+    handle("pdf-editor:sign-certificate", async (_event, request) => {
+        if (signing) throw new Error("A signing operation is already running.");
+        const { validateSigningRequest, readLimited, signPDF, writeNewFile } = require("../pdf/editor/digitalSigning.cjs");
+        const settings = validateSigningRequest(request);
+        signing = true;
+        let certificate;
+        try {
+            const [source] = await pickFiles(getMainWindow(), { title: "Choose the finished PDF to sign", name: "PDF", extensions: ["pdf"] });
+            if (!source) return null;
+            const [cert] = await pickFiles(getMainWindow(), { title: "Choose signing certificate", name: "PKCS#12 certificate", extensions: ["p12", "pfx"] });
+            if (!cert) return null;
+            const result = await dialog.showSaveDialog(getMainWindow(), {
+                title: "Sign PDF and save a new copy",
+                defaultPath: path.join(path.dirname(source), `${path.parse(source).name}-signed.pdf`),
+                filters: [{ name: "PDF", extensions: ["pdf"] }],
+            });
+            if (result.canceled || !result.filePath) return null;
+            const outputPath = /\.pdf$/i.test(result.filePath) ? result.filePath : `${result.filePath}.pdf`;
+            const pdf = await readLimited(source, MAX_PDF_SIZE);
+            certificate = await readLimited(cert, 5 * 1024 * 1024);
+            const signed = await signPDF(pdf, certificate, settings);
+            const output = await writeNewFile(outputPath, signed);
+            savedFiles.add(path.resolve(output.path));
+            return output;
+        } finally {
+            certificate?.fill(0);
+            settings.password = "";
+            signing = false;
+        }
+    });
+
     const library = createSignatureLibrary(path.join(app.getPath("userData"), "signature-library"));
     handle("pdf-editor:signatures-list", () => library.list());
     handle("pdf-editor:signatures-save", (_event, request) => library.save(request));

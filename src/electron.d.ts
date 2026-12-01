@@ -11,6 +11,7 @@ declare global {
             onConversionProgress: (callback: (data: { jobId: any; progress: number }) => void) => () => void;
             getDocumentEngines: () => Promise<any>;
 
+            signPDFWithCertificate(request: { password: string; reason: string }): Promise<{ path: string; name: string; size: number } | null>;
             openPDFEditorDocument(): Promise<{
                 id: string;
                 name: string;

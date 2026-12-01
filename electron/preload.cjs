@@ -31,6 +31,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
 
   // Interactive PDF editor
 
+  signPDFWithCertificate: (request) => ipcRenderer.invoke("pdf-editor:sign-certificate", request),
   openPDFEditorDocument: () => ipcRenderer.invoke("pdf-editor:open"),
   openPDFEditorProject: () => ipcRenderer.invoke("pdf-editor:open-project"),
   savePDFEditorProject: (request) => ipcRenderer.invoke("pdf-editor:save-project", request),
