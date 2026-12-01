@@ -7,9 +7,16 @@ export const PDF_TOOLS = {
     ROTATE: "rotate",
     COMPRESS: "compress",
     CROP: "crop",
+    HEADER_FOOTER: "headerFooter",
 };
 
 export const PDF_TOOL_CONFIG = {
+    headerFooter: {
+        title: "Headers and footers",
+        description: "Add custom text and page numbers to selected pages.",
+        multiple: false,
+        minimumFiles: 1,
+    },
     crop: {
         title: "Crop PDF",
         description: "Trim visible page margins without deleting content.",
@@ -58,6 +65,15 @@ export const DEFAULT_PDF_SETTINGS = {
     lastPage: "",
 
     rotation: 90,
+    headerText: "",
+    footerText: "Page {page} of {total}",
+    headerAlign: "center",
+    footerAlign: "center",
+    stampFont: "Noto Sans",
+    stampFontSize: 12,
+    stampColor: "#000000",
+    stampMargin: 24,
+    stampStart: 1,
     cropTop: 0,
     cropRight: 0,
     cropBottom: 0,

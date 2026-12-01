@@ -35,7 +35,7 @@ export default function PDFToolSettings() {
 
     const supportsRange =
         tool === "split" ||
-        tool === "rotate" || tool === "crop";
+        tool === "rotate" || tool === "crop" || tool === "headerFooter";
 
     return (
         <section className="rounded-xl border border-border bg-panel">
@@ -213,6 +213,30 @@ export default function PDFToolSettings() {
                             value={settings.quality} onChange={(quality) => update({ quality })} />}
 
                     </>
+                )}
+
+                {tool === "headerFooter" && (
+                    <div className="space-y-3">
+                        {["header", "footer"].map(part => (
+                            <div key={part} className="space-y-2">
+                                <Field label={`${part === "header" ? "Header" : "Footer"} text`}>
+                                    <input className={inputClass} maxLength={300} value={settings[`${part}Text`]}
+                                        onChange={event => update({ [`${part}Text`]: event.target.value })} />
+                                </Field>
+                                <Select label="Alignment" options={["left", "center", "right"]}
+                                    value={settings[`${part}Align`]} onChange={value => update({ [`${part}Align`]: value })} />
+                            </div>
+                        ))}
+                        <p className="text-xs text-zinc-400">Use {"{page}"} for sequential numbering, {"{total}"} for total document pages, and {"{index}"} for the original page position. Leave either text blank to omit it.</p>
+                        <div className="grid grid-cols-2 gap-4">
+                            <Select label="Font" options={["Noto Sans", "Helvetica", "Times", "Courier"]} value={settings.stampFont} onChange={stampFont => update({ stampFont })} />
+                            <NumberInput label="Font size (pt)" min={6} max={72} value={settings.stampFontSize} onChange={stampFontSize => update({ stampFontSize })} />
+                            <NumberInput label="Edge margin (pt)" min={0} max={500} value={settings.stampMargin} onChange={stampMargin => update({ stampMargin })} />
+                            <NumberInput label="Starting number" min={0} max={1000000} value={settings.stampStart} onChange={stampStart => update({ stampStart })} />
+                            <Field label="Text colour"><input type="color" value={settings.stampColor} onChange={event => update({ stampColor: event.target.value })} /></Field>
+                        </div>
+                        <p className="text-xs text-zinc-400">Text is added over existing content. Choose margins carefully. Signed PDFs are rejected.</p>
+                    </div>
                 )}
 
                 {tool === "crop" && (
