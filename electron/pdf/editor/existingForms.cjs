@@ -3,24 +3,10 @@ const { assertFontCoverage } = require('./fontCoverage.cjs');
 const MAX_PDF = 100 * 1024 * 1024;
 const MAX_FIELDS = 1000;
 
-function assertUnsigned(pdf, lib) {
-    if (pdf.catalog.has(lib.PDFName.of('Perms'))) throw new Error('PDF contains document permissions and cannot be rewritten safely.');
-    // Inspect parsed dictionaries, including objects stored in compressed streams.
-    const seen = new Set();
-    function inspect(value) {
-        if (seen.has(value)) return;
-        seen.add(value);
-        if (value instanceof lib.PDFDict) {
-            const type = value.get(lib.PDFName.of('Type'))?.toString();
-            if (value.has(lib.PDFName.of('ByteRange')) || value.has(lib.PDFName.of('DocMDP')) ||
-                type === '/Sig' || type === '/DocTimeStamp') throw new Error('Signed or certified PDFs cannot be rewritten safely.');
-            if (value.has(lib.PDFName.of('XFA'))) throw new Error('XFA forms are not supported.');
-            for (const [, child] of value.entries()) inspect(child);
-        } else if (value instanceof lib.PDFArray) {
-            for (let i = 0; i < value.size(); i++) inspect(value.get(i));
-        }
-    }
-    for (const [, value] of pdf.context.enumerateIndirectObjects()) inspect(value);
+const { assertSafeRewrite } = require('../signatureProtection.cjs');
+
+function assertUnsigned(pdf, lib, bytes) {
+    return assertSafeRewrite(pdf, lib, { rejectXFA: true, bytes });
 }
 
 function describeField(field, lib) {
@@ -77,8 +63,8 @@ function applyChanges(form, changes, lib) {
 }
 
 async function loadForm(bytes, lib = require('pdf-lib')) {
-    const pdf = await lib.PDFDocument.load(bytes, { updateMetadata: false });
-    assertUnsigned(pdf, lib);
+    const pdf = await lib.PDFDocument.load(bytes, { updateMetadata: false, throwOnInvalidObject: true });
+    assertUnsigned(pdf, lib, bytes);
     const form = pdf.getForm();
     if (form.hasXFA()) throw new Error('XFA forms are not supported.');
     return { pdf, form, lib };

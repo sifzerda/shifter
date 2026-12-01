@@ -1,5 +1,6 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
+const { validateAppearance, getAppearancePlacement, addVisibleAppearance } = require('./signatureAppearance.cjs');
 
 function validateSigningRequest(request) {
     if (typeof request?.password !== 'string' || request.password.length > 1024) {
@@ -11,7 +12,8 @@ function validateSigningRequest(request) {
     }
     const certification = request.certification ?? 0;
     if (![0, 1, 2, 3].includes(certification)) throw new Error('Invalid signing mode.');
-    return { password: request.password, reason, certification };
+    const appearance = validateAppearance(request.appearance);
+    return { password: request.password, reason, certification, ...(appearance ? { appearance } : {}) };
 }
 
 async function readLimited(filePath, limit) {
@@ -41,36 +43,23 @@ async function writeNewFile(outputPath, bytes) {
 }
 
 async function signPDF(pdfBytes, certificateBytes, request) {
-    const { password, reason, certification } = validateSigningRequest(request);
+    const { password, reason, certification, appearance } = validateSigningRequest(request);
     // Load on demand: missing optional signing dependencies must not prevent startup.
     const pdfLib = require('pdf-lib');
-    const { PDFDocument, PDFDict, PDFArray, PDFName } = pdfLib;
+    const { PDFDocument } = pdfLib;
     const { addCertification } = require('./certification.cjs');
     const { pdflibAddPlaceholder } = require('@signpdf/placeholder-pdf-lib');
     const { P12Signer } = require('@signpdf/signer-p12');
     const { SignPdf } = require('@signpdf/signpdf');
-    const pdf = await PDFDocument.load(pdfBytes, { updateMetadata: false });
-    const seen = new Set();
-    function inspect(object) {
-        if (seen.has(object)) return;
-        seen.add(object);
-        if (object instanceof PDFDict) {
-            const type = object.get(PDFName.of('Type'))?.toString();
-            const field = object.get(PDFName.of('FT'))?.toString();
-            if (object.has(PDFName.of('ByteRange')) || object.has(PDFName.of('DocMDP')) ||
-                object.has(PDFName.of('XFA')) || type === '/Sig' || type === '/DocTimeStamp' || field === '/Sig') {
-                throw new Error('Existing signature fields, signed or certified PDFs, and XFA forms are not supported by this signing tool.');
-            }
-            for (const [, value] of object.entries()) inspect(value);
-        } else if (object instanceof PDFArray) {
-            for (let i = 0; i < object.size(); i++) inspect(object.get(i));
-        }
-    }
-    for (const [, object] of pdf.context.enumerateIndirectObjects()) inspect(object);
-    if (/\/ByteRange\b/.test(pdfBytes.toString('latin1'))) throw new Error('PDF may already contain a digital signature.');
+    const pdf = await PDFDocument.load(pdfBytes, { updateMetadata: false, throwOnInvalidObject: true });
+    require('../signatureProtection.cjs').assertSafeRewrite(pdf, pdfLib, { rejectXFA: true, rejectEmptyFields: true, bytes: pdfBytes });
     if (!pdf.getPageCount()) throw new Error('PDF has no pages.');
     const existingRefs = new Set(pdf.context.enumerateIndirectObjects().map(([ref]) => ref.toString()));
-    pdflibAddPlaceholder({ pdfDoc: pdf, reason, name: '', location: '', contactInfo: '', signatureLength: 32768 });
+    const placement = appearance ? getAppearancePlacement(pdf, appearance) : null;
+    const signingTime = new Date();
+    pdflibAddPlaceholder({ pdfDoc: pdf, reason, name: '', location: '', contactInfo: '', signatureLength: 32768, signingTime,
+        ...(placement ? { pdfPage: placement.page, widgetRect: placement.rect } : {}) });
+    if (placement) await addVisibleAppearance(pdf, existingRefs, placement, appearance, reason, signingTime, pdfLib);
     if (certification) addCertification(pdf, existingRefs, certification, pdfLib);
     const prepared = Buffer.from(await pdf.save({ useObjectStreams: false, updateFieldAppearances: false }));
     try {

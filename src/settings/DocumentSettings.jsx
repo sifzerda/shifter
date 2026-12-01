@@ -213,6 +213,7 @@ export default function DocumentSettings() {
           <p className="text-xs text-zinc-500">
             Leave page fields empty to
             extract the entire document.
+            Converted files do not preserve PDF digital signatures or certification. The source PDF is not modified.
           </p>
 
         </div>

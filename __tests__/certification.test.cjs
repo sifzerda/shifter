@@ -87,4 +87,15 @@ test('real signing stack produces a parseable PDF with DocMDP and a populated By
         assert.ok(values[1] > 0 && values[2] > values[1]);
         assert.equal(values[2] + values[3], signed.length);
     }
+    const visible = await signPDF(bytes, certificate, { password: 'test', certification: 2,
+        appearance: { page: 1, corner: 'bottom-right', label: 'Test label' } });
+    const parsedVisible = await PDFDocument.load(visible);
+    const widget = parsedVisible.context.enumerateIndirectObjects().map(([, value]) => value).find(value =>
+        value instanceof PDFDict && value.get(PDFName.of('FT'))?.toString() === '/Sig');
+    assert.ok(widget);
+    const rect = widget.lookup(PDFName.of('Rect'), PDFArray);
+    assert.ok(rect.lookup(2, PDFNumber).asNumber() > rect.lookup(0, PDFNumber).asNumber());
+    const stream = widget.lookup(PDFName.of('AP'), PDFDict).lookup(PDFName.of('N'));
+    assert.ok(stream.getContentsSize() > 0);
+
 });

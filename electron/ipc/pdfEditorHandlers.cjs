@@ -37,6 +37,12 @@ function registerPDFEditorHandlers(
         const id = randomUUID();
         const project = await recovery.restore(id);
         if (!project) return null;
+        try {
+            await require("../pdf/signatureProtection.cjs").assertSafePDFBytes(project.bytes);
+        } catch (error) {
+            await recovery.release(id);
+            throw error;
+        }
         documents.set(id, { bytes: project.bytes, name: project.name,
             filePath: path.join(app.getPath("documents"), path.basename(project.name)), recovered: true });
         return { id, name: project.name, size: project.bytes.length,
@@ -146,6 +152,8 @@ function registerPDFEditorHandlers(
                 throw new Error("PDF exceeds the current 100 MB limit.");
             }
 
+            await require("../pdf/signatureProtection.cjs").assertSafePDFBytes(bytes);
+
             const documentId = randomUUID();
 
             documents.set(documentId, {
@@ -171,6 +179,7 @@ function registerPDFEditorHandlers(
         const filePath = await fs.realpath(selected);
         if (path.extname(filePath).toLowerCase() !== ".shifter") throw new Error("Invalid project extension.");
         const project = await readProject(filePath);
+        await require("../pdf/signatureProtection.cjs").assertSafePDFBytes(project.bytes);
         const id = randomUUID();
         documents.set(id, { filePath, bytes: project.bytes, name: project.name, projectPath: filePath, projectFingerprint: project.fingerprint });
         return { id, name: project.name, size: project.bytes.length,

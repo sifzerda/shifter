@@ -9,7 +9,9 @@ const { withReservedOutput } = require("../utils/outputPath.cjs");
 async function loadPDF(filePath) {
     const bytes = await fs.readFile(filePath);
 
-    return PDFDocument.load(bytes);
+    const pdf = await PDFDocument.load(bytes, { updateMetadata: false, throwOnInvalidObject: true });
+    require("./signatureProtection.cjs").assertSafeRewrite(pdf, undefined, { bytes });
+    return pdf;
 }
 
 function getPageIndices(pageCount, settings = {}) {
