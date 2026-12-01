@@ -11,7 +11,7 @@ const { exportPDF } = require("../pdf/editor/exportPDF.cjs");
 
 const { createSignatureLibrary } = require("../pdf/editor/signatureLibrary.cjs");
 
-const { readProject, writeProject } = require("../pdf/editor/projectFile.cjs");
+const { readProject, writeProject, replaceProject } = require("../pdf/editor/projectFile.cjs");
 
 const MAX_PDF_SIZE = 100 * 1024 * 1024;
 
@@ -133,6 +133,7 @@ function registerPDFEditorHandlers(
             documents.set(documentId, {
                 filePath,
                 bytes,
+                name: path.basename(filePath),
             });
 
             return {
@@ -153,7 +154,7 @@ function registerPDFEditorHandlers(
         if (path.extname(filePath).toLowerCase() !== ".shifter") throw new Error("Invalid project extension.");
         const project = await readProject(filePath);
         const id = randomUUID();
-        documents.set(id, { filePath, bytes: project.bytes, name: project.name });
+        documents.set(id, { filePath, bytes: project.bytes, name: project.name, projectPath: filePath, projectFingerprint: project.fingerprint });
         return { id, name: project.name, size: project.bytes.length,
             data: new Uint8Array(project.bytes), project: project.state, projectPath: filePath };
     });
@@ -164,16 +165,25 @@ function registerPDFEditorHandlers(
         if (!source) throw new Error("The source document is no longer available.");
         saving = true;
         try {
+            const name = source.name || path.basename(source.filePath);
+            if (request.saveAs !== true && source.projectPath) {
+                const result = await replaceProject(source.projectPath, source.bytes, name, request, source.projectFingerprint);
+                source.projectFingerprint = result.fingerprint;
+                return { path: result.path };
+            }
             const result = await dialog.showSaveDialog(getMainWindow(), {
                 title: "Save editable project as a new file",
-                defaultPath: path.join(path.dirname(source.filePath), `${path.parse(source.filePath).name}-project.shifter`),
+                defaultPath: source.projectPath || path.join(path.dirname(source.filePath), `${path.parse(source.filePath).name}-project.shifter`),
                 filters: [{ name: "Shifter Projects", extensions: ["shifter"] }],
             });
             if (result.canceled || !result.filePath) return null;
             const outputPath = path.extname(result.filePath).toLowerCase() === ".shifter"
                 ? result.filePath : `${result.filePath}.shifter`;
             try {
-                return await writeProject(outputPath, source.bytes, source.name || path.basename(source.filePath), request);
+                const result = await writeProject(outputPath, source.bytes, name, request);
+                source.projectPath = await fs.realpath(result.path);
+                source.projectFingerprint = result.fingerprint;
+                return { path: source.projectPath };
             } catch (error) {
                 if (error.code === "EEXIST") throw new Error("This project already exists. Choose a new filename.");
                 throw error;

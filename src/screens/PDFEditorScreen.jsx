@@ -152,10 +152,15 @@ export default function PDFEditorScreen({
 
                 {document && (
                     <>
-                        <button type="button" disabled={busy} onClick={savePDFProject}
-                            title="Save editable project (Ctrl+Shift+S)"
+                        <button type="button" disabled={busy} onClick={() => savePDFProject()}
+                            title="Save editable project (Ctrl+S)"
                             className="flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm disabled:opacity-50">
-                            <Save size={17} /> Save project as
+                            <Save size={17} /> Save project
+                        </button>
+                        <button type="button" disabled={busy} onClick={() => savePDFProject(true)}
+                            title="Save project as (Ctrl+Shift+S)"
+                            className="rounded-lg border border-border bg-surface px-3 py-2 text-sm disabled:opacity-50">
+                            Save as
                         </button>
                         <button
                             type="button"

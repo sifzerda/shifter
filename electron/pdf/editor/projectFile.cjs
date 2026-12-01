@@ -1,5 +1,7 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
+const { createHash, randomUUID } = require('node:crypto');
+const fingerprint = bytes => createHash('sha256').update(bytes).digest('hex');
 
 const MAX_PDF = 100 * 1024 * 1024;
 const MAX_ASSETS = 100 * 1024 * 1024;
@@ -86,7 +88,7 @@ async function readProject(filePath) {
             offset += bytesRead;
         }
         check(offset === stats.size, 'Project changed while reading.');
-        return decodeProject(buffer.toString('utf8',0,offset));
+        return { ...decodeProject(buffer.toString('utf8',0,offset)), fingerprint: fingerprint(buffer.subarray(0,offset)) };
     } finally { await handle.close(); }
 }
 async function writeProject(filePath, sourceBytes, name, state) {
@@ -95,6 +97,29 @@ async function writeProject(filePath, sourceBytes, name, state) {
     const handle = await fs.open(filePath,'wx');
     try { await handle.writeFile(text,'utf8'); await handle.close(); }
     catch (error) { await handle.close().catch(()=>{}); await fs.unlink(filePath).catch(()=>{}); throw error; }
-    return {path:filePath};
+    return {path:filePath, fingerprint:fingerprint(text)};
 }
-module.exports = { encodeProject, decodeProject, readProject, writeProject };
+
+// Only replace a project previously opened or saved by this session.
+async function replaceProject(filePath, sourceBytes, name, state, expectedFingerprint) {
+    check(typeof expectedFingerprint === 'string' && /^[a-f0-9]{64}$/.test(expectedFingerprint), 'Missing project revision. Use Save As.');
+    const text = encodeProject(sourceBytes,name,state);
+    check(Buffer.byteLength(text) <= MAX_PROJECT, 'Project exceeds the 250 MB limit.');
+    const temporary = path.join(path.dirname(filePath), `.shifter-${randomUUID()}.tmp`);
+    const handle = await fs.open(temporary,'wx',0o600);
+    try {
+        await handle.writeFile(text,'utf8');
+        await handle.sync();
+        await handle.close();
+        const stat = await fs.lstat(filePath);
+        check(stat.isFile() && !stat.isSymbolicLink(), 'Project destination changed. Use Save As.');
+        const current = await readProject(filePath);
+        check(current.fingerprint === expectedFingerprint, 'Project was modified outside Shifter. Use Save As.');
+        await fs.rename(temporary,filePath);
+        return {path:filePath, fingerprint:fingerprint(text)};
+    } finally {
+        await handle.close().catch(()=>{});
+        await fs.unlink(temporary).catch(()=>{});
+    }
+}
+module.exports = { encodeProject, decodeProject, readProject, writeProject, replaceProject };

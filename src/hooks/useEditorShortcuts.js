@@ -6,7 +6,6 @@ import usePDFEditorStore
     from "../store/usePDFEditorStore";
 
 import {
-    savePDFDocument,
     savePDFProject,
 } from "../services/pdfEditorService";
 
@@ -87,8 +86,7 @@ export default function useEditorShortcuts(
             if (modifier && key === "s") {
                 event.preventDefault();
 
-                if (event.shiftKey) savePDFProject();
-                else savePDFDocument();
+                savePDFProject(event.shiftKey);
 
                 return;
             }

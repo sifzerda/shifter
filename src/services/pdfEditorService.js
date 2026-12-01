@@ -207,7 +207,7 @@ export async function savePDFDocument() {
     }
 }
 
-export async function savePDFProject() {
+export async function savePDFProject(saveAs = false) {
     const state = usePDFEditorStore.getState();
     if (!state.document || state.isLoading || state.isSaving) return;
     state.setSaving(true);
@@ -216,6 +216,7 @@ export async function savePDFProject() {
         const ids = new Set(state.objects.map(object => object.assetId).filter(Boolean));
         const result = await window.electronAPI.savePDFEditorProject({
             documentId: state.document.id,
+            saveAs: saveAs === true,
             pages: state.pages,
             objects: state.objects,
             assets: [...ids].map(id => state.assets[id]),

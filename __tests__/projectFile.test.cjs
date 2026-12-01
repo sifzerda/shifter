@@ -52,3 +52,23 @@ test('project file round trip refuses to overwrite existing files', async () => 
         assert.deepEqual((await readProject(file)).state,fixture());
     } finally { await fs.rm(folder,{recursive:true,force:true}); }
 });
+
+test('project replacement is atomic and rejects stale revisions', async () => {
+    const { replaceProject } = require('../electron/pdf/editor/projectFile.cjs');
+    const folder = await fs.mkdtemp(path.join(os.tmpdir(),'shifter-replace-'));
+    try {
+        const file = path.join(folder,'sample.shifter');
+        const first = await writeProject(file,pdf,'source.pdf',fixture());
+        const state = fixture(); state.objects[0].text = 'Updated';
+        const next = await replaceProject(file,pdf,'source.pdf',state,first.fingerprint);
+        assert.notEqual(next.fingerprint,first.fingerprint);
+        assert.equal((await readProject(file)).state.objects[0].text,'Updated');
+        await assert.rejects(replaceProject(file,pdf,'source.pdf',fixture(),first.fingerprint),/outside Shifter/);
+        await assert.rejects(replaceProject(file,pdf,'source.pdf',{...state,pages:[]},next.fingerprint),/pages/);
+        assert.equal((await readProject(file)).fingerprint,next.fingerprint);
+        assert.deepEqual(await fs.readdir(folder),['sample.shifter']);
+        await fs.unlink(file);
+        await assert.rejects(replaceProject(file,pdf,'source.pdf',state,next.fingerprint),{code:'ENOENT'});
+        assert.deepEqual(await fs.readdir(folder),[]);
+    } finally { await fs.rm(folder,{recursive:true,force:true}); }
+});

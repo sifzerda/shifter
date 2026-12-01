@@ -26,7 +26,7 @@ declare global {
                 id: string; name: string; size: number; data: Uint8Array;
                 projectPath: string; project: PDFEditorProjectState;
             } | null>;
-            savePDFEditorProject(request: PDFEditorProjectState & { documentId: string }): Promise<{ path: string } | null>;
+            savePDFEditorProject(request: PDFEditorProjectState & { documentId: string; saveAs?: boolean }): Promise<{ path: string } | null>;
             closePDFEditorDocument(documentId: string): Promise<void>;
             listSavedSignatures(): Promise<SavedSignature[]>;
             saveLibrarySignature(request: { name: string; kind: "signature" | "initials"; asset: PDFEditorAsset }): Promise<SavedSignature[]>;
