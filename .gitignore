@@ -46,6 +46,7 @@ temp/
 
 # Bundled document engines
 resources/pandoc/
+resources/tesseract/
 
 # Legacy engine resources
 resources/libreoffice/

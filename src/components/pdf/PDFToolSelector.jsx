@@ -8,6 +8,7 @@ import {
     FileArchive,
     Crop,
     FileText,
+    FileSearch,
 } from "lucide-react";
 
 import usePDFStore from "../../store/usePDFStore";
@@ -24,6 +25,7 @@ const ICONS = {
     compress: FileArchive,
     crop: Crop,
     headerFooter: FileText,
+    ocr: FileSearch,
 };
 
 export default function PDFToolSelector() {

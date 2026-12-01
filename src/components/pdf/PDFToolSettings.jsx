@@ -35,7 +35,7 @@ export default function PDFToolSettings() {
 
     const supportsRange =
         tool === "split" ||
-        tool === "rotate" || tool === "crop" || tool === "headerFooter";
+        tool === "rotate" || tool === "crop" || tool === "headerFooter" || tool === "ocr";
 
     return (
         <section className="rounded-xl border border-border bg-panel">
@@ -78,6 +78,15 @@ export default function PDFToolSettings() {
                     </span>
 
                 </Field>
+
+                {tool === "ocr" && (
+                    <div className="space-y-3">
+                        <Select label="Output" value={settings.ocrFormat} options={[["pdf", "Searchable PDF (rasterised)"], ["txt", "Plain text"]]} onChange={ocrFormat => update({ ocrFormat })} />
+                        <Select label="Recognition language" value={settings.ocrLanguage} options={[["eng", "English"], ["fra", "French"], ["deu", "German"], ["spa", "Spanish"], ["ita", "Italian"], ["por", "Portuguese"], ["rus", "Russian"], ["ell", "Greek"], ["vie", "Vietnamese"], ["chi_sim", "Chinese (simplified)"], ["jpn", "Japanese"]]} onChange={ocrLanguage => update({ ocrLanguage })} />
+                        <Select label="Resolution (DPI)" value={String(settings.ocrDpi)} options={["150", "200", "300"]} onChange={ocrDpi => update({ ocrDpi: Number(ocrDpi) })} />
+                        <p className="text-xs text-zinc-400">Requires local Tesseract and the selected language data. Searchable PDF output rasterises the selected pages, losing original vectors, links and accessibility structure. Use only for scans; the original file is unchanged.</p>
+                    </div>
+                )}
 
                 {supportsRange && (
                     <div className="space-y-3">

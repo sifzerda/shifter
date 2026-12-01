@@ -29,6 +29,11 @@ extraResources:
     filter:
       - "**/*"
 
+  - from: resources/tesseract
+    to: resources/tesseract
+    filter:
+      - "**/*"
+
 win:
   target:
     - nsis

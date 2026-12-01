@@ -7,10 +7,12 @@ export const PDF_TOOLS = {
     ROTATE: "rotate",
     COMPRESS: "compress",
     CROP: "crop",
+    OCR: "ocr",
     HEADER_FOOTER: "headerFooter",
 };
 
 export const PDF_TOOL_CONFIG = {
+    ocr: { title: "Offline OCR", description: "Recognise scanned text and create searchable copies.", multiple: false, minimumFiles: 1 },
     headerFooter: {
         title: "Headers and footers",
         description: "Add custom text and page numbers to selected pages.",
@@ -60,6 +62,9 @@ export const PDF_TOOL_CONFIG = {
 
 export const DEFAULT_PDF_SETTINGS = {
     filename: "",
+    ocrLanguage: "eng",
+    ocrFormat: "pdf",
+    ocrDpi: 300,
 
     firstPage: "",
     lastPage: "",

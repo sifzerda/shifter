@@ -30,7 +30,10 @@ const { cropPDF } = require("../pdf/cropPDF.cjs");
 
 const { headerFooterPDF } = require("../pdf/headerFooterPDF.cjs");
 
+const { ocrPDF } = require("../pdf/ocrPDF.cjs");
+
 const OPERATIONS = {
+    ocr: ocrPDF,
     headerFooter: headerFooterPDF,
     crop: cropPDF,
     compress: compressPDF,
@@ -151,7 +154,7 @@ function registerPDFHandlers(getMainWindow) {
             }
 
             if (
-                ["split", "rotate", "compress", "crop", "headerFooter"].includes(operation) &&
+                ["split", "rotate", "compress", "crop", "headerFooter", "ocr"].includes(operation) &&
                 inputPaths.length !== 1
             ) {
                 throw new Error(
