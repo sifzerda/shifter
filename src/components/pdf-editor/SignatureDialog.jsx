@@ -375,7 +375,7 @@ export default function SignatureDialog({
 
                     <Signature
                         size={24}
-                        className="text-indigo-400"
+                        className="text-blue-500"
                     />
 
                     <h2 className="flex-1 text-lg font-semibold">
@@ -411,7 +411,7 @@ export default function SignatureDialog({
 
                             className={`flex items-center justify-center gap-2 rounded-lg border p-3 text-sm ${
                                 mode === id
-                                    ? "border-indigo-500 bg-indigo-500/15 text-indigo-400"
+                                    ? "border-blue-500 bg-blue-500/15 text-blue-500"
                                     : "border-border bg-surface"
                             }`}
                         >
@@ -436,7 +436,7 @@ export default function SignatureDialog({
                                     </div>
                                     <button type="button" disabled={busy} title="Rename" aria-label={`Rename ${entry.name}`} onClick={() => { setEditingId(entry.id); setRename(entry.name); }}><Pencil size={16}/></button>
                                     <button type="button" disabled={busy} title="Delete" aria-label={`Delete ${entry.name}`} onClick={() => { if (window.confirm(`Delete saved signature “${entry.name}”?`)) updateEntry(entry.id, "delete"); }}><Trash2 size={16}/></button>
-                                    <button type="button" disabled={busy} className="rounded bg-indigo-600 px-3 py-2 text-sm text-white" onClick={() => perform(async () => {
+                                    <button type="button" disabled={busy} className="rounded bg-blue-600 px-3 py-2 text-sm text-white" onClick={() => perform(async () => {
                                         setEntries(await api.updateLibrarySignature({ id: entry.id, action: "use" }));
                                         if (prepareEditorSignature(entry.asset)) onClose();
                                         else throw new Error("No editable PDF is available.");
@@ -575,11 +575,11 @@ export default function SignatureDialog({
 
                         onClick={uploadSignature}
 
-                        className="flex w-full flex-col items-center gap-3 rounded-xl border-2 border-dashed border-border bg-surface p-10 hover:border-indigo-500 disabled:opacity-50"
+                        className="flex w-full flex-col items-center gap-3 rounded-xl border-2 border-dashed border-border bg-surface p-10 hover:border-blue-500 disabled:opacity-50"
                     >
                         <Upload
                             size={32}
-                            className="text-indigo-400"
+                            className="text-blue-500"
                         />
 
                         Select signature image
@@ -614,7 +614,7 @@ export default function SignatureDialog({
 
                                 className={`size-8 rounded-full border border-zinc-500 ${
                                     color === item
-                                        ? "ring-2 ring-indigo-400 ring-offset-2 ring-offset-zinc-900"
+                                        ? "ring-2 ring-blue-400 ring-offset-2 ring-offset-zinc-900"
                                         : ""
                                 }`}
 
@@ -659,7 +659,7 @@ export default function SignatureDialog({
                             disabled={busy}
                             onClick={insertSignature}
 
-                            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm text-white hover:bg-indigo-500"
+                            className="rounded-lg bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-500"
                         >
                             {saveToLibrary ? "Save & insert" : "Insert signature"}
                         </button>

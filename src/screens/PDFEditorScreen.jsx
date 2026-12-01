@@ -119,7 +119,7 @@ export default function PDFEditorScreen({
 
                 <FilePenLine
                     size={23}
-                    className="text-indigo-400"
+                    className="text-blue-500"
                 />
 
                 <div className="min-w-0 flex-1">
@@ -186,7 +186,7 @@ export default function PDFEditorScreen({
 
                             onClick={savePDFDocument}
 
-                            className="flex items-center gap-2 rounded-lg bg-indigo-600 px-3 py-2 text-sm text-white hover:bg-indigo-500 disabled:opacity-50"
+                            className="flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-sm text-white hover:bg-blue-500 disabled:opacity-50"
                         >
 
                             {isSaving
@@ -287,11 +287,11 @@ export default function PDFEditorScreen({
             {!document ? (
                 <div className="flex flex-1 flex-col items-center justify-center gap-5 p-10">
 
-                    <div className="rounded-2xl bg-indigo-500/10 p-6">
+                    <div className="rounded-2xl bg-blue-500/10 p-6">
 
                         <FilePenLine
                             size={56}
-                            className="text-indigo-400"
+                            className="text-blue-500"
                         />
 
                     </div>
@@ -317,7 +317,7 @@ export default function PDFEditorScreen({
 
                         onClick={() => handleOpen()}
 
-                        className="flex items-center gap-2 rounded-xl bg-indigo-600 px-6 py-3 font-medium text-white hover:bg-indigo-500 disabled:opacity-50"
+                        className="flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-3 font-medium text-white hover:bg-blue-500 disabled:opacity-50"
                     >
 
                         <FolderOpen size={20} />

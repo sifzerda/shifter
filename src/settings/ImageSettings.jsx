@@ -6,21 +6,10 @@ import useConverterStore from "../store/useConverterStore";
 
 export default function ImageSettings() {
 
-  const settings = useConverterStore(
-    (s) => s.imageSettings
-  );
-
-  const update = useConverterStore(
-    (s) => s.setImageSettings
-  );
-
-  const reset = useConverterStore(
-    (s) => s.resetImageSettings
-  );
-
-  const isConverting = useConverterStore(
-    (s) => s.isConverting
-  );
+  const settings = useConverterStore((s) => s.imageSettings);
+  const update = useConverterStore((s) => s.setImageSettings);
+  const reset = useConverterStore((s) => s.resetImageSettings);
+  const isConverting = useConverterStore((s) => s.isConverting);
 
   return (
     <SettingsPanel title="Image settings" disabled={isConverting} reset={reset}>

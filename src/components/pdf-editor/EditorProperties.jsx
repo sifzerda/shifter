@@ -27,7 +27,7 @@ function ToggleButton({ Icon, active, title, onClick }) {
     return <button type="button" title={title} aria-label={title} aria-pressed={active}
         onClick={onClick}
         className={`flex flex-1 items-center justify-center rounded-md border p-2 ${active
-            ? "border-indigo-500 bg-indigo-500/15 text-indigo-400"
+            ? "border-blue-500 bg-blue-500/15 text-blue-500"
             : "border-border bg-surface text-zinc-400"}`}>
         <Icon size={17} />
     </button>;
@@ -44,7 +44,7 @@ function RangeField({ label, value, onChange, min, max, step = 1, display }) {
     return <Field label={label}>
         <input type="range" min={min} max={max} step={step} value={value}
             onChange={(event) => onChange(Number(event.target.value))}
-            className="w-full accent-indigo-500" />
+            className="w-full accent-blue-500" />
         {display != null && <span className="block text-xs text-zinc-400">{display}</span>}
     </Field>;
 }
@@ -103,7 +103,7 @@ function HighlightProperties({ value, change }) {
                 {HIGHLIGHT_COLORS.map((item) => <button key={item.color} type="button" title={item.name}
                     aria-label={item.name} aria-pressed={color === item.color} onClick={() => setColor(item.color)}
                     className={`aspect-square rounded-md ${color === item.color
-                        ? "ring-2 ring-indigo-400 ring-offset-2 ring-offset-zinc-900" : ""}`}
+                        ? "ring-2 ring-blue-400 ring-offset-2 ring-offset-zinc-900" : ""}`}
                     style={{ backgroundColor: item.color }} />)}
             </div>
         </Field>
@@ -117,7 +117,7 @@ function ImageProperties({ value, change }) {
         <OpacityField value={value("opacity", "imageOpacity")} onChange={change("opacity", "imageOpacity")} />
         <label className="flex items-center gap-3 text-sm">
             <input type="checkbox" checked={value("lockAspectRatio")}
-                onChange={(event) => change("lockAspectRatio")(event.target.checked)} className="size-4 accent-indigo-500" />
+                onChange={(event) => change("lockAspectRatio")(event.target.checked)} className="size-4 accent-blue-500" />
             Lock aspect ratio
         </label>
     </>;
@@ -243,7 +243,7 @@ export default function EditorProperties() {
 
     return <aside className="flex w-60 shrink-0 flex-col border-l border-border bg-panel">
         <header className="flex items-center gap-2 border-b border-border p-3">
-            <SlidersHorizontal size={17} className="text-indigo-400" />
+            <SlidersHorizontal size={17} className="text-blue-500" />
             <h3 className="text-sm font-semibold">Properties</h3>
         </header>
         <fieldset disabled={busy} className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4 disabled:opacity-50">

@@ -1,7 +1,7 @@
 // src/components/Sidebar.jsx
 
 import {
-  FileCog,
+  BoxesLinked,
   Image,
   Music,
   Video,
@@ -9,6 +9,7 @@ import {
   Settings,
   ShieldCheck,
   FilePenLine,
+  Info,
 } from "lucide-react";
 
 import useConverterStore from "../store/useConverterStore";
@@ -31,11 +32,10 @@ function NavButton({
       type="button"
       onClick={onClick}
       aria-current={active ? "page" : undefined}
-      className={`flex w-full items-center gap-3 rounded-lg px-3 py-3 text-sm transition-colors ${
-        active
-          ? "bg-accent/15 text-indigo-400"
+      className={`flex w-full items-center gap-3 rounded-lg px-3 py-3 text-sm transition-colors ${active
+          ? "bg-accent/15 text-blue-500"
           : "text-zinc-400 hover:bg-surface hover:text-white"
-      }`}
+        }`}
     >
       <Icon size={19} />
       {label}
@@ -56,13 +56,8 @@ export default function Sidebar({
   setScreen,
   version,
 }) {
-  const category = useConverterStore(
-    (s) => s.category
-  );
-
-  const setCategory = useConverterStore(
-    (s) => s.setCategory
-  );
+  const category = useConverterStore((s) => s.category);
+  const setCategory = useConverterStore((s) => s.setCategory);
 
   return (
     <aside className="flex w-60 shrink-0 flex-col border-r border-border bg-panel">
@@ -72,7 +67,7 @@ export default function Sidebar({
       <div className="flex items-center gap-3 border-b border-border p-5">
 
         <div className="rounded-lg bg-accent p-2">
-          <FileCog size={24} />
+          <BoxesLinked size={24} />
         </div>
 
         <div>
@@ -133,6 +128,16 @@ export default function Sidebar({
           label="Settings"
           active={screen === "settings"}
           onClick={() => setScreen("settings")}
+        />
+
+
+        {/* Info Page */}
+
+        <NavButton
+          Icon={Info}
+          label="Info"
+          active={screen === "info"}
+          onClick={() => setScreen("info")}
         />
 
       </nav>

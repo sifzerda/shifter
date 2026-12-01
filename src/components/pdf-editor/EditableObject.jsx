@@ -405,7 +405,7 @@ function EditableObject({
             {selected && !disabled && (
                 <button type="button"
                     title="Move object"
-                    className="absolute -top-6 left-0 flex h-5 items-center justify-center rounded bg-indigo-600 px-2 text-white"
+                    className="absolute -top-6 left-0 flex h-5 items-center justify-center rounded bg-blue-600 px-2 text-white"
                     style={{ cursor: "move", touchAction: "none" }}
                     onPointerDown={(event) => startInteraction(event, "move")
                     }
@@ -417,7 +417,7 @@ function EditableObject({
 
             {selected && !disabled && current.type !== "form" && (
                 <button type="button" title="Rotate object (Shift: 15° snap)"
-                    aria-label="Rotate object" className="absolute -top-6 right-0 flex h-5 items-center rounded bg-indigo-600 px-2 text-white cursor-grab"
+                    aria-label="Rotate object" className="absolute -top-6 right-0 flex h-5 items-center rounded bg-blue-600 px-2 text-white cursor-grab"
                     onPointerDown={(event) => startInteraction(event, "rotate")}
                     {...interactionHandlers}>
                     <RotateCw size={13} />
@@ -430,7 +430,7 @@ function EditableObject({
                 HANDLES.map((handle) => (
                     <div key={handle.id}
                         role="presentation"
-                        className="absolute size-2 border border-indigo-600 bg-white"
+                        className="absolute size-2 border border-blue-600 bg-white"
                         style={{
                             left: handle.left,
                             top: handle.top,
@@ -452,7 +452,7 @@ function EditableObject({
 function FormPreview({ object, disabled, onChange }) {
     const { fieldKind, fieldValue, fieldOptions, fieldName } = object;
     const props = { disabled, "aria-label": fieldName || "Form field", className: "block h-full w-full border border-zinc-500 bg-white text-black text-xs px-1", style: { fontFamily: "Arial, sans-serif" } };
-    if (fieldKind === "checkbox") return <input type="checkbox" aria-label={props["aria-label"]} disabled={disabled} checked={fieldValue === true} onChange={e => onChange(e.target.checked)} className="block h-full w-full accent-indigo-600" />;
+    if (fieldKind === "checkbox") return <input type="checkbox" aria-label={props["aria-label"]} disabled={disabled} checked={fieldValue === true} onChange={e => onChange(e.target.checked)} className="block h-full w-full accent-blue-600" />;
     if (fieldKind === "radio") return <div className="flex h-full flex-col overflow-hidden bg-white text-black text-xs">
         {fieldOptions.map(option => <label key={option} className="flex min-h-0 flex-1 items-center gap-1 overflow-hidden"><input type="radio" name={object.id} disabled={disabled} checked={fieldValue === option} onChange={() => onChange(option)} />{option}</label>)}
     </div>;

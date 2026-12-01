@@ -102,7 +102,7 @@ export default function VideoSettings() {
 
           <Monitor
             size={17}
-            className="text-indigo-400"
+            className="text-blue-500"
           />
 
           Video
@@ -171,7 +171,7 @@ export default function VideoSettings() {
 
           <Volume2
             size={17}
-            className="text-indigo-400"
+            className="text-blue-500"
           />
 
           Audio

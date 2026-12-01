@@ -6,7 +6,7 @@ import { ShieldCheck, HardDrive } from "lucide-react";
 
 import Sidebar from "./components/Sidebar";
 import ConverterScreen from "./screens/ConverterScreen";
-import { PDFToolsScreen, SettingsScreen } from "./screens/lazyScreens";
+import { PDFToolsScreen, SettingsScreen, InfoScreen } from "./screens/lazyScreens";
 import usePDFAutosave from "./hooks/usePDFAutosave";
 
 export default function App() {
@@ -48,6 +48,12 @@ export default function App() {
           {screen === "settings" && (
             <div className="h-full overflow-y-auto">
               <SettingsScreen />
+            </div>
+          )}
+
+          {screen === "info" && (
+            <div className="h-full overflow-y-auto">
+              <InfoScreen version={version} />
             </div>
           )}
 

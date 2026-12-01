@@ -107,7 +107,7 @@ export default function PageThumbnail({
 
             className={`rounded-lg border p-2 ${
                 active
-                    ? "border-indigo-500 bg-indigo-500/10"
+                    ? "border-blue-500 bg-blue-500/10"
                     : "border-border bg-surface"
             }`}
         >

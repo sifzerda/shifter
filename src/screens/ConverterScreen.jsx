@@ -54,60 +54,27 @@ const categories = {
 };
 
 export default function ConverterScreen() {
-    const category = useConverterStore(
-        (s) => s.category
-    );
-
-    const allFiles = useConverterStore(
-        (s) => s.files
-    );
-
-    const outputFolder = useConverterStore(
-        (s) => s.outputFolder
-    );
-
-    const setOutputFolder = useConverterStore(
-        (s) => s.setOutputFolder
-    );
-
-    const isConverting = useConverterStore(
-        (s) => s.isConverting
-    );
-
+    const category = useConverterStore((s) => s.category);
+    const allFiles = useConverterStore((s) => s.files);
+    const outputFolder = useConverterStore((s) => s.outputFolder);
+    const setOutputFolder = useConverterStore((s) => s.setOutputFolder);
+    const isConverting = useConverterStore((s) => s.isConverting);
     const [error, setError] = useState("");
+    const { title, description, Icon } = categories[category];
+    const files = allFiles.filter((file) => file.category === category);
 
-    const { title, description, Icon } =
-        categories[category];
+    const pendingCount = files.filter((file) => file.status === STATUS.PENDING || file.status === STATUS.FAILED).length;
+    const completedCount = files.filter((file) => file.status === STATUS.COMPLETED).length;
 
-    const files = allFiles.filter(
-        (file) => file.category === category
-    );
+    const available = AVAILABLE_CONVERTERS.includes(category);
 
-    const pendingCount = files.filter(
-        (file) =>
-            file.status === STATUS.PENDING ||
-            file.status === STATUS.FAILED
-    ).length;
-
-    const completedCount = files.filter(
-        (file) => file.status === STATUS.COMPLETED
-    ).length;
-
-    const available =
-        AVAILABLE_CONVERTERS.includes(category);
-
-    const canConvert =
-        available &&
-        !isConverting &&
-        Boolean(outputFolder) &&
-        pendingCount > 0;
+    const canConvert = available && !isConverting && Boolean(outputFolder) && pendingCount > 0;
 
     async function handleOutputFolder() {
         setError("");
 
         try {
-            const folder =
-                await window.electronAPI.selectOutputFolder();
+            const folder = await window.electronAPI.selectOutputFolder();
 
             if (folder) setOutputFolder(folder);
         } catch (error) {
@@ -130,7 +97,7 @@ export default function ConverterScreen() {
 
             <header className="flex items-center gap-4">
 
-                <div className="rounded-xl bg-accent/15 p-3 text-indigo-400">
+                <div className="rounded-xl bg-accent/15 p-3 text-blue-500">
                     <Icon size={30} />
                 </div>
 
@@ -173,8 +140,7 @@ export default function ConverterScreen() {
                         </p>
 
                         <p className="mt-1 truncate text-xs text-zinc-500">
-                            {outputFolder ||
-                                "Select a destination folder"}
+                            {outputFolder || "Select a destination folder"}
                         </p>
 
                     </div>

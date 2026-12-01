@@ -39,8 +39,8 @@
   --color-panel: #18181b;
   --color-surface: #27272a;
   --color-border: #3f3f46;
-  --color-accent: #6366f1;
-  --color-accent-hover: #818cf8;
+  --color-accent: #0073FF;
+  --color-accent-hover: #06b6d4;  
 }
 
 :root {

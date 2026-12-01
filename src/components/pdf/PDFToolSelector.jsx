@@ -58,13 +58,13 @@ export default function PDFToolSelector() {
                             onClick={() => setActiveTool(id)}
                             className={`rounded-xl border p-4 text-left transition-colors disabled:opacity-50 ${
                                 active
-                                    ? "border-indigo-500 bg-indigo-500/10"
+                                    ? "border-blue-500 bg-blue-500/10"
                                     : "border-border bg-panel hover:border-zinc-500"
                             }`}
                         >
                             <Icon
                                 size={24}
-                                className="mb-3 text-indigo-400"
+                                className="mb-3 text-blue-500"
                             />
 
                             <h3 className="text-sm font-semibold">

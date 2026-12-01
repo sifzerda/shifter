@@ -57,7 +57,7 @@ export default function PageCanvas({
 
                         <LoaderCircle
                             size={30}
-                            className="animate-spin text-indigo-500"
+                            className="animate-spin text-blue-500"
                         />
 
                     </div>

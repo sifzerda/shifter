@@ -13,7 +13,7 @@ export default function ImagePDFSettings() {
 
   return <div className="space-y-4 border-t border-border pt-5">
     <h3 className="flex items-center gap-2 text-sm font-semibold">
-      <FileText size={18} className="text-indigo-400" /> PDF output settings
+      <FileText size={18} className="text-blue-500" /> PDF output settings
     </h3>
     <div className="grid grid-cols-2 gap-4">
       <SelectField label="Page size" value={settings.pdfPageSize} options={PAGE_SIZES}

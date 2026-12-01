@@ -70,7 +70,7 @@ export default function PDFFileList() {
 
                     <Icon
                         size={23}
-                        className="shrink-0 text-indigo-400"
+                        className="shrink-0 text-blue-500"
                     />
 
                     <div className="min-w-0 flex-1">

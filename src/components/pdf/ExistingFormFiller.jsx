@@ -56,7 +56,7 @@ export default function ExistingFormFiller({ disabled }) {
         {expanded && <div className="space-y-3">
             <p className="text-sm text-zinc-400">Fill existing AcroForm fields and save a separate interactive PDF. Signed PDFs and XFA forms are not supported.</p>
             <fieldset disabled={busy || disabled} className="space-y-3 disabled:opacity-50">
-                <button type="button" className="rounded bg-indigo-600 px-4 py-2 text-white" onClick={open}>{busy ? "Working…" : "Choose PDF form"}</button>
+                <button type="button" className="rounded bg-blue-600 px-4 py-2 text-white" onClick={open}>{busy ? "Working…" : "Choose PDF form"}</button>
                 {document && <>
                     <div className="flex items-center justify-between gap-2"><strong className="break-all">{document.name}</strong><button type="button" className="underline" onClick={close}>Close</button></div>
                     {!document.fields.length && <p>No supported interactive fields found. Use the PDF editor for static or scanned forms.</p>}
@@ -67,7 +67,7 @@ export default function ExistingFormFiller({ disabled }) {
                             </label>
                         </fieldset>)}
                     </div>
-                    <button type="button" disabled={!changes.size} onClick={save} className="rounded bg-indigo-600 px-4 py-2 text-white disabled:opacity-50">Save filled PDF</button>
+                    <button type="button" disabled={!changes.size} onClick={save} className="rounded bg-blue-600 px-4 py-2 text-white disabled:opacity-50">Save filled PDF</button>
                 </>}
             </fieldset>
             {error && <p role="alert" className="text-sm text-red-400">{error}</p>}

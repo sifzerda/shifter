@@ -13,7 +13,7 @@ export default function PDFImageSettings() {
 
   return <div className="space-y-4 border-t border-border pt-5">
     <h3 className="flex items-center gap-2 text-sm font-semibold">
-      <Image size={18} className="text-indigo-400" /> PDF image rendering
+      <Image size={18} className="text-blue-500" /> PDF image rendering
     </h3>
     <SelectField label="Rendering resolution" value={settings.renderDpi} options={DPI_OPTIONS}
       onChange={(value) => update({ renderDpi: Number(value) })} />

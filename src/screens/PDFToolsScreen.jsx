@@ -33,41 +33,15 @@ function PDFQuickTools({
     onOpenEditor,
     document,
 }) {
-    const tool = usePDFStore(
-        (state) => state.activeTool
-    );
-
-    const workspace = usePDFStore(
-        (state) => state.workspaces[tool]
-    );
-
-    const outputFolder = usePDFStore(
-        (state) => state.outputFolder
-    );
-
-    const isProcessing = usePDFStore(
-        (state) => state.isProcessing
-    );
-
-    const isConverting = useConverterStore(
-        (state) => state.isConverting
-    );
-
-    const addFiles = usePDFStore(
-        (state) => state.addFiles
-    );
-
-    const setOutputFolder = usePDFStore(
-        (state) => state.setOutputFolder
-    );
-
-    const updateWorkspace = usePDFStore(
-        (state) => state.updateWorkspace
-    );
-
-    const clearWorkspace = usePDFStore(
-        (state) => state.clearWorkspace
-    );
+    const tool = usePDFStore((state) => state.activeTool);
+    const workspace = usePDFStore((state) => state.workspaces[tool]);
+    const outputFolder = usePDFStore((state) => state.outputFolder);
+    const isProcessing = usePDFStore((state) => state.isProcessing);
+    const isConverting = useConverterStore((state) => state.isConverting);
+    const addFiles = usePDFStore((state) => state.addFiles);
+    const setOutputFolder = usePDFStore((state) => state.setOutputFolder);
+    const updateWorkspace = usePDFStore((state) => state.updateWorkspace);
+    const clearWorkspace = usePDFStore((state) => state.clearWorkspace);
 
     const config = PDF_TOOL_CONFIG[tool];
 
@@ -83,10 +57,7 @@ function PDFQuickTools({
 
     async function selectFiles() {
         try {
-            const files =
-                await window.electronAPI.selectPDFFiles(
-                    tool
-                );
+            const files = await window.electronAPI.selectPDFFiles(tool);
 
             if (files.length) {
                 addFiles(
@@ -154,11 +125,11 @@ function PDFQuickTools({
 
             <header className="flex items-center gap-4">
 
-                <div className="rounded-xl bg-indigo-500/10 p-3">
+                <div className="rounded-xl bg-blue-500/10 p-3">
 
                     <FilePenLine
                         size={28}
-                        className="text-indigo-400"
+                        className="text-blue-500"
                     />
 
                 </div>
@@ -184,14 +155,14 @@ function PDFQuickTools({
 
                 onClick={onOpenEditor}
 
-                className="flex w-full items-center gap-5 rounded-xl border border-indigo-500/40 bg-indigo-500/10 p-5 text-left transition-colors hover:bg-indigo-500/15 disabled:opacity-50"
+                className="flex w-full items-center gap-5 rounded-xl border border-blue-500/40 bg-blue-500/10 p-5 text-left transition-colors hover:bg-blue-500/15 disabled:opacity-50"
             >
 
-                <div className="rounded-xl bg-indigo-500/15 p-3">
+                <div className="rounded-xl bg-blue-500/15 p-3">
 
                     <FilePenLine
                         size={30}
-                        className="text-indigo-400"
+                        className="text-blue-500"
                     />
 
                 </div>
@@ -210,7 +181,7 @@ function PDFQuickTools({
 
                 </div>
 
-                <span className="text-sm text-indigo-400">
+                <span className="text-sm text-blue-500">
                     {document ? "Resume editing" : "Open editor"}
                 </span>
 
@@ -241,12 +212,12 @@ function PDFQuickTools({
                 type="button"
                 disabled={busy}
                 onClick={selectFiles}
-                className="flex w-full flex-col items-center gap-3 rounded-xl border-2 border-dashed border-border bg-panel p-8 hover:border-indigo-500 disabled:opacity-50"
+                className="flex w-full flex-col items-center gap-3 rounded-xl border-2 border-dashed border-border bg-panel p-8 hover:border-blue-500 disabled:opacity-50"
             >
 
                 <FilePlus
                     size={30}
-                    className="text-indigo-400"
+                    className="text-blue-500"
                 />
 
                 <span className="font-medium">
@@ -273,7 +244,7 @@ function PDFQuickTools({
 
                 <FolderOpen
                     size={24}
-                    className="shrink-0 text-indigo-400"
+                    className="shrink-0 text-blue-500"
                 />
 
                 <div className="min-w-0 flex-1">
@@ -295,7 +266,7 @@ function PDFQuickTools({
                     type="button"
                     disabled={busy}
                     onClick={selectOutputFolder}
-                    className="rounded-lg border border-border bg-surface px-4 py-2 text-sm hover:border-indigo-500 disabled:opacity-50"
+                    className="rounded-lg border border-border bg-surface px-4 py-2 text-sm hover:border-blue-500 disabled:opacity-50"
                 >
                     Browse
                 </button>
@@ -337,7 +308,7 @@ function PDFQuickTools({
                     <div className="h-2 overflow-hidden rounded-full bg-surface">
 
                         <div
-                            className="h-full rounded-full bg-indigo-500 transition-all"
+                            className="h-full rounded-full bg-blue-500 transition-all"
                             style={{
                                 width: `${workspace.progress}%`,
                             }}
@@ -356,7 +327,7 @@ function PDFQuickTools({
                     type="button"
                     disabled={!canExecute}
                     onClick={execute}
-                    className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 font-medium text-white hover:bg-indigo-500 disabled:opacity-40"
+                    className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 font-medium text-white hover:bg-blue-500 disabled:opacity-40"
                 >
 
                     {isProcessing ? (
@@ -421,7 +392,7 @@ function PDFQuickTools({
 
                                 <FileText
                                     size={22}
-                                    className="text-indigo-400"
+                                    className="text-blue-500"
                                 />
 
                                 <div className="min-w-0 flex-1">

@@ -8,7 +8,7 @@ export default function SettingsScreen() {
 
       <header className="flex items-center gap-4">
 
-        <Settings size={30} className="text-indigo-400" />
+        <Settings size={30} className="text-blue-500" />
 
         <div>
           <h1 className="text-2xl font-bold">Settings</h1>

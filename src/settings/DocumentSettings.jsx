@@ -117,7 +117,7 @@ export default function DocumentSettings() {
 
           <h3 className="flex items-center gap-2 text-sm font-semibold">
 
-            <Printer size={18} className="text-indigo-400" />PDF generation</h3>
+            <Printer size={18} className="text-blue-500" />PDF generation</h3>
 
           <div className="grid grid-cols-2 gap-4">
 
@@ -176,7 +176,7 @@ export default function DocumentSettings() {
 
             <FileText
               size={18}
-              className="text-indigo-400"
+              className="text-blue-500"
             />
 
             PDF extraction

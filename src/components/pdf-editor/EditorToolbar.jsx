@@ -104,7 +104,7 @@ function ToolButton({
             aria-label={label}
 
             className={`flex min-w-14 flex-col items-center gap-1 rounded-lg px-3 py-2 text-xs transition-colors ${active
-                ? "bg-indigo-500/15 text-indigo-400"
+                ? "bg-blue-500/15 text-blue-500"
                 : "text-zinc-400 hover:bg-surface hover:text-white"
                 } disabled:cursor-not-allowed disabled:opacity-30`}
         >

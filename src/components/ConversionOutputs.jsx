@@ -33,7 +33,7 @@ export default function ConversionOutputs({
 
         <Files
           size={17}
-          className="text-indigo-400"
+          className="text-blue-500"
         />
 
         <span className="flex-1 text-left">
@@ -64,7 +64,7 @@ export default function ConversionOutputs({
 
               <FileImage
                 size={18}
-                className="shrink-0 text-indigo-400"
+                className="shrink-0 text-blue-500"
               />
 
               <div className="min-w-0 flex-1">

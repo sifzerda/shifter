@@ -62,7 +62,7 @@ export default function CertificateSigning({ disabled }) {
                     </label>
                     <p className="text-xs text-amber-400">The signature box may cover existing content. Choose an empty corner. Rotated pages are not supported for visible signing.</p>
                 </div>}
-                <button type="submit" className="rounded bg-indigo-600 px-4 py-2 text-white">{busy ? "Signing…" : "Choose files and sign"}</button>
+                <button type="submit" className="rounded bg-blue-600 px-4 py-2 text-white">{busy ? "Signing…" : "Choose files and sign"}</button>
             </fieldset>
             {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
             {output && <div className="space-y-2 text-sm"><p role="status">Signed copy saved: {output.name}</p><button type="button" className="underline" onClick={async () => { try { await window.electronAPI.openPDFEditorOutput(output.path); } catch (err) { setError(err.message || String(err)); } }}>Open signed PDF</button></div>}

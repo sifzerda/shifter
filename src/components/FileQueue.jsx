@@ -40,7 +40,7 @@ const statusConfig = {
     converting: {
         Icon: LoaderCircle,
         label: "Converting",
-        color: "text-indigo-400",
+        color: "text-blue-500",
     },
     completed: {
         Icon: CheckCircle2,
@@ -143,7 +143,7 @@ const FileRow = memo(function FileRow({ file, isConverting }) {
                 <div className="rounded-lg bg-surface p-3">
                     <Icon
                         size={22}
-                        className="text-indigo-400"
+                        className="text-blue-500"
                     />
                 </div>
 

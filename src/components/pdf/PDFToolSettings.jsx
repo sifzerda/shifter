@@ -44,7 +44,7 @@ export default function PDFToolSettings() {
 
                 <SlidersHorizontal
                     size={20}
-                    className="text-indigo-400"
+                    className="text-blue-500"
                 />
 
                 <h3 className="font-semibold">
@@ -136,7 +136,7 @@ export default function PDFToolSettings() {
                                     }
                                     className={`rounded-lg border p-3 text-sm ${
                                         settings.rotation === rotation
-                                            ? "border-indigo-500 bg-indigo-500/10"
+                                            ? "border-blue-500 bg-blue-500/10"
                                             : "border-border bg-surface"
                                     }`}
                                 >
