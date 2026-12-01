@@ -1,6 +1,7 @@
 // src/screens/ConverterScreen.jsx
 
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
+import LoadingPanel from "../components/LoadingPanel";
 
 import {
     Image,
@@ -14,13 +15,13 @@ import {
 
 import FileDropzone from "../components/FileDropzone";
 import FileQueue from "../components/FileQueue";
-import ImageSettings from "../settings/ImageSettings";
-import AudioSettings from "../settings/AudioSettings";
-import VideoSettings from "../settings/VideoSettings";
+const ImageSettings = lazy(() => import("../settings/ImageSettings"));
+const AudioSettings = lazy(() => import("../settings/AudioSettings"));
+const VideoSettings = lazy(() => import("../settings/VideoSettings"));
 import useConverterStore, { STATUS } from "../store/useConverterStore";
 import { AVAILABLE_CONVERTERS } from "../../shared/formats";
 import { convertCategory } from "../services/conversionService";
-import DocumentSettings from "../settings/DocumentSettings";
+const DocumentSettings = lazy(() => import("../settings/DocumentSettings"));
 
 const categories = {
     image: {
@@ -149,10 +150,12 @@ export default function ConverterScreen() {
 
             <FileQueue />
 
-            {category === "image" && <ImageSettings />}
-            {category === "audio" && <AudioSettings />}
-            {category === "video" && <VideoSettings />}
-            {category === "document" && <DocumentSettings />}
+            <Suspense fallback={<LoadingPanel />}>
+                {category === "image" && <ImageSettings />}
+                {category === "audio" && <AudioSettings />}
+                {category === "video" && <VideoSettings />}
+                {category === "document" && <DocumentSettings />}
+            </Suspense>
 
             <div className="mt-auto space-y-4">
 

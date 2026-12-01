@@ -1,8 +1,7 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { getPageRange } = require('../utils/pageRange.cjs');
-const { withReservedOutput } = require('../utils/outputPath.cjs');
-const { assertSafeRewrite } = require('./signatureProtection.cjs');
+const { loadRewritePDF, saveRewritePDF } = require("./rewritePDF.cjs");
 const { assertFontCoverage } = require('./editor/fontCoverage.cjs');
 
 const FONTS = { Helvetica: 'Helvetica', Times: 'Times-Roman', Courier: 'Courier', 'Noto Sans': 'NotoSans-Regular.ttf' };
@@ -54,13 +53,8 @@ function placement(crop, media, rotation, width, ascent, descent, margin, align,
 }
 
 async function headerFooterPDF({ inputPaths, outputFolder, settings = {}, onProgress = () => {} }) {
-    if (inputPaths.length !== 1) throw new Error('Select exactly one PDF document.');
     const config = validateSettings(settings);
-    const input = inputPaths[0];
-    const bytes = await fs.readFile(input);
-    const lib = require('pdf-lib');
-    const pdf = await lib.PDFDocument.load(bytes, { updateMetadata: false, throwOnInvalidObject: true });
-    assertSafeRewrite(pdf, lib, { bytes, rejectXFA: true });
+    const { input, lib, pdf } = await loadRewritePDF(inputPaths);
     const pages = pdf.getPages();
     const { first, last } = getPageRange(settings, pages.length);
     let source = FONTS[config.font];
@@ -90,11 +84,8 @@ async function headerFooterPDF({ inputPaths, outputFolder, settings = {}, onProg
         onProgress(10 + 70 * (index - first + 2) / (last - first + 1));
     }
     const result = await pdf.save({ updateFieldAppearances: false, addDefaultPage: false });
-    const filename = settings.filename || `${path.parse(input).name}-numbered`;
-    return [await withReservedOutput(path.join(outputFolder, `${filename}.pdf`), outputFolder, 'pdf', async output => {
-        await fs.writeFile(output, result);
-        return { path: output, name: path.basename(output), size: result.length, pageCount: pages.length };
-    })];
+    return saveRewritePDF({ input, outputFolder, settings, suffix: "numbered",
+        bytes: result, pageCount: pages.length });
 }
 
 module.exports = { validateSettings, expandText, placement, headerFooterPDF };

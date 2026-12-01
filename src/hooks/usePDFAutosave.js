@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import usePDFEditorStore from "../store/usePDFEditorStore";
-import { getProjectSnapshot } from "../services/pdfEditorService";
+import { getProjectSnapshot } from "../utils/projectSnapshot";
 
 export default function usePDFAutosave() {
     const [status, setStatus] = useState("");

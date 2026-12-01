@@ -1,9 +1,10 @@
 // src/screens/PDFToolsScreen.jsx
 
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
+import LoadingPanel from "../components/LoadingPanel";
 import ExistingFormFiller from "../components/pdf/ExistingFormFiller";
 import CertificateSigning from "../components/pdf/CertificateSigning";
-import PDFEditorScreen from "./PDFEditorScreen";
+const PDFEditorScreen = lazy(() => import("./PDFEditorScreen"));
 import usePDFEditorStore from "../store/usePDFEditorStore";
 
 import {
@@ -498,9 +499,9 @@ export default function PDFToolsScreen() {
 
     if (mode === "editor") {
         return (
-            <PDFEditorScreen
-                onBack={() => setMode("tools")}
-            />
+            <Suspense fallback={<LoadingPanel />}>
+                <PDFEditorScreen onBack={() => setMode("tools")} />
+            </Suspense>
         );
     }
 

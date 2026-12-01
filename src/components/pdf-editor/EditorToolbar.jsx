@@ -23,8 +23,9 @@ import {
     BringToFront,
     SendToBack,
 } from "lucide-react";
-import { useState } from "react";
-import SignatureDialog from "./SignatureDialog";
+import { lazy, Suspense, useState } from "react";
+import LoadingPanel from "../LoadingPanel";
+const SignatureDialog = lazy(() => import("./SignatureDialog"));
 import { selectEditorImage } from "../../services/pdfEditorService";
 import usePDFEditorStore from "../../store/usePDFEditorStore";
 
@@ -319,11 +320,9 @@ export default function EditorToolbar() {
             />
 
             {signatureOpen && (
-                <SignatureDialog
-                    onClose={() =>
-                        setSignatureOpen(false)
-                    }
-                />
+                <Suspense fallback={<LoadingPanel />}>
+                    <SignatureDialog onClose={() => setSignatureOpen(false)} />
+                </Suspense>
             )}
 
         </div>

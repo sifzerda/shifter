@@ -3,6 +3,7 @@
 import { getDocument, GlobalWorkerOptions } from "pdfjs-dist";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import usePDFEditorStore from "../store/usePDFEditorStore";
+import { getProjectSnapshot } from "../utils/projectSnapshot";
 
 GlobalWorkerOptions.workerSrc = workerUrl;
 
@@ -207,12 +208,6 @@ export async function savePDFDocument() {
     } finally {
         state.setSaving(false);
     }
-}
-
-export function getProjectSnapshot(state) {
-    const ids = new Set(state.objects.map(object => object.assetId).filter(Boolean));
-    return { documentId: state.document.id, pages: state.pages, objects: state.objects,
-        assets: [...ids].map(id => state.assets[id]), activePageId: state.activePageId };
 }
 
 export async function savePDFProject(saveAs = false) {

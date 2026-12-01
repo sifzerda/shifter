@@ -12,6 +12,7 @@ files:
   - shared/**/*
   - resources/fonts/**/*
   - package.json
+  - THIRD_PARTY_NOTICES.md
 
 asar: true
 

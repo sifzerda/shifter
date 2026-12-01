@@ -6,8 +6,7 @@ import { ShieldCheck, HardDrive } from "lucide-react";
 
 import Sidebar from "./components/Sidebar";
 import ConverterScreen from "./screens/ConverterScreen";
-import SettingsScreen from "./screens/SettingsScreen";
-import PDFToolsScreen from "./screens/PDFToolsScreen";
+import { PDFToolsScreen, SettingsScreen } from "./screens/lazyScreens";
 import usePDFAutosave from "./hooks/usePDFAutosave";
 
 export default function App() {

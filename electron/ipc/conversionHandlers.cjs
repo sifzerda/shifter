@@ -2,21 +2,17 @@
 
 const { createHandlerRegistrar, requireAuthorized, registerOutputHandlers, progressReporter } = require("./ipcHelpers.cjs");
 const path = require("node:path");
-const { convertAudio } = require("../converters/audio/audioConverter.cjs");
-const { convertImage } = require("../converters/images/imageConverter.cjs");
-const { convertVideo } = require("../converters/video/videoConverter.cjs");
 const selectedFiles = new Set();
 const selectedFolders = new Set();
 const convertedFiles = new Set();
 
-const { convertDocument } = require("../converters/documents/documentConverter.cjs");
 const { isPandocAvailable } = require("../utils/pandocPath.cjs");
 
 const converters = {
-    image: convertImage,
-    audio: convertAudio,
-    video: convertVideo,
-    document: convertDocument,
+    image: (request) => require("../converters/images/imageConverter.cjs").convertImage(request),
+    audio: (request) => require("../converters/audio/audioConverter.cjs").convertAudio(request),
+    video: (request) => require("../converters/video/videoConverter.cjs").convertVideo(request),
+    document: (request) => require("../converters/documents/documentConverter.cjs").convertDocument(request),
 };
 
 function authorizeFiles(files) {

@@ -8,39 +8,15 @@ const {
 const fs = require("node:fs/promises");
 const path = require("node:path");
 
-const {
-    mergePDF,
-} = require("../pdf/mergePDF.cjs");
-
-const {
-    splitPDF,
-} = require("../pdf/splitPDF.cjs");
-
-const {
-    rotatePDF,
-} = require("../pdf/rotatePDF.cjs");
-
-const {
-    combineImages,
-} = require("../pdf/combineImages.cjs");
-
-const { compressPDF } = require("../pdf/compressPDF.cjs");
-
-const { cropPDF } = require("../pdf/cropPDF.cjs");
-
-const { headerFooterPDF } = require("../pdf/headerFooterPDF.cjs");
-
-const { ocrPDF } = require("../pdf/ocrPDF.cjs");
-
 const OPERATIONS = {
-    ocr: ocrPDF,
-    headerFooter: headerFooterPDF,
-    crop: cropPDF,
-    compress: compressPDF,
-    merge: mergePDF,
-    split: splitPDF,
-    rotate: rotatePDF,
-    images: combineImages,
+    ocr: (request) => require("../pdf/ocrPDF.cjs").ocrPDF(request),
+    headerFooter: (request) => require("../pdf/headerFooterPDF.cjs").headerFooterPDF(request),
+    crop: (request) => require("../pdf/cropPDF.cjs").cropPDF(request),
+    compress: (request) => require("../pdf/compressPDF.cjs").compressPDF(request),
+    merge: (request) => require("../pdf/mergePDF.cjs").mergePDF(request),
+    split: (request) => require("../pdf/splitPDF.cjs").splitPDF(request),
+    rotate: (request) => require("../pdf/rotatePDF.cjs").rotatePDF(request),
+    images: (request) => require("../pdf/combineImages.cjs").combineImages(request),
 };
 
 const MAX_TOTAL_SIZE =

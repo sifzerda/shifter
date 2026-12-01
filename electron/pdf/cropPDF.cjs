@@ -1,8 +1,5 @@
-const fs = require('node:fs/promises');
-const path = require('node:path');
 const { getPageRange } = require('../utils/pageRange.cjs');
-const { withReservedOutput } = require('../utils/outputPath.cjs');
-const { assertSafeRewrite } = require('./signatureProtection.cjs');
+const { loadRewritePDF, saveRewritePDF } = require("./rewritePDF.cjs");
 
 function cropBox(box, media, rotation, settings = {}) {
     const margins = ['Top', 'Right', 'Bottom', 'Left'].map(side => {
@@ -26,12 +23,7 @@ function cropBox(box, media, rotation, settings = {}) {
 }
 
 async function cropPDF({ inputPaths, outputFolder, settings = {}, onProgress = () => {} }) {
-    if (inputPaths.length !== 1) throw new Error('Select exactly one PDF document.');
-    const input = inputPaths[0];
-    const bytes = await fs.readFile(input);
-    const lib = require('pdf-lib');
-    const pdf = await lib.PDFDocument.load(bytes, { updateMetadata: false, throwOnInvalidObject: true });
-    assertSafeRewrite(pdf, lib, { bytes, rejectXFA: true });
+    const { input, lib, pdf } = await loadRewritePDF(inputPaths);
     const pages = pdf.getPages();
     const { first, last } = getPageRange(settings, pages.length);
     for (let index = first - 1; index < last; index++) {
@@ -48,11 +40,8 @@ async function cropPDF({ inputPaths, outputFolder, settings = {}, onProgress = (
         onProgress(10 + 70 * (index - first + 2) / (last - first + 1));
     }
     const result = await pdf.save({ updateFieldAppearances: false, addDefaultPage: false });
-    const filename = settings.filename || `${path.parse(input).name}-cropped`;
-    return [await withReservedOutput(path.join(outputFolder, `${filename}.pdf`), outputFolder, 'pdf', async output => {
-        await fs.writeFile(output, result);
-        return { path: output, name: path.basename(output), size: result.length, pageCount: pages.length };
-    })];
+    return saveRewritePDF({ input, outputFolder, settings, suffix: "cropped",
+        bytes: result, pageCount: pages.length });
 }
 
 module.exports = { cropBox, cropPDF };

@@ -4,6 +4,7 @@ import { create } from "zustand";
 
 import {
     PDF_TOOLS,
+    PDF_TOOL_CONFIG,
     DEFAULT_PDF_SETTINGS,
 } from "../../shared/pdfTools";
 
@@ -28,16 +29,9 @@ const usePDFStore = create((set) => ({
     outputFolder: null,
     isProcessing: false,
 
-    workspaces: {
-        merge: createWorkspace(),
-        split: createWorkspace(),
-        images: createWorkspace(),
-        rotate: createWorkspace(),
-        compress: createWorkspace(),
-        crop: createWorkspace(),
-        headerFooter: createWorkspace(),
-        ocr: createWorkspace(),
-    },
+    workspaces: Object.fromEntries(
+        Object.keys(PDF_TOOL_CONFIG).map(tool => [tool, createWorkspace()])
+    ),
 
     setActiveTool: (activeTool) =>
         set({ activeTool }),

@@ -3,11 +3,9 @@
 const { IMAGE_EXTENSIONS, createHandlerRegistrar, registerOutputHandlers, pickFiles } = require("./ipcHelpers.cjs");
 
 const { app, dialog } = require("electron");
-const { prepareImage } = require("../pdf/editor/prepareImage.cjs");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const { randomUUID } = require("node:crypto");
-const { exportPDF } = require("../pdf/editor/exportPDF.cjs");
 
 const { createSignatureLibrary } = require("../pdf/editor/signatureLibrary.cjs");
 
@@ -238,7 +236,7 @@ function registerPDFEditorHandlers(
             if (!selected) return null;
             const filePath = await fs.realpath(selected);
 
-            return prepareImage(filePath);
+            return require("../pdf/editor/prepareImage.cjs").prepareImage(filePath);
         }
     );
 
@@ -286,7 +284,7 @@ function registerPDFEditorHandlers(
                     outputPath += ".pdf";
                 }
 
-                const output = await exportPDF({
+                const output = await require("../pdf/editor/exportPDF.cjs").exportPDF({
                     sourceBytes: source.bytes,
                     outputPath,
                     pages: request.pages,
