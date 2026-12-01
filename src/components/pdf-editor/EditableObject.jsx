@@ -326,6 +326,16 @@ function EditableObject({
                 />
             )}
 
+            {current.type === "ink" && (
+                <div className="h-full w-full cursor-move" onPointerDown={event => startInteraction(event, "move")} {...interactionHandlers}>
+                    <svg width="100%" height="100%" viewBox={`0 0 ${current.width} ${current.height}`} className="pointer-events-none block overflow-visible">
+                        <polyline points={current.points.map(([x,y]) => `${x * current.width},${y * current.height}`).join(" ")}
+                            fill="none" stroke={current.color} strokeWidth={current.thickness} strokeOpacity={current.opacity}
+                            strokeLinecap="round" strokeLinejoin="miter" />
+                    </svg>
+                </div>
+            )}
+
             {/* Check and cross objects */}
 
             {["check", "cross"].includes(current.type) && (

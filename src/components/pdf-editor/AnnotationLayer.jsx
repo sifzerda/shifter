@@ -6,6 +6,7 @@ import usePDFEditorStore from "../../store/usePDFEditorStore";
 import { createEditorObject } from "../../utils/createEditorObject";
 import { getPointerPosition, constrainObject, createRectangle } from "../../utils/editorGeometry";
 import EditableObject from "./EditableObject";
+import { appendInkPoint, createInkObject } from "../../utils/inkGeometry";
 
 const INSERT_TOOLS = new Set([
     "text",
@@ -23,6 +24,8 @@ export default function AnnotationLayer({
 }) {
     const surfaceRef = useRef(null);
     const highlightStart = useRef(null);
+    const inkSession = useRef(null);
+    const [inkDraft, setInkDraft] = useState(null);
     const [highlightDraft, setHighlightDraft] = useState(null);
     const pageObjects = usePDFEditorStore(useShallow(
         (state) => state.objects.filter((object) => object.pageId === pageId)
@@ -34,6 +37,7 @@ export default function AnnotationLayer({
     const setSelectedObject = usePDFEditorStore((state) => state.setSelectedObject);
     const setActiveTool = usePDFEditorStore((state) => state.setActiveTool);
     const addObject = usePDFEditorStore((state) => state.addObject);
+    const addObjects = usePDFEditorStore((state) => state.addObjects);
     const updateObject = usePDFEditorStore((state) => state.updateObject);
     const isSaving = usePDFEditorStore((state) => state.isSaving);
     const isLoading = usePDFEditorStore((state) => state.isLoading);
@@ -88,6 +92,18 @@ export default function AnnotationLayer({
             return;
         }
 
+        if (activeTool === "ink") {
+            if (inkSession.current) return;
+            event.preventDefault();
+            const points = [];
+            appendInkPoint(points, getPointerPosition(event, surfaceRef.current, geometry), geometry);
+            inkSession.current = { pointerId: event.pointerId, points, settings, pageId };
+            setInkDraft({ points: [...points], settings });
+            setSelectedObject(null);
+            event.currentTarget.setPointerCapture(event.pointerId);
+            return;
+        }
+
         if (!INSERT_TOOLS.has(activeTool)) {
             return;
         }
@@ -115,6 +131,17 @@ export default function AnnotationLayer({
     }
 
     function handlePointerMove(event) {
+        const ink = inkSession.current;
+        if (ink) {
+            if (ink.pointerId !== event.pointerId || disabled || activeTool !== "ink" || ink.pageId !== pageId) return;
+            const samples = event.nativeEvent?.getCoalescedEvents?.() || [];
+            let changed = false;
+            for (const sample of samples.length ? samples : [event]) {
+                changed = appendInkPoint(ink.points, getPointerPosition(sample, surfaceRef.current, geometry), geometry) || changed;
+            }
+            if (changed) setInkDraft({ points: [...ink.points], settings: ink.settings });
+            return;
+        }
         if (!highlightStart.current) return;
 
         const position = getPointerPosition(event, surfaceRef.current, geometry);
@@ -123,6 +150,18 @@ export default function AnnotationLayer({
     }
 
     function handlePointerUp(event) {
+        const ink = inkSession.current;
+        if (ink) {
+            if (ink.pointerId !== event.pointerId) return;
+            inkSession.current = null;
+            setInkDraft(null);
+            if (!disabled && activeTool === "ink" && ink.pageId === pageId) {
+                appendInkPoint(ink.points, getPointerPosition(event, surfaceRef.current, geometry), geometry);
+                const object = createInkObject(ink.points, pageId, geometry, ink.settings);
+                if (object) addObjects([object]);
+            }
+            return;
+        }
         if (!highlightStart.current) return;
 
         const position = getPointerPosition(event, surfaceRef.current, geometry);
@@ -142,6 +181,8 @@ export default function AnnotationLayer({
     }
 
     function cancelHighlight() {
+        inkSession.current = null;
+        setInkDraft(null);
         highlightStart.current = null;
         setHighlightDraft(null);
     }
@@ -190,6 +231,7 @@ export default function AnnotationLayer({
                 }}
             >
 
+                <div style={{ pointerEvents: activeTool === "ink" ? "none" : undefined }}>
                 {pageObjects.map((object) => (
                     <EditableObject
                         key={object.id}
@@ -203,6 +245,14 @@ export default function AnnotationLayer({
                     />
                 ))}
 
+                </div>
+                {inkDraft && activeTool === "ink" && (
+                    <svg className="pointer-events-none absolute inset-0 overflow-visible" width={geometry.width} height={geometry.height} style={{ zIndex: 2 }}>
+                        <polyline points={inkDraft.points.map(p => p.join(",")).join(" ")} fill="none"
+                            stroke={inkDraft.settings.inkColor} strokeWidth={inkDraft.settings.inkThickness}
+                            strokeOpacity={inkDraft.settings.inkOpacity} strokeLinecap="round" strokeLinejoin="miter" />
+                    </svg>
+                )}
                 {highlightDraft && (
                     <div className="pointer-events-none absolute"
                         style={{

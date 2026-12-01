@@ -143,7 +143,17 @@ function FormProperties({ object }) {
     </>;
 }
 
+function InkProperties({ value, change }) {
+    return <>
+        <ColorField label="Pen colour" value={value("color", "inkColor")} onChange={change("color", "inkColor")} />
+        <RangeField label="Pen thickness" min={0.5} max={12} step={0.5} value={value("thickness", "inkThickness")}
+            onChange={change("thickness", "inkThickness")} display={`${value("thickness", "inkThickness")} pt`} />
+        <OpacityField value={value("opacity", "inkOpacity")} onChange={change("opacity", "inkOpacity")} />
+    </>;
+}
+
 const PANELS = {
+    ink: InkProperties,
     form: FormProperties,
     text: TextProperties,
     check: MarkProperties,

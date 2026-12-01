@@ -85,7 +85,9 @@ declare global {
         | "highlight"
         | "image"
         | "signature"
-        | "form";
+        | "form"
+        | "ink";
+        points?: [number, number][];
         fieldKind?: "text" | "multiline" | "checkbox" | "radio" | "dropdown" | "list";
         fieldName?: string;
         fieldValue?: string | boolean;

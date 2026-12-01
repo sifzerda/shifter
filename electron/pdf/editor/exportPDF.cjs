@@ -175,6 +175,7 @@ async function exportPDF({
     }
 
     require("./existingForms.cjs").assertUnsigned(source, require("pdf-lib"), sourceBytes);
+    require("./inkObject.cjs").validateInkBudget(objects);
     const hasFields = objects.some(o => o.type === "form");
     if (source.getForm().getFields().length) {
         throw new Error("This PDF contains existing form fields. Use Fill existing PDF forms in PDF Tools to preserve them.");

@@ -10,6 +10,7 @@ export const EDITOR_TOOLS = {
     IMAGE: "image",
     SIGNATURE: "signature",
     FORM: "form",
+    INK: "ink",
 };
 
 export const HIGHLIGHT_COLORS = [
@@ -38,6 +39,10 @@ export const DEFAULT_EDITOR_SETTINGS = {
 
     highlightColor: "#CEFF05",
     highlightOpacity: 0.4,
+
+    inkColor: "#000000",
+    inkThickness: 2,
+    inkOpacity: 1,
 
     imageOpacity: 1,
     lockAspectRatio: true,

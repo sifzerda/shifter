@@ -9,7 +9,8 @@ const MAX_PROJECT = 250 * 1024 * 1024;
 const PREFIX = 'data:image/png;base64,';
 const PNG = Buffer.from([137,80,78,71,13,10,26,10]);
 const { validateFormObject } = require('./formFields.cjs');
-const TYPES = new Set(['text','check','cross','highlight','image','signature','form']);
+const { validateInkBudget } = require('./inkObject.cjs');
+const TYPES = new Set(['text','check','cross','highlight','image','signature','form','ink']);
 const validId = value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(value) && !['__proto__','constructor','prototype'].includes(value);
 const finite = (value, min, max) => Number.isFinite(value) && value >= min && value <= max;
 function check(condition, message) { if (!condition) throw new Error(message); }
@@ -39,8 +40,9 @@ function validateState({ pages, objects, assets, activePageId }) {
         assetIds.add(a.id);
     }
     check(Array.isArray(objects) && objects.length <= 5000, 'Invalid project objects.');
+    validateInkBudget(objects);
     const ids = new Set();
-    const objectKeys = ['id','pageId','type','x','y','pdfLeft','pdfTop','width','height','rotation','color','opacity','text','fontFamily','fontSize','bold','italic','underline','alignment','thickness','assetId','aspectRatio','lockAspectRatio','fieldKind','fieldName','fieldValue','fieldOptions','required'];
+    const objectKeys = ['id','pageId','type','x','y','pdfLeft','pdfTop','width','height','rotation','color','opacity','text','fontFamily','fontSize','bold','italic','underline','alignment','thickness','assetId','aspectRatio','lockAspectRatio','fieldKind','fieldName','fieldValue','fieldOptions','required','points'];
     for (const o of objects) {
         check(o && validId(o.id) && !ids.has(o.id) && pageIds.has(o.pageId) && TYPES.has(o.type), 'Invalid project object.');
         check(['x','y','pdfLeft','pdfTop'].every(k => finite(o[k],-100000,100000)) && finite(o.width,0.00001,100000) && finite(o.height,0.00001,100000), 'Invalid project object geometry.');
@@ -58,7 +60,7 @@ function validateState({ pages, objects, assets, activePageId }) {
     }
     return {
         pages: pages.map(({id,sourceIndex,rotation}) => ({id,sourceIndex,rotation})),
-        objects: objects.map(o => Object.fromEntries(objectKeys.filter(k => Object.hasOwn(o,k)).map(k => [k,o[k]]))),
+        objects: objects.map(o => Object.fromEntries(objectKeys.filter(k => Object.hasOwn(o,k) && (k !== "points" || o.type === "ink")).map(k => [k,o[k]]))),
         assets: assets.map(({id,width,height,dataUrl}) => ({id,width,height,dataUrl,name:'project-image.png',mimeType:'image/png'})),
         activePageId: pageIds.has(activePageId) ? activePageId : pages[0].id,
     };

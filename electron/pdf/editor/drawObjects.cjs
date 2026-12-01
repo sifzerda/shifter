@@ -26,6 +26,7 @@ const path = require("node:path");
 const { assertFontCoverage } = require("./fontCoverage.cjs");
 
 const { getRotationMatrix } = require("./objectRotation.cjs");
+const { inkPath, validateInkBudget } = require("./inkObject.cjs");
 
 const FONT_MAP = {
     "Noto Sans": ["NotoSans-Regular.ttf", "NotoSans-Bold.ttf", "NotoSans-Italic.ttf", "NotoSans-BoldItalic.ttf"],
@@ -263,7 +264,7 @@ async function drawTextObject({
             ) {
                 break;
             }
-            const textWidth = font.widthOfTextAtSize(line, fontSize);
+            let textWidth;
 
             try {
                 textWidth = font.widthOfTextAtSize(
@@ -420,7 +421,19 @@ function drawHighlightObject({
     });
 }
 
+function drawInkObject({ page, object }) {
+    page.drawSvgPath(inkPath(object), {
+        x: object.pdfLeft + object.x,
+        y: object.pdfTop - object.y,
+        borderColor: parseColor(object.color),
+        borderWidth: object.thickness,
+        borderOpacity: object.opacity,
+        borderLineCap: LineCapStyle.Round,
+    });
+}
+
 const DRAW_HANDLERS = {
+    ink: drawInkObject,
     text: drawTextObject,
 
     check: drawMarkObject,
@@ -523,6 +536,7 @@ async function drawObjects({
     assets,
     imageCache,
 }) {
+    validateInkBudget(objects);
     for (const object of objects) {
         validateObject(object);
 
