@@ -86,7 +86,11 @@ declare global {
         | "image"
         | "signature"
         | "form"
-        | "ink";
+        | "ink"
+        | "shape";
+        shapeKind?: "rectangle" | "ellipse" | "line" | "arrow";
+        filled?: boolean;
+        fillColor?: string;
         points?: [number, number][];
         fieldKind?: "text" | "multiline" | "checkbox" | "radio" | "dropdown" | "list";
         fieldName?: string;

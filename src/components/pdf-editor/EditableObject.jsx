@@ -1,5 +1,6 @@
 // src/components/pdf-editor/EditableObject.jsx
 
+import { shapePath, isClosedShape } from "../../../shared/shapeGeometry.js";
 import { memo, useEffect, useRef, useState } from "react";
 import { Move, RotateCw } from "lucide-react";
 import usePDFEditorStore from "../../store/usePDFEditorStore";
@@ -324,6 +325,15 @@ function EditableObject({
                         boxSizing: "border-box",
                     }}
                 />
+            )}
+
+            {current.type === "shape" && (
+                <div className="h-full w-full cursor-move" onPointerDown={event => startInteraction(event, "move")} {...interactionHandlers}>
+                    <svg width="100%" height="100%" viewBox={`0 0 ${current.width} ${current.height}`} className="pointer-events-none block overflow-visible">
+                        <path d={shapePath(current)} fill={current.filled && isClosedShape(current.shapeKind) ? current.fillColor : "none"}
+                            fillOpacity={current.opacity} stroke={current.color} strokeWidth={current.thickness} strokeOpacity={current.opacity} strokeLinecap="round" />
+                    </svg>
+                </div>
             )}
 
             {current.type === "ink" && (

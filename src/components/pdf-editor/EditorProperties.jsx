@@ -152,7 +152,24 @@ function InkProperties({ value, change }) {
     </>;
 }
 
+function ShapeProperties({ object, value, change }) {
+    const kind = value("shapeKind");
+    return <>
+        {!object && <Field label="Shape"><select className={INPUT_CLASS} value={kind} onChange={e => change("shapeKind")(e.target.value)}>
+            {[["rectangle","Rectangle"],["ellipse","Ellipse / circle"],["line","Line"],["arrow","Arrow"]].map(([key,label]) => <option key={key} value={key}>{label}</option>)}
+        </select></Field>}
+        <ColorField label="Border colour" value={value("color","shapeColor")} onChange={change("color","shapeColor")} />
+        <RangeField label="Border thickness" min={0.5} max={12} step={0.5} value={value("thickness","shapeThickness")} onChange={change("thickness","shapeThickness")} />
+        <OpacityField value={value("opacity","shapeOpacity")} onChange={change("opacity","shapeOpacity")} />
+        {["rectangle","ellipse"].includes(kind) && <>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={value("filled","shapeFilled")} onChange={e => change("filled","shapeFilled")(e.target.checked)} /> Fill shape</label>
+            {value("filled","shapeFilled") && <ColorField label="Fill colour" value={value("fillColor","shapeFillColor")} onChange={change("fillColor","shapeFillColor")} />}
+        </>}
+    </>;
+}
+
 const PANELS = {
+    shape: ShapeProperties,
     ink: InkProperties,
     form: FormProperties,
     text: TextProperties,

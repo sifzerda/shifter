@@ -3,6 +3,7 @@
 import {
     MousePointer2,
     Pencil,
+    Shapes,
     ListChecks,
     Type,
     Check,
@@ -28,6 +29,7 @@ import { selectEditorImage } from "../../services/pdfEditorService";
 import usePDFEditorStore from "../../store/usePDFEditorStore";
 
 const TOOLS = [
+    { id: "shape", label: "Shapes", Icon: Shapes, available: true },
     { id: "ink", label: "Draw", Icon: Pencil, available: true },
     { id: "form", label: "Form field", Icon: ListChecks, available: true },
     {

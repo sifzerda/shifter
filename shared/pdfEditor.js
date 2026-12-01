@@ -11,6 +11,7 @@ export const EDITOR_TOOLS = {
     SIGNATURE: "signature",
     FORM: "form",
     INK: "ink",
+    SHAPE: "shape",
 };
 
 export const HIGHLIGHT_COLORS = [
@@ -39,6 +40,13 @@ export const DEFAULT_EDITOR_SETTINGS = {
 
     highlightColor: "#CEFF05",
     highlightOpacity: 0.4,
+
+    shapeKind: "rectangle",
+    shapeColor: "#000000",
+    shapeThickness: 2,
+    shapeOpacity: 1,
+    shapeFilled: false,
+    shapeFillColor: "#ffffff",
 
     inkColor: "#000000",
     inkThickness: 2,

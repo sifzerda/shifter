@@ -8,6 +8,9 @@ import { getPointerPosition, constrainObject, createRectangle } from "../../util
 import EditableObject from "./EditableObject";
 import { appendInkPoint, createInkObject } from "../../utils/inkGeometry";
 
+import { createShapeObject } from "../../utils/createShapeObject";
+import { shapePath, isClosedShape } from "../../../shared/shapeGeometry.js";
+
 const INSERT_TOOLS = new Set([
     "text",
     "check",
@@ -25,6 +28,8 @@ export default function AnnotationLayer({
     const surfaceRef = useRef(null);
     const highlightStart = useRef(null);
     const inkSession = useRef(null);
+    const shapeSession = useRef(null);
+    const [shapeDraft, setShapeDraft] = useState(null);
     const [inkDraft, setInkDraft] = useState(null);
     const [highlightDraft, setHighlightDraft] = useState(null);
     const pageObjects = usePDFEditorStore(useShallow(
@@ -92,6 +97,15 @@ export default function AnnotationLayer({
             return;
         }
 
+        if (activeTool === "shape") {
+            if (shapeSession.current) return;
+            event.preventDefault();
+            shapeSession.current = { start: getPointerPosition(event, surfaceRef.current, geometry), pointerId: event.pointerId, pageId, settings, id: crypto.randomUUID() };
+            setSelectedObject(null);
+            event.currentTarget.setPointerCapture(event.pointerId);
+            return;
+        }
+
         if (activeTool === "ink") {
             if (inkSession.current) return;
             event.preventDefault();
@@ -131,6 +145,12 @@ export default function AnnotationLayer({
     }
 
     function handlePointerMove(event) {
+        const shape = shapeSession.current;
+        if (shape) {
+            if (shape.pointerId !== event.pointerId || disabled || activeTool !== "shape" || shape.pageId !== pageId) return;
+            setShapeDraft(createShapeObject(shape.start, getPointerPosition(event, surfaceRef.current, geometry), pageId, geometry, shape.settings, shape.id, event.shiftKey));
+            return;
+        }
         const ink = inkSession.current;
         if (ink) {
             if (ink.pointerId !== event.pointerId || disabled || activeTool !== "ink" || ink.pageId !== pageId) return;
@@ -150,6 +170,17 @@ export default function AnnotationLayer({
     }
 
     function handlePointerUp(event) {
+        const shape = shapeSession.current;
+        if (shape) {
+            if (shape.pointerId !== event.pointerId) return;
+            shapeSession.current = null;
+            setShapeDraft(null);
+            if (!disabled && activeTool === "shape" && shape.pageId === pageId) {
+                const object = createShapeObject(shape.start, getPointerPosition(event, surfaceRef.current, geometry), pageId, geometry, shape.settings, shape.id, event.shiftKey);
+                if (object) addObjects([object]);
+            }
+            return;
+        }
         const ink = inkSession.current;
         if (ink) {
             if (ink.pointerId !== event.pointerId) return;
@@ -181,6 +212,8 @@ export default function AnnotationLayer({
     }
 
     function cancelHighlight() {
+        shapeSession.current = null;
+        setShapeDraft(null);
         inkSession.current = null;
         setInkDraft(null);
         highlightStart.current = null;
@@ -231,7 +264,7 @@ export default function AnnotationLayer({
                 }}
             >
 
-                <div style={{ pointerEvents: activeTool === "ink" ? "none" : undefined }}>
+                <div style={{ pointerEvents: ["ink", "shape"].includes(activeTool) ? "none" : undefined }}>
                 {pageObjects.map((object) => (
                     <EditableObject
                         key={object.id}
@@ -246,6 +279,12 @@ export default function AnnotationLayer({
                 ))}
 
                 </div>
+                {shapeDraft && activeTool === "shape" && (
+                    <svg className="pointer-events-none absolute overflow-visible" width={shapeDraft.width} height={shapeDraft.height} style={{left:shapeDraft.x,top:shapeDraft.y,zIndex:2}}>
+                        <path d={shapePath(shapeDraft)} fill={shapeDraft.filled && isClosedShape(shapeDraft.shapeKind) ? shapeDraft.fillColor : "none"}
+                            fillOpacity={shapeDraft.opacity} stroke={shapeDraft.color} strokeWidth={shapeDraft.thickness} strokeOpacity={shapeDraft.opacity} strokeLinecap="round" />
+                    </svg>
+                )}
                 {inkDraft && activeTool === "ink" && (
                     <svg className="pointer-events-none absolute inset-0 overflow-visible" width={geometry.width} height={geometry.height} style={{ zIndex: 2 }}>
                         <polyline points={inkDraft.points.map(p => p.join(",")).join(" ")} fill="none"

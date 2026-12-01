@@ -432,7 +432,22 @@ function drawInkObject({ page, object }) {
     });
 }
 
+const { shapePath, isClosedShape } = require("../../../shared/shapeGeometry.js");
+
+function drawShapeObject({ page, object }) {
+    page.drawSvgPath(shapePath(object), {
+        x: object.pdfLeft + object.x,
+        y: object.pdfTop - object.y,
+        borderColor: parseColor(object.color),
+        borderWidth: object.thickness,
+        borderOpacity: object.opacity,
+        borderLineCap: LineCapStyle.Round,
+        ...(object.filled && isClosedShape(object.shapeKind) && { color: parseColor(object.fillColor), opacity: object.opacity }),
+    });
+}
+
 const DRAW_HANDLERS = {
+    shape: drawShapeObject,
     ink: drawInkObject,
     text: drawTextObject,
 
