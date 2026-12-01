@@ -6,9 +6,16 @@ export const PDF_TOOLS = {
     IMAGES: "images",
     ROTATE: "rotate",
     COMPRESS: "compress",
+    CROP: "crop",
 };
 
 export const PDF_TOOL_CONFIG = {
+    crop: {
+        title: "Crop PDF",
+        description: "Trim visible page margins without deleting content.",
+        multiple: false,
+        minimumFiles: 1,
+    },
     compress: {
         title: "Compress PDF",
         description: "Optimise PDF structure without reducing image quality.",
@@ -51,6 +58,10 @@ export const DEFAULT_PDF_SETTINGS = {
     lastPage: "",
 
     rotation: 90,
+    cropTop: 0,
+    cropRight: 0,
+    cropBottom: 0,
+    cropLeft: 0,
 
     pageSize: "A4",
     orientation: "auto",

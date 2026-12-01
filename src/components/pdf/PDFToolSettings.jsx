@@ -35,7 +35,7 @@ export default function PDFToolSettings() {
 
     const supportsRange =
         tool === "split" ||
-        tool === "rotate";
+        tool === "rotate" || tool === "crop";
 
     return (
         <section className="rounded-xl border border-border bg-panel">
@@ -213,6 +213,22 @@ export default function PDFToolSettings() {
                             value={settings.quality} onChange={(quality) => update({ quality })} />}
 
                     </>
+                )}
+
+                {tool === "crop" && (
+                    <div className="space-y-3">
+                        <div className="grid grid-cols-2 gap-4">
+                            {["Top", "Right", "Bottom", "Left"].map(side => (
+                                <NumberInput key={side} label={`${side} (pt)`} min={0} step={0.5}
+                                    value={settings[`crop${side}`]}
+                                    onChange={value => update({ [`crop${side}`]: value })} />
+                            ))}
+                        </div>
+                        <p className="text-xs text-zinc-400">
+                            Margins follow the displayed page orientation. 72 points equal one inch on standard PDFs.
+                            Cropping hides content; it does not securely remove it. Signed PDFs are rejected.
+                        </p>
+                    </div>
                 )}
 
                 {tool === "compress" && (

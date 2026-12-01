@@ -26,7 +26,10 @@ const {
 
 const { compressPDF } = require("../pdf/compressPDF.cjs");
 
+const { cropPDF } = require("../pdf/cropPDF.cjs");
+
 const OPERATIONS = {
+    crop: cropPDF,
     compress: compressPDF,
     merge: mergePDF,
     split: splitPDF,
@@ -145,7 +148,7 @@ function registerPDFHandlers(getMainWindow) {
             }
 
             if (
-                ["split", "rotate", "compress"].includes(operation) &&
+                ["split", "rotate", "compress", "crop"].includes(operation) &&
                 inputPaths.length !== 1
             ) {
                 throw new Error(
