@@ -1,5 +1,6 @@
 // src/screens/PDFEditorScreen.jsx
 
+import { useEffect, useState } from "react";
 import {
     FilePenLine,
     FolderOpen,
@@ -42,6 +43,22 @@ export default function PDFEditorScreen({
     const setError = usePDFEditorStore((state) => state.setError);
     const busy = isLoading || isSaving;
     const activePage = pages.find((page) => page.id === activePageId);
+    const [recovery, setRecovery] = useState(null);
+    useEffect(() => {
+        let active = true;
+        window.electronAPI.getPDFRecovery().then(value => {
+            if (active) setRecovery(value);
+        }).catch(error => { if (active) setError(error.message); });
+        return () => { active = false; };
+    }, [document?.id, busy, setError]);
+
+    async function discardRecovery() {
+        if (!window.confirm("Permanently discard the unsaved recovery copy?")) return;
+        try {
+            await window.electronAPI.discardPDFRecovery();
+            setRecovery(null);
+        } catch (error) { setError(error.message); }
+    }
 
     async function handleOpen(openProject = false) {
         const state = usePDFEditorStore.getState();
@@ -199,6 +216,15 @@ export default function PDFEditorScreen({
                 )}
 
             </header>
+
+            {recovery && (
+                <div className="flex shrink-0 flex-wrap items-center gap-3 border-b border-amber-500/20 bg-amber-500/10 p-3 text-sm text-amber-300">
+                    <AlertCircle size={19} />
+                    <span className="flex-1">Unsaved PDF recovery available — {new Date(recovery.updatedAt).toLocaleString()}</span>
+                    <button type="button" disabled={busy} onClick={() => handleOpen("recovery")}>Recover</button>
+                    <button type="button" disabled={busy} onClick={discardRecovery}>Discard</button>
+                </div>
+            )}
 
             {/* Error display */}
 

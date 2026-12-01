@@ -13,12 +13,12 @@ export function getCurrentPDF() {
     return currentPDF;
 }
 
-async function releasePDF(task, documentId) {
+async function releasePDF(task, documentId, discardRecovery = true) {
     // Attempt both cleanups even if one fails. Never invalidate a replacement PDF.
     const results = await Promise.allSettled([
         Promise.resolve().then(() => task?.destroy()),
         Promise.resolve().then(() => documentId &&
-            window.electronAPI.closePDFEditorDocument(documentId)),
+            window.electronAPI.closePDFEditorDocument(documentId, discardRecovery)),
     ]);
     const failure = results.find((result) => result.status === "rejected");
     if (failure) throw failure.reason;
@@ -41,8 +41,9 @@ export async function openPDFDocument(openProject = false) {
     let loadingTask = null;
 
     try {
-        selected = await (openProject
-            ? window.electronAPI.openPDFEditorProject()
+        selected = await (openProject === "recovery"
+            ? window.electronAPI.openPDFRecovery()
+            : openProject ? window.electronAPI.openPDFEditorProject()
             : window.electronAPI.openPDFEditorDocument());
 
         if (!selected) return;
@@ -95,6 +96,7 @@ export async function openPDFDocument(openProject = false) {
             pages, selected.project, selected.projectPath
         );
 
+        if (openProject === "recovery") usePDFEditorStore.setState({ dirty: true });
         state.setLoading(true);
         // Install the new document before releasing the previous one.
         await releasePDF(previousTask, previousDocument?.id);
@@ -207,20 +209,20 @@ export async function savePDFDocument() {
     }
 }
 
+export function getProjectSnapshot(state) {
+    const ids = new Set(state.objects.map(object => object.assetId).filter(Boolean));
+    return { documentId: state.document.id, pages: state.pages, objects: state.objects,
+        assets: [...ids].map(id => state.assets[id]), activePageId: state.activePageId };
+}
+
 export async function savePDFProject(saveAs = false) {
     const state = usePDFEditorStore.getState();
     if (!state.document || state.isLoading || state.isSaving) return;
     state.setSaving(true);
     state.setError(null);
     try {
-        const ids = new Set(state.objects.map(object => object.assetId).filter(Boolean));
         const result = await window.electronAPI.savePDFEditorProject({
-            documentId: state.document.id,
-            saveAs: saveAs === true,
-            pages: state.pages,
-            objects: state.objects,
-            assets: [...ids].map(id => state.assets[id]),
-            activePageId: state.activePageId,
+            ...getProjectSnapshot(state), saveAs: saveAs === true,
         });
         if (result) state.markProjectSaved(result.path);
         return result;

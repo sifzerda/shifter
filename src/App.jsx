@@ -8,8 +8,10 @@ import Sidebar from "./components/Sidebar";
 import ConverterScreen from "./screens/ConverterScreen";
 import SettingsScreen from "./screens/SettingsScreen";
 import PDFToolsScreen from "./screens/PDFToolsScreen";
+import usePDFAutosave from "./hooks/usePDFAutosave";
 
 export default function App() {
+  const recoveryStatus = usePDFAutosave();
   const [screen, setScreen] = useState("converter");
   const [version, setVersion] = useState("0.1.0");
 
@@ -63,7 +65,10 @@ export default function App() {
 
         <div className="flex items-center gap-2">
           <HardDrive size={14} />
-          Ready
+
+          <span title={recoveryStatus}>
+            {recoveryStatus || "Ready"}
+          </span>
         </div>
 
       </footer>

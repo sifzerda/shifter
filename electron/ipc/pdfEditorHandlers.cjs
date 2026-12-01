@@ -24,6 +24,24 @@ function registerPDFEditorHandlers(
     let saving = false;
 
     const handle = createHandlerRegistrar(getMainWindow);
+    const { createRecoveryFile } = require("../pdf/editor/recoveryFile.cjs");
+    const recovery = createRecoveryFile(path.join(app.getPath("userData"), "pdf-recovery"));
+    handle("pdf-editor:recovery-status", () => recovery.status());
+    handle("pdf-editor:recovery-discard", () => recovery.discard());
+    handle("pdf-editor:recovery-save", (_event, request) => {
+        const source = documents.get(request?.documentId);
+        if (!source || saving) throw new Error("Document unavailable for recovery.");
+        return recovery.save(request.documentId, source.bytes, source.name, request);
+    });
+    handle("pdf-editor:recovery-open", async () => {
+        const id = randomUUID();
+        const project = await recovery.restore(id);
+        if (!project) return null;
+        documents.set(id, { bytes: project.bytes, name: project.name,
+            filePath: path.join(app.getPath("documents"), path.basename(project.name)), recovered: true });
+        return { id, name: project.name, size: project.bytes.length,
+            data: new Uint8Array(project.bytes), project: project.state };
+    });
 
     // A single in-memory source snapshot, never a renderer-supplied path.
     let formSession = null;
@@ -169,6 +187,7 @@ function registerPDFEditorHandlers(
             if (request.saveAs !== true && source.projectPath) {
                 const result = await replaceProject(source.projectPath, source.bytes, name, request, source.projectFingerprint);
                 source.projectFingerprint = result.fingerprint;
+                await recovery.clear(request.documentId).catch(error => console.error("Recovery cleanup failed:", error));
                 return { path: result.path };
             }
             const result = await dialog.showSaveDialog(getMainWindow(), {
@@ -183,6 +202,7 @@ function registerPDFEditorHandlers(
                 const result = await writeProject(outputPath, source.bytes, name, request);
                 source.projectPath = await fs.realpath(result.path);
                 source.projectFingerprint = result.fingerprint;
+                await recovery.clear(request.documentId).catch(error => console.error("Recovery cleanup failed:", error));
                 return { path: source.projectPath };
             } catch (error) {
                 if (error.code === "EEXIST") throw new Error("This project already exists. Choose a new filename.");
@@ -192,8 +212,10 @@ function registerPDFEditorHandlers(
     });
 
     handle("pdf-editor:close",
-        (event, documentId) => {
+        async (event, documentId, discardRecovery = false) => {
             documents.delete(documentId);
+            if (discardRecovery) await recovery.clear(documentId);
+            else await recovery.release(documentId);
         }
     );
 

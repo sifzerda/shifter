@@ -27,7 +27,11 @@ declare global {
                 projectPath: string; project: PDFEditorProjectState;
             } | null>;
             savePDFEditorProject(request: PDFEditorProjectState & { documentId: string; saveAs?: boolean }): Promise<{ path: string } | null>;
-            closePDFEditorDocument(documentId: string): Promise<void>;
+            closePDFEditorDocument(documentId: string, discardRecovery?: boolean): Promise<void>;
+            getPDFRecovery(): Promise<{ updatedAt: number } | null>;
+            discardPDFRecovery(): Promise<void>;
+            savePDFRecovery(request: PDFEditorProjectState & { documentId: string }): Promise<void>;
+            openPDFRecovery(): Promise<{ id: string; name: string; size: number; data: Uint8Array; project: PDFEditorProjectState } | null>;
             listSavedSignatures(): Promise<SavedSignature[]>;
             saveLibrarySignature(request: { name: string; kind: "signature" | "initials"; asset: PDFEditorAsset }): Promise<SavedSignature[]>;
             updateLibrarySignature(request: { id: string; action: "rename" | "delete" | "use"; name?: string }): Promise<SavedSignature[]>;
