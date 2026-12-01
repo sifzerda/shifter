@@ -5,9 +5,16 @@ export const PDF_TOOLS = {
     SPLIT: "split",
     IMAGES: "images",
     ROTATE: "rotate",
+    COMPRESS: "compress",
 };
 
 export const PDF_TOOL_CONFIG = {
+    compress: {
+        title: "Compress PDF",
+        description: "Optimise PDF structure without reducing image quality.",
+        multiple: false,
+        minimumFiles: 1,
+    },
     merge: {
         title: "Merge PDFs",
         description: "Combine multiple PDF documents into one.",

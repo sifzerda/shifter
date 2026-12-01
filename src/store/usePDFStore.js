@@ -33,6 +33,7 @@ const usePDFStore = create((set) => ({
         split: createWorkspace(),
         images: createWorkspace(),
         rotate: createWorkspace(),
+        compress: createWorkspace(),
     },
 
     setActiveTool: (activeTool) =>

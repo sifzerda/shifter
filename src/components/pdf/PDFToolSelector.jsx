@@ -5,6 +5,7 @@ import {
     Scissors,
     Images,
     RotateCw,
+    FileArchive,
 } from "lucide-react";
 
 import usePDFStore from "../../store/usePDFStore";
@@ -18,6 +19,7 @@ const ICONS = {
     split: Scissors,
     images: Images,
     rotate: RotateCw,
+    compress: FileArchive,
 };
 
 export default function PDFToolSelector() {

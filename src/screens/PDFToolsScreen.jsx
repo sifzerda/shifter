@@ -432,6 +432,11 @@ function PDFQuickTools({
                                     <p className="mt-1 text-xs text-zinc-500">
 
                                         {formatFileSize(file.size)}
+                                        {Number.isFinite(file.originalSize) && (
+                                            <> · Original: {formatFileSize(file.originalSize)} · {file.size < file.originalSize
+                                                ? `${((1 - file.size / file.originalSize) * 100).toFixed(1)}% smaller`
+                                                : "No size reduction"}</>
+                                        )}
 
                                         {" · "}
 

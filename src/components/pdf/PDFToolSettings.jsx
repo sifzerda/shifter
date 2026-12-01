@@ -215,6 +215,13 @@ export default function PDFToolSettings() {
                     </>
                 )}
 
+                {tool === "compress" && (
+                    <p className="text-xs text-zinc-400">
+                        Lossless structural optimisation. Already compressed PDFs may not shrink.
+                        Images are not downsampled and signed PDFs are rejected.
+                    </p>
+                )}
+
                 <ResetButton onClick={() => resetSettings(tool)} />
 
             </fieldset>
