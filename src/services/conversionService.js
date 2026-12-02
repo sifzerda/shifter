@@ -8,12 +8,24 @@ import { createConversionBatch } from "../utils/conversionBatch";
 
 let activeBatch = null;
 
+export function pauseConversionBatch() {
+    if (!activeBatch?.pause()) return false;
+    useConverterStore.setState({ batchPaused: true });
+    return true;
+}
+
+export function resumeConversionBatch() {
+    if (!activeBatch?.resume()) return false;
+    useConverterStore.setState({ batchPaused: false });
+    return true;
+}
+
 export async function cancelConversionBatch() {
     if (!activeBatch || activeBatch.stopped) return false;
     const batch = activeBatch;
     // Stop scheduling before awaiting IPC, even if cancellation fails.
     const request = batch.stop();
-    useConverterStore.setState({ batchStopRequested: true });
+    useConverterStore.setState({ batchStopRequested: true, batchPaused: false });
     return request;
 }
 
@@ -62,7 +74,7 @@ export async function convertCategory(category) {
 
     const batch = createConversionBatch((jobId) => window.electronAPI.cancelConversion(jobId));
     activeBatch = batch;
-    useConverterStore.setState({ batchStopRequested: false });
+    useConverterStore.setState({ batchStopRequested: false, batchPaused: false, batchWaiting: false });
     setIsConverting(true);
 
     try {
@@ -81,6 +93,11 @@ export async function convertCategory(category) {
             );
 
         for (const file of files) {
+            while (batch.paused && !batch.stopped) {
+                useConverterStore.setState({ batchWaiting: true });
+                await batch.waitUntilReady();
+            }
+            useConverterStore.setState({ batchWaiting: false });
             if (batch.stopped) break;
             batch.setActive(file);
             activeJobId = file.id;
@@ -143,7 +160,7 @@ export async function convertCategory(category) {
             unsubscribe();
         } finally {
             activeBatch = null;
-            useConverterStore.setState({ batchStopRequested: false, isConverting: false });
+            useConverterStore.setState({ batchStopRequested: false, batchPaused: false, batchWaiting: false, isConverting: false });
         }
     }
 }

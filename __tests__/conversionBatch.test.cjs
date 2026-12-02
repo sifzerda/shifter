@@ -27,3 +27,45 @@ test("unsupported active jobs finish and rejected IPC still stops the batch", as
     await assert.rejects(failing.stop(), /IPC failure/);
     assert.equal(failing.stopped, true);
 });
+
+test("pause waits between files and resume releases the queue without cancelling", async () => {
+    const { createConversionBatch } = await import("../src/utils/conversionBatch.js");
+    const batch = createConversionBatch(() => assert.fail("must not cancel"));
+    batch.setActive({ id: "video-1", category: "video" });
+    assert.equal(batch.pause(), true);
+    assert.equal(batch.pause(), false);
+    batch.setActive(null);
+    let ready = false;
+    const waiting = batch.waitUntilReady().then((result) => { ready = result; });
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(ready, false);
+    assert.equal(batch.resume(), true);
+    await waiting;
+    assert.equal(ready, true);
+    assert.equal(batch.resume(), false);
+});
+
+test("stopping a paused queue releases its waiter without starting another job", async () => {
+    const { createConversionBatch } = await import("../src/utils/conversionBatch.js");
+    const batch = createConversionBatch(() => assert.fail("no active job"));
+    batch.pause();
+    const waiting = batch.waitUntilReady();
+    await batch.stop();
+    assert.equal(await waiting, false);
+    assert.equal(batch.paused, false);
+    assert.equal(batch.resume(), false);
+    assert.equal(batch.pause(), false);
+});
+
+test("rapid resume and pause does not let a waiting queue escape", async () => {
+    const { createConversionBatch } = await import("../src/utils/conversionBatch.js");
+    const batch = createConversionBatch(() => true);
+    batch.pause();
+    const waiting = batch.waitUntilReady();
+    batch.resume();
+    batch.pause();
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(batch.paused, true);
+    batch.resume();
+    assert.equal(await waiting, true);
+});
