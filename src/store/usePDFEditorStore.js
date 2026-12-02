@@ -1,5 +1,4 @@
 import { create } from "zustand";
-import { arrayMove } from "@dnd-kit/sortable";
 import { EDITOR_TOOLS, DEFAULT_EDITOR_SETTINGS, MIN_ZOOM, MAX_ZOOM } from "../../shared/pdfEditor";
 
 const MAX_HISTORY = 50;
@@ -79,9 +78,10 @@ function cloneObject(object, geometry, pageId = object.pageId) {
 }
 
 function reorder(items, from, to) {
-    return from >= 0 && to >= 0 && to < items.length && from !== to
-        ? arrayMove(items, from, to)
-        : null;
+    if (from < 0 || from >= items.length || to < 0 || to >= items.length || from === to) return null;
+    const next = items.slice();
+    next.splice(to, 0, next.splice(from, 1)[0]);
+    return next;
 }
 
 function layerTarget(objects, index, direction, edge = false) {

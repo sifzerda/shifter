@@ -4,14 +4,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
-// Exercise the real store actions with minimal substitutes for Zustand and dnd-kit.
+// Exercise the real store actions with minimal substitutes for Zustand.
 // No renderer, npm installation or Electron runtime is required for these tests.
 async function createStore() {
     const file = path.resolve(__dirname, '../src/store/usePDFEditorStore.js');
     const shared = pathToFileURL(path.resolve(__dirname, '../shared/pdfEditor.js')).href;
     const source = fs.readFileSync(file, 'utf8')
         .replace('import { create } from "zustand";', `const create = (initializer) => { let state; const set = (update) => { const next = typeof update === 'function' ? update(state) : update; if (next !== state) state = {...state, ...next}; }; state = initializer(set); return {getState: () => state}; };`)
-        .replace('import { arrayMove } from "@dnd-kit/sortable";', `const arrayMove = (items, from, to) => { const next = [...items]; next.splice(to, 0, next.splice(from, 1)[0]); return next; };`)
         .replace('"../../shared/pdfEditor"', JSON.stringify(shared));
     const { default: store } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
     store.getState().openDocument({ id: 'doc' }, ['p1', 'p2', 'p3'].map((id, sourceIndex) => ({ id, sourceIndex, rotation: 0 })));

@@ -30,6 +30,9 @@ test('initial renderer and quick tools do not statically import PDF.js or signat
         assert.ok(![...visited].some(p => /PDFEditorScreen\.jsx$|pdfEditorService\.js$|SignatureDialog\.jsx$/.test(p)));
     }
     assert.ok(eagerGraph('src/screens/PDFEditorScreen.jsx').packages.has('pdfjs-dist'));
+    assert.ok(![...eagerGraph('src/App.jsx').packages].some(p => p.startsWith('@dnd-kit/')));
+    assert.ok(![...eagerGraph('src/screens/PDFToolsScreen.jsx').packages].some(p => p.startsWith('@dnd-kit/')));
+    assert.ok(eagerGraph('src/screens/PDFEditorScreen.jsx').packages.has('@dnd-kit/sortable'));
 });
 
 test('lightweight project snapshot retains referenced assets only', async () => {
