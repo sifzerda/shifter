@@ -31,7 +31,7 @@ Uses OCR to extract text from scanned documents.
 
 1.2 Extras:
 
--  A
+-  Pause and Cancel conversion
 -  B
 -  Use FFprobe engine to get file settings and enable preservation of them
 -  intelligent audio stream copying, allowing compatible conversions such as AAC to M4A to avoid re-encoding entirely, preserve the original encoded audio quality
