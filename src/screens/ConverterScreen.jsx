@@ -217,7 +217,7 @@ export default function ConverterScreen() {
 
                 </button>
 
-                {/* -------------------- CANCEL AND PAUSE, BATCH CONTROLS -------------------- */}
+                {/* -------------------- CANCEL BATCH BUTTON -------------------- */}
 
                 {isConverting && (
                     <div className="space-y-3">
@@ -243,7 +243,6 @@ export default function ConverterScreen() {
                                 <XCircle size={18} />
                                 {batchStopRequested ? "Stopping..." : "Cancel all"}
                             </button>
-
                         </div>
 
                         {batchPaused && !batchStopRequested && (
@@ -264,6 +263,14 @@ export default function ConverterScreen() {
                     </div>
                 )}
 
+                {!available && (
+                    <p className="text-center text-xs text-zinc-500">
+                        This conversion engine is not implemented yet.
+                    </p>
+                )}
+
             </div>
-            );
+
+        </div>
+    );
 }
