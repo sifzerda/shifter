@@ -24,7 +24,6 @@ function onConverterDrop(callback) {
         if (!event.isTrusted) return;
 
         const zone = event.target?.closest?.("[data-converter-dropzone]");
-
         if (!zone) return;
 
         if (!event.dataTransfer?.files.length) return;
@@ -62,7 +61,6 @@ function onConverterDrop(callback) {
 
     return () => {
         active = false;
-
         window.removeEventListener("drop", listener, true);
     };
 }
@@ -100,7 +98,6 @@ contextBridge.exposeInMainWorld("electronAPI", {
 
     inspectExistingPDFForm: () => ipcRenderer.invoke("pdf-editor:inspect-form"),
     closeExistingPDFForm: (id) => ipcRenderer.invoke("pdf-editor:close-form", id),
-
     fillExistingPDFForm: (request) => ipcRenderer.invoke("pdf-editor:fill-form", request),
     /* -------------------- DIGITAL SIGNING -------------------- */
 
@@ -111,13 +108,10 @@ contextBridge.exposeInMainWorld("electronAPI", {
     openPDFEditorDocument: () => ipcRenderer.invoke("pdf-editor:open"),
     openPDFEditorProject: () => ipcRenderer.invoke( "pdf-editor:open-project"),
     savePDFEditorProject: (request) => ipcRenderer.invoke("pdf-editor:save-project", request),
-
     closePDFEditorDocument: ( documentId, discardRecovery) => ipcRenderer.invoke("pdf-editor:close", documentId, discardRecovery),
     savePDFEditorDocument: (request) => ipcRenderer.invoke("pdf-editor:save", request),
-
     openPDFEditorOutput: (filePath) => ipcRenderer.invoke("pdf-editor:open-output", filePath),
     showPDFEditorOutput: (filePath) => ipcRenderer.invoke("pdf-editor:show-output", filePath),
-
     selectPDFEditorImage: () => ipcRenderer.invoke("pdf-editor:select-image"),
 
     /* -------------------- AUTOSAVE AND RECOVERY -------------------- */
