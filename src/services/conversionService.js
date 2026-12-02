@@ -4,6 +4,18 @@ import useConverterStore, { STATUS } from "../store/useConverterStore";
 import { AVAILABLE_CONVERTERS } from "../../shared/formats";
 import usePDFStore from "../store/usePDFStore";
 import { getConversionOutput } from "../utils/conversionResult";
+import { createConversionBatch } from "../utils/conversionBatch";
+
+let activeBatch = null;
+
+export async function cancelConversionBatch() {
+    if (!activeBatch || activeBatch.stopped) return false;
+    const batch = activeBatch;
+    // Stop scheduling before awaiting IPC, even if cancellation fails.
+    const request = batch.stop();
+    useConverterStore.setState({ batchStopRequested: true });
+    return request;
+}
 
 function getCategorySettings(state, category) {
     return state[`${category}Settings`] || {};
@@ -48,6 +60,9 @@ export async function convertCategory(category) {
     let activeJobId = null;
     let unsubscribe = () => { };
 
+    const batch = createConversionBatch((jobId) => window.electronAPI.cancelConversion(jobId));
+    activeBatch = batch;
+    useConverterStore.setState({ batchStopRequested: false });
     setIsConverting(true);
 
     try {
@@ -66,6 +81,8 @@ export async function convertCategory(category) {
             );
 
         for (const file of files) {
+            if (batch.stopped) break;
+            batch.setActive(file);
             activeJobId = file.id;
 
             updateFile(file.id, {
@@ -118,13 +135,15 @@ export async function convertCategory(category) {
             } finally {
                 updateFile(file.id, { cancelRequested: false });
                 activeJobId = null;
+                batch.setActive(null);
             }
         }
     } finally {
         try {
             unsubscribe();
         } finally {
-            setIsConverting(false);
+            activeBatch = null;
+            useConverterStore.setState({ batchStopRequested: false, isConverting: false });
         }
     }
 }

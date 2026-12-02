@@ -36,6 +36,7 @@ const useConverterStore = create((set) => {
 
         outputFolder: null,
         isConverting: false,
+        batchStopRequested: false,
 
         setCategory: (category) => set({ category }),
         setOutputFolder: (outputFolder) => set({ outputFolder }),

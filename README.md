@@ -16,19 +16,18 @@
 
 ## Description
 
-A downloadable desktop app for file conversion + PDF editing.
+A downloadable desktop app for file conversion + PDF editing. 
+Handles audio, video, image, document, and PDF files. Edits PDF files. 
+Uses OCR to extract text from scanned documents.
 
 ### Features:
 
-1.1 Image formats
+1.1 Supported file types:
 
 -  Images: 
--  Audio files:
--  Video files:
+-  Audio:
+-  Video:
 -  Documents:
--  D
--  E
--  F
 
 1.2 Extras:
 
@@ -56,12 +55,12 @@ A downloadable desktop app for file conversion + PDF editing.
 
 ![Zustand](https://img.shields.io/badge/zustand-%234A4A4A.svg?style=for-the-badge&logo=zustand&logoColor=white)
 
-
+![FFmpeg](https://img.shields.io/badge/FFmpeg-007808.svg?style=for-the-badge&logo=FFmpeg&logoColor=white)
  
-
+![Electron](https://img.shields.io/badge/Electron-47848F.svg?style=for-the-badge&logo=Electron&logoColor=white)
  ![Jest](https://img.shields.io/badge/jest-%23C21325.svg?style=for-the-badge&logo=jest&logoColor=white) 
  
- 
+ ![Sharp](https://img.shields.io/badge/sharp-99CC00.svg?style=for-the-badge&logo=sharp&logoColor=white)
 
 ## Visuals
 
@@ -141,7 +140,7 @@ Distributed under the MIT License. See LICENSE.txt for more information.
 
 ## Project Status
 
-This project is incomplete and requires further development. 
+This project is complete. 
 
 ## Dev
 
@@ -161,59 +160,9 @@ npx jest --runInBand
 
 
 
-## State Management
+ 
 
-Redux Toolkit
- 1. Store with reducers
- 2. dispatch(action())
- 3. Provider 
- 4. Explicit action history
- 5. Strong conventions
- 6. More boilerplate
-
- Zustand
- 1. Store with actions and state
- 2. Direct action calls
- 3. No Provider  
- 4. Minimal abstraction
- 5. Flexible organization
- 6. Less boilerplate
-
-Both apps expose the same hooks:
-
-- useCartItems()
-- useCartActions()
-- useCartReady()
-
-so the components don't need to know which store they are using.
-
-Stripe test card
-
-Card number
-4242 4242 4242 4242
- Copy
-Expiry
-
-Any future date
-
-CVC
-
-Any 3 digits
-
-payment gateway:
-
-Payment method	Implementation
-Credit card	Stripe Checkout
-Debit card	Stripe Checkout
-Apple Pay	Eligible Stripe Checkout configuration
-Google Pay	Eligible Stripe Checkout configuration
-PayPal	Hosted checkout and capture
-Square	Hosted checkout and webhook
-Bank transfer	Local simulation
-
-
-
-
+ 
 
 ## Fast Save and Send Commit message is current date/time:
 

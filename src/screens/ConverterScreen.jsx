@@ -2,17 +2,7 @@
 
 import { lazy, Suspense, useState } from "react";
 import LoadingPanel from "../components/LoadingPanel";
-
-import {
-    Image,
-    Music,
-    Video,
-    FileText,
-    FolderOpen,
-    RefreshCw,
-    LoaderCircle,
-} from "lucide-react";
-
+import { Image, Music, Video, FileText, FolderOpen, RefreshCw, LoaderCircle, XCircle } from "lucide-react";
 import FileDropzone from "../components/FileDropzone";
 import FileQueue from "../components/FileQueue";
 const ImageSettings = lazy(() => import("../settings/ImageSettings"));
@@ -20,7 +10,7 @@ const AudioSettings = lazy(() => import("../settings/AudioSettings"));
 const VideoSettings = lazy(() => import("../settings/VideoSettings"));
 import useConverterStore, { STATUS } from "../store/useConverterStore";
 import { AVAILABLE_CONVERTERS } from "../../shared/formats";
-import { convertCategory } from "../services/conversionService";
+import { convertCategory, cancelConversionBatch } from "../services/conversionService";
 const DocumentSettings = lazy(() => import("../settings/DocumentSettings"));
 
 const categories = {
@@ -59,6 +49,7 @@ export default function ConverterScreen() {
     const outputFolder = useConverterStore((s) => s.outputFolder);
     const setOutputFolder = useConverterStore((s) => s.setOutputFolder);
     const isConverting = useConverterStore((s) => s.isConverting);
+    const batchStopRequested = useConverterStore((s) => s.batchStopRequested);
     const [error, setError] = useState("");
     const { title, description, Icon } = categories[category];
     const files = allFiles.filter((file) => file.category === category);
@@ -89,6 +80,18 @@ export default function ConverterScreen() {
             await convertCategory(category);
         } catch (error) {
             setError(error.message);
+        }
+    }
+
+    /* -------------------- CANCEL BATCH -------------------- */
+
+    async function handleCancelBatch() {
+        setError("");
+
+        try {
+            await cancelConversionBatch();
+        } catch (error) {
+            setError(`Could not stop the active file: ${error.message}. Remaining files will not start.`);
         }
     }
 
@@ -180,7 +183,7 @@ export default function ConverterScreen() {
                                 size={20}
                                 className="animate-spin"
                             />
-                            Converting files...
+                            {batchStopRequested ? "Stopping batch..." : "Converting files..."}
                         </>
                     ) : (
                         <>
@@ -192,6 +195,28 @@ export default function ConverterScreen() {
                     )}
 
                 </button>
+
+                {/* -------------------- CANCEL BATCH BUTTON -------------------- */}
+
+                {isConverting && (
+                    <div className="space-y-2">
+                        <button
+                            type="button"
+                            disabled={batchStopRequested}
+                            onClick={handleCancelBatch}
+                            className="flex w-full items-center justify-center gap-2 rounded-xl border border-red-500/50 px-6 py-3 text-sm font-semibold text-red-400 hover:bg-red-500/10 disabled:opacity-40"
+                        >
+                            <XCircle size={20} />
+                            {batchStopRequested ? "Stopping..." : "Cancel all conversions"}
+                        </button>
+
+                        {batchStopRequested && (
+                            <p role="status" className="text-center text-xs text-zinc-400">
+                                No further files will start. The active file will stop if possible; otherwise it will finish.
+                            </p>
+                        )}
+                    </div>
+                )}
 
                 {!available && (
                     <p className="text-center text-xs text-zinc-500">

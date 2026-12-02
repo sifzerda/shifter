@@ -100,6 +100,7 @@ function FileSizeResult({ file }) {
 
 const FileRow = memo(function FileRow({ file, isConverting }) {
 
+    const batchStopRequested = useConverterStore((s) => s.batchStopRequested);
     const removeFile = useConverterStore((s) => s.removeFile);
     const updateFile = useConverterStore((s) => s.updateFile);
     const Icon = icons[file.category] || FileText;
@@ -351,7 +352,7 @@ const FileRow = memo(function FileRow({ file, isConverting }) {
 
                         <span>{file.cancelRequested ? "Cancelling..." : "Converting..."}</span>
                         {(["audio", "video"].includes(file.category)) && (
-                            <button type="button" disabled={file.cancelRequested} onClick={cancelFile} className="text-red-400 hover:text-red-300 disabled:opacity-40">Cancel</button>
+                            <button type="button" disabled={file.cancelRequested || batchStopRequested} onClick={cancelFile} className="text-red-400 hover:text-red-300 disabled:opacity-40">Cancel</button>
                         )}
 
                         {file.progress != null && (
