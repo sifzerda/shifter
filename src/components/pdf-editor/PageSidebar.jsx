@@ -1,31 +1,17 @@
 // src/components/pdf-editor/PageSidebar.jsx
 
-import {
-    DndContext,
-    closestCenter,
-    PointerSensor,
-    KeyboardSensor,
-    useSensor,
-    useSensors,
-} from "@dnd-kit/core";
+import { memo, useMemo } from "react";
+import { DndContext, closestCenter, PointerSensor, KeyboardSensor, useSensor, useSensors } from "@dnd-kit/core";
 
-import {
-    SortableContext,
-    verticalListSortingStrategy,
-    sortableKeyboardCoordinates,
-} from "@dnd-kit/sortable";
+import { SortableContext, verticalListSortingStrategy, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 
-import {
-    Layers,
-} from "lucide-react";
+import { Layers } from "lucide-react";
 
-import usePDFEditorStore
-    from "../../store/usePDFEditorStore";
+import usePDFEditorStore from "../../store/usePDFEditorStore";
 
-import PageThumbnail
-    from "./PageThumbnail";
+import PageThumbnail from "./PageThumbnail";
 
-export default function PageSidebar() {
+function PageSidebar() {
     const pages = usePDFEditorStore(
         (state) => state.pages
     );
@@ -34,9 +20,7 @@ export default function PageSidebar() {
         (state) => state.document
     );
 
-    const activePageId = usePDFEditorStore(
-        (state) => state.activePageId
-    );
+    const pageIds = useMemo(() => pages.map((page) => page.id), [pages]);
 
     const reorderPages = usePDFEditorStore(
         (state) => state.reorderPages
@@ -100,9 +84,7 @@ export default function PageSidebar() {
                 >
 
                     <SortableContext
-                        items={pages.map(
-                            (page) => page.id
-                        )}
+                        items={pageIds}
 
                         strategy={
                             verticalListSortingStrategy
@@ -120,10 +102,6 @@ export default function PageSidebar() {
                                     index={index}
 
                                     documentId={document.id}
-
-                                    active={
-                                        page.id === activePageId
-                                    }
 
                                     disabled={
                                         isSaving || isLoading
@@ -146,3 +124,5 @@ export default function PageSidebar() {
         </aside>
     );
 }
+
+export default memo(PageSidebar);

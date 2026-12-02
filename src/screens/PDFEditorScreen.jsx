@@ -32,8 +32,8 @@ export default function PDFEditorScreen({
     onBack,
 }) {
     const document = usePDFEditorStore((state) => state.document);
-    const pages = usePDFEditorStore((state) => state.pages);
-    const activePageId = usePDFEditorStore((state) => state.activePageId);
+    const pageCount = usePDFEditorStore((state) => state.pages.length);
+    const activePage = usePDFEditorStore((state) => state.pages.find((page) => page.id === state.activePageId));
     const dirty = usePDFEditorStore((state) => state.dirty);
     const error = usePDFEditorStore((state) => state.error);
     const projectPath = usePDFEditorStore((state) => state.projectPath);
@@ -42,7 +42,6 @@ export default function PDFEditorScreen({
     const isSaving = usePDFEditorStore((state) => state.isSaving);
     const setError = usePDFEditorStore((state) => state.setError);
     const busy = isLoading || isSaving;
-    const activePage = pages.find((page) => page.id === activePageId);
     const [recovery, setRecovery] = useState(null);
     useEffect(() => {
         let active = true;
@@ -137,7 +136,7 @@ export default function PDFEditorScreen({
                     <p className="text-xs text-zinc-500">
 
                         {document
-                            ? `${pages.length} pages`
+                            ? `${pageCount} pages`
                             : "Open a PDF to begin editing"}
 
                     </p>

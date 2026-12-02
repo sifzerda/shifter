@@ -1,5 +1,6 @@
 // src/components/pdf-editor/PageCanvas.jsx
 
+import { memo } from "react";
 import { LoaderCircle, AlertCircle } from "lucide-react";
 import PDFTextLayer from "./PDFTextLayer";
 import usePDFEditorStore from "../../store/usePDFEditorStore";
@@ -8,7 +9,7 @@ import AnnotationLayer from "./AnnotationLayer";
 import useEditorShortcuts
     from "../../hooks/useEditorShortcuts";
 
-export default function PageCanvas({
+function PageCanvas({
     page,
     documentId,
 }) {
@@ -95,3 +96,5 @@ export default function PageCanvas({
         </div>
     );
 }
+
+export default memo(PageCanvas);

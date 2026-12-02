@@ -1,32 +1,21 @@
 // src/components/pdf-editor/PageThumbnail.jsx
 
-import { useEffect, useState } from "react";
+import { memo, useEffect, useState } from "react";
 
-import {
-    useSortable,
-} from "@dnd-kit/sortable";
+import { useSortable } from "@dnd-kit/sortable";
 
-import {
-    CSS,
-} from "@dnd-kit/utilities";
+import { CSS } from "@dnd-kit/utilities";
 
-import {
-    GripVertical,
-    RotateCw,
-    Trash2,
-} from "lucide-react";
+import { GripVertical, RotateCw, Trash2 } from "lucide-react";
 
-import usePDFEditorStore
-    from "../../store/usePDFEditorStore";
+import usePDFEditorStore from "../../store/usePDFEditorStore";
 
-import usePDFPage
-    from "../../hooks/usePDFPage";
+import usePDFPage from "../../hooks/usePDFPage";
 
-export default function PageThumbnail({
+function PageThumbnail({
     page,
     index,
     documentId,
-    active,
     disabled,
 }) {
     const {
@@ -53,9 +42,8 @@ export default function PageThumbnail({
         (state) => state.deletePage
     );
 
-    const pageCount = usePDFEditorStore(
-        (state) => state.pages.length
-    );
+    const active = usePDFEditorStore((state) => state.activePageId === page.id);
+    const canDelete = usePDFEditorStore((state) => state.pages.length > 1);
 
     const [visible, setVisible] = useState(false);
 
@@ -195,7 +183,7 @@ export default function PageThumbnail({
 
                     disabled={
                         disabled ||
-                        pageCount <= 1
+                        !canDelete
                     }
 
                     onClick={() =>
@@ -214,3 +202,5 @@ export default function PageThumbnail({
         </div>
     );
 }
+
+export default memo(PageThumbnail);

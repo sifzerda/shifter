@@ -1,14 +1,8 @@
 // src/hooks/usePDFPage.js
 
-import {
-    useEffect,
-    useRef,
-    useState,
-} from "react";
+import { useEffect, useRef, useState } from "react";
 import { getCurrentPDF } from "../services/pdfEditorService";
-import {
-    getPageGeometry,
-} from "../utils/editorGeometry";
+import { getPageGeometry } from "../utils/editorGeometry";
 
 import { queuePDFRender } from "../utils/renderQueue";
 
@@ -142,7 +136,7 @@ export default function usePDFPage({
                 canvas.getContext("2d")
                     .drawImage(buffer, 0, 0);
 
-                setDimensions({
+                if (maxWidth === null) setDimensions({
                     width: viewport.width,
                     height: viewport.height,
 
