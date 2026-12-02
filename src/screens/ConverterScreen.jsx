@@ -1,6 +1,8 @@
 // src/screens/ConverterScreen.jsx
 
 import { lazy, Suspense, useState } from "react";
+import { useShallow } from "zustand/react/shallow";
+import { selectQueueCounts } from "../utils/converterSelectors";
 import LoadingPanel from "../components/LoadingPanel";
 import { Image, Music, Video, FileText, FolderOpen, RefreshCw, LoaderCircle, XCircle, Pause, Play } from "lucide-react";
 import FileDropzone from "../components/FileDropzone";
@@ -8,7 +10,7 @@ import FileQueue from "../components/FileQueue";
 const ImageSettings = lazy(() => import("../settings/ImageSettings"));
 const AudioSettings = lazy(() => import("../settings/AudioSettings"));
 const VideoSettings = lazy(() => import("../settings/VideoSettings"));
-import useConverterStore, { STATUS } from "../store/useConverterStore";
+import useConverterStore from "../store/useConverterStore";
 import { AVAILABLE_CONVERTERS } from "../../shared/formats";
 import { convertCategory, cancelConversionBatch, pauseConversionBatch, resumeConversionBatch } from "../services/conversionService";
 const DocumentSettings = lazy(() => import("../settings/DocumentSettings"));
@@ -45,7 +47,7 @@ const categories = {
 
 export default function ConverterScreen() {
     const category = useConverterStore((s) => s.category);
-    const allFiles = useConverterStore((s) => s.files);
+    const { totalCount, pendingCount, completedCount } = useConverterStore(useShallow(selectQueueCounts));
     const outputFolder = useConverterStore((s) => s.outputFolder);
     const setOutputFolder = useConverterStore((s) => s.setOutputFolder);
     const isConverting = useConverterStore((s) => s.isConverting);
@@ -54,10 +56,6 @@ export default function ConverterScreen() {
     const batchWaiting = useConverterStore((s) => s.batchWaiting);
     const [error, setError] = useState("");
     const { title, description, Icon } = categories[category];
-    const files = allFiles.filter((file) => file.category === category);
-
-    const pendingCount = files.filter((file) => file.status === STATUS.PENDING || file.status === STATUS.FAILED).length;
-    const completedCount = files.filter((file) => file.status === STATUS.COMPLETED).length;
 
     const available = AVAILABLE_CONVERTERS.includes(category);
     const batchStatus = batchStopRequested
@@ -187,7 +185,7 @@ export default function ConverterScreen() {
 
                 {completedCount > 0 && (
                     <p className="text-sm text-emerald-400">
-                        {completedCount} of {files.length}
+                        {completedCount} of {totalCount}
                         {" "}files converted successfully.
                     </p>
                 )}

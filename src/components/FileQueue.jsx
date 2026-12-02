@@ -1,6 +1,7 @@
 // src/components/FileQueue.jsx
 
 import { memo } from "react";
+import { useShallow } from "zustand/react/shallow";
 import { getConversionOutput } from "../utils/conversionResult";
 
 import { Image, Music, Video, FileText, X, ArrowRight, Files, CheckCircle2, AlertCircle, LoaderCircle, FolderOpen, ExternalLink, RotateCcw } from "lucide-react";
@@ -86,7 +87,7 @@ function FileSizeResult({ file }) {
 
 const FileRow = memo(function FileRow({ file, isConverting }) {
 
-    const batchStopRequested = useConverterStore((s) => s.batchStopRequested);
+    const batchStopRequested = useConverterStore((s) => file.status === STATUS.CONVERTING && s.batchStopRequested);
     const removeFile = useConverterStore((s) => s.removeFile);
     const updateFile = useConverterStore((s) => s.updateFile);
     const Icon = icons[file.category] || FileText;
@@ -465,12 +466,11 @@ function BatchTiming() {
     );
 }
 
-export default function FileQueue() {
-    const allFiles = useConverterStore((s) => s.files);
+export default memo(function FileQueue() {
+    const files = useConverterStore(useShallow((s) => s.files.filter((file) => file.category === s.category)));
     const category = useConverterStore((s) => s.category);
     const clearCategory = useConverterStore((s) => s.clearCategory);
     const isConverting = useConverterStore((s) => s.isConverting);
-    const files = allFiles.filter((file) => file.category === category);
 
     return (
         <section>
@@ -532,4 +532,4 @@ export default function FileQueue() {
 
         </section>
     );
-}
+});

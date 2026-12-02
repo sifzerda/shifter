@@ -1,16 +1,10 @@
 // src/settings/DocumentSettings.jsx
 
-import {
-  useEffect,
-  useState,
-} from "react";
+import { useEffect, useState } from "react";
+import { useShallow } from "zustand/react/shallow";
+import { selectDocumentOptions } from "../utils/converterSelectors";
 
-import {
-  CheckCircle2,
-  AlertCircle,
-  Printer,
-  FileText,
-} from "lucide-react";
+import { CheckCircle2, AlertCircle, Printer, FileText } from "lucide-react";
 import PDFImageSettings from "./PDFImageSettings";
 import { SettingsPanel, SelectField, NumberField, Checkbox } from "./SettingsControls";
 import useConverterStore from "../store/useConverterStore";
@@ -40,24 +34,10 @@ export default function DocumentSettings() {
     (s) => s.resetDocumentSettings
   );
 
-  const files = useConverterStore(
-    (s) => s.files
-  );
+  const { hasPDFInput, hasPDFOutput } = useConverterStore(useShallow(selectDocumentOptions));
 
   const isConverting = useConverterStore(
     (s) => s.isConverting
-  );
-
-  const documentFiles = files.filter(
-    (file) => file.category === "document"
-  );
-
-  const hasPDFInput = documentFiles.some(
-    (file) => file.extension === "pdf"
-  );
-
-  const hasPDFOutput = documentFiles.some(
-    (file) => file.outputFormat === "pdf"
   );
 
   useEffect(() => {

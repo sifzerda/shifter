@@ -1,6 +1,8 @@
 // src/settings/AudioSettings.jsx
 
 import { Volume2 } from "lucide-react";
+import { useShallow } from "zustand/react/shallow";
+import { selectAudioOptions } from "../utils/converterSelectors";
 
 import { SettingsPanel, SelectField, NumberField, Checkbox, RangeField } from "./SettingsControls";
 import useConverterStore from "../store/useConverterStore";
@@ -29,13 +31,9 @@ export default function AudioSettings() {
   const update = useConverterStore((s) => s.setAudioSettings);
   const reset = useConverterStore((s) => s.resetAudioSettings);
   const isConverting = useConverterStore((s) => s.isConverting);
-  const files = useConverterStore((s) => s.files);
+  const { showBitrate, showDepth, hasFlac } = useConverterStore(useShallow(selectAudioOptions));
   const preserve = settings.preserveExistingSettings !== false;
-  const outputs = files.filter((file) => file.category === "audio").map((file) => file.outputFormat);
-  const lossless = ["wav", "aiff", "flac"];
-  const showBitrate = !outputs.length || outputs.some((format) => !lossless.includes(format));
-  const showDepth = !outputs.length || outputs.some((format) => lossless.includes(format));
-  const depths = outputs.includes("flac") ? [16, 24] : [16, 24, 32];
+  const depths = hasFlac ? [16, 24] : [16, 24, 32];
 
   return (
     <SettingsPanel title="Audio settings" disabled={isConverting} reset={reset}>
