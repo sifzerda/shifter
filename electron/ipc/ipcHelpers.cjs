@@ -14,6 +14,7 @@ function createHandlerRegistrar(getWindow) {
 }
 
 function requireAuthorized(paths, filePath, message) {
+    if (typeof filePath !== "string" || !path.isAbsolute(filePath)) throw new Error(message);
     const resolved = path.resolve(filePath);
     if (!paths.has(resolved)) throw new Error(message);
     return resolved;
@@ -53,8 +54,11 @@ async function describeFile(filePath) {
 }
 
 function progressReporter(event, channel, payload = (progress) => progress) {
+    let previous;
     return (progress) => {
-        if (!event.sender.isDestroyed()) event.sender.send(channel, payload(progress));
+        if (event.sender.isDestroyed() || (typeof progress === "number" && Object.is(progress, previous))) return;
+        event.sender.send(channel, payload(progress));
+        previous = progress;
     };
 }
 

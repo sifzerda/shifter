@@ -52,19 +52,18 @@ function registerConversionHandlers(getWindow) {
                 throw new Error("This converter is not available yet.");
             }
 
-            requireAuthorized(selectedFiles, inputPath, "Input file is not authorized.");
-            requireAuthorized(selectedFolders, outputFolder, "Output folder is not authorized.");
+            const source = requireAuthorized(selectedFiles, inputPath, "Input file is not authorized.");
+            const folder = requireAuthorized(selectedFolders, outputFolder, "Output folder is not authorized.");
 
             const cancellable = category === "audio" || category === "video";
             if (jobs.has(jobId)) throw new Error("Job already running.");
             const job = cancellable ? createJob() : null;
-            if (job) jobs.set(jobId, job);
+            jobs.set(jobId, job);
             const work = () => converter({
-                inputPath,
-                outputFolder,
+                inputPath: source,
+                outputFolder: folder,
                 outputFormat,
                 settings,
-
                 onProgress: progressReporter(event, "conversion:progress", (progress) => ({ jobId, progress })),
             });
 
@@ -106,17 +105,7 @@ function registerConversionHandlers(getWindow) {
     registerOutputHandlers(handle, convertedFiles, "conversion:open-file",
         "conversion:show-in-folder", "Unauthorized file.");
 
-    handle(
-        "conversion:document-engines",
-        (event) => {
-
-            return {
-                pandoc: {
-                    available: isPandocAvailable(),
-                },
-            };
-        }
-    );
+    handle("conversion:document-engines", () => ({ pandoc: { available: isPandocAvailable() } }));
 
 }
 

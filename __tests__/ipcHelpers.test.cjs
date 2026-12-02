@@ -78,3 +78,14 @@ test('progress reporter preserves payload shapes and skips destroyed senders', a
     h.progressReporter(h.event, 'pdf:progress')(100);
     assert.deepEqual(h.calls, [['pdf:progress', 25], ['conversion:progress', { jobId: 'j', progress: 50 }]]);
 });
+
+
+test('progress reporter suppresses duplicate numeric progress within a job only', async () => {
+    const h = await setup();
+    const report = h.progressReporter(h.event, 'progress');
+    report(10);
+    report(10);
+    report(20);
+    h.progressReporter(h.event, 'progress')(20);
+    assert.deepEqual(h.calls, [['progress', 10], ['progress', 20], ['progress', 20]]);
+});

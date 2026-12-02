@@ -50,3 +50,13 @@ test("converter import accepts supported regular files, deduplicates and skips i
         }
     }
 );
+
+test("native picker extensions match supported converter input formats", async () => {
+    const { getConverterInputExtensions } = require("../electron/ipc/converterFiles.cjs");
+    const { INPUT_FORMATS, getOutputFormats } = await import("../shared/formats.js");
+    const extensions = await getConverterInputExtensions();
+    assert.deepEqual(extensions, [...new Set(Object.values(INPUT_FORMATS).flat())]);
+    assert.ok(extensions.includes("aif"));
+    assert.ok(!extensions.includes("opus"));
+    assert.ok(extensions.every((extension) => getOutputFormats(extension).length));
+});

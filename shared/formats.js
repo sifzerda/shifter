@@ -32,6 +32,7 @@ export const INPUT_FORMATS = {
         "m4a",
         "wma",
         "aiff",
+        "aif",
     ],
 
     video: [

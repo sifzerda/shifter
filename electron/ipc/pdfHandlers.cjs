@@ -1,9 +1,6 @@
 // electron/ipc/pdfHandlers.cjs
 
-const {
-    IMAGE_EXTENSIONS, createHandlerRegistrar, requireAuthorized,
-    registerOutputHandlers, pickFiles, pickFolder, describeFile, progressReporter,
-} = require("./ipcHelpers.cjs");
+const { IMAGE_EXTENSIONS, createHandlerRegistrar, requireAuthorized, registerOutputHandlers, pickFiles, pickFolder, describeFile, progressReporter } = require("./ipcHelpers.cjs");
 
 const { createJob } = require("../utils/cancellation.cjs");
 const fs = require("node:fs/promises");
@@ -157,6 +154,7 @@ function registerPDFHandlers(getMainWindow) {
                 let totalSize = 0;
 
                 const validatedPaths = [];
+                const supported = operation === "images" ? IMAGE_EXTENSIONS : ["pdf"];
 
                 for (const inputPath of inputPaths) {
                     const resolved = await fs.realpath(
@@ -169,11 +167,6 @@ function registerPDFHandlers(getMainWindow) {
                         .extname(resolved)
                         .slice(1)
                         .toLowerCase();
-
-                    const supported =
-                        operation === "images"
-                            ? IMAGE_EXTENSIONS
-                            : ["pdf"];
 
                     if (!supported.includes(extension)) {
                         throw new Error(

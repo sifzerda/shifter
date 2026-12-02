@@ -3,21 +3,15 @@
 const { app, BrowserWindow } = require("electron");
 const path = require("node:path");
 
-const {
-    describeConverterFiles,
-} = require("./ipc/converterFiles.cjs");
+const { describeConverterFiles, getConverterInputExtensions } = require("./ipc/converterFiles.cjs");
 
-const { IMAGE_EXTENSIONS, createHandlerRegistrar, pickFiles, pickFolder } = require("./ipc/ipcHelpers.cjs");
+const { createHandlerRegistrar, pickFiles, pickFolder } = require("./ipc/ipcHelpers.cjs");
 
 const { registerConversionHandlers, authorizeFiles, authorizeFolder } = require("./ipc/conversionHandlers.cjs");
 
-const {
-    registerPDFHandlers,
-} = require("./ipc/pdfHandlers.cjs");
+const { registerPDFHandlers } = require("./ipc/pdfHandlers.cjs");
 
-const {
-    registerPDFEditorHandlers,
-} = require("./ipc/pdfEditorHandlers.cjs");
+const { registerPDFEditorHandlers } = require("./ipc/pdfEditorHandlers.cjs");
 
 const isDev =
     !app.isPackaged &&
@@ -71,13 +65,15 @@ function createWindow() {
 /* -------------------- IPC HANDLERS -------------------- */
 
 function registerHandlers() {
-    const handle = createHandlerRegistrar(
-        () => mainWindow
-    );
+    const handle = createHandlerRegistrar(() => mainWindow);
 
-    handle("app:get-version", () => {
-        return app.getVersion();
-    });
+    handle("app:get-version", () => app.getVersion());
+
+    async function importFiles(paths) {
+        const result = await describeConverterFiles(paths);
+        authorizeFiles(result.files.map((file) => file.path));
+        return result;
+    }
 
     /* -------------------- SELECT FILES -------------------- */
 
@@ -87,64 +83,15 @@ function registerHandlers() {
             multiple: true,
             name: "Supported files",
 
-            extensions: [
-                ...IMAGE_EXTENSIONS,
-
-                // Audio
-                "mp3",
-                "wav",
-                "flac",
-                "aac",
-                "ogg",
-                "m4a",
-                "wma",
-                "aiff",
-                "aif",
-                "opus",
-
-                // Video
-                "mp4",
-                "webm",
-                "avi",
-                "mov",
-                "mkv",
-                "mpeg",
-                "mpg",
-                "wmv",
-
-                // Documents
-                "pdf",
-                "docx",
-                "txt",
-                "rtf",
-                "odt",
-                "html",
-                "htm",
-                "md",
-                "markdown",
-            ],
+            extensions: await getConverterInputExtensions(),
         });
 
-        const { files } = await describeConverterFiles(paths);
-
-        authorizeFiles(
-            files.map((file) => file.path)
-        );
-
-        return files;
+        return (await importFiles(paths)).files;
     });
 
     /* -------------------- DROPPED FILES -------------------- */
 
-    handle("files:drop", async (_event, paths) => {
-        const result = await describeConverterFiles(paths);
-
-        authorizeFiles(
-            result.files.map((file) => file.path)
-        );
-
-        return result;
-    });
+    handle("files:drop", (_event, paths) => importFiles(paths));
 
     /* -------------------- OUTPUT FOLDER -------------------- */
 

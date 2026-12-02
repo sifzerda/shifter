@@ -5,6 +5,11 @@ const path = require("node:path");
 
 const MAX_FILES_PER_IMPORT = 500;
 
+async function getConverterInputExtensions() {
+    const { INPUT_FORMATS, getOutputFormats } = await import("../../shared/formats.js");
+    return [...new Set(Object.values(INPUT_FORMATS).flat())].filter((extension) => getOutputFormats(extension).length);
+}
+
 async function describeConverterFiles(paths) {
     if (
         !Array.isArray(paths) || paths.length > MAX_FILES_PER_IMPORT
@@ -69,5 +74,5 @@ async function describeConverterFiles(paths) {
 }
 
 module.exports = {
-    describeConverterFiles,
+    describeConverterFiles, getConverterInputExtensions,
 };
