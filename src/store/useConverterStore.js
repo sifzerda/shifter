@@ -72,7 +72,6 @@ const useConverterStore = create((set) => {
                         status: STATUS.PENDING,
                         progress: 0,
                         error: null,
-                        settings: {},
                     });
 
                     existingPaths.add(file.path);
@@ -91,8 +90,6 @@ const useConverterStore = create((set) => {
                 files: state.files.filter((file) => file.category !== category),
             })),
 
-        clearFiles: () => set({ files: [] }),
-
         updateFile: (id, changes) => set((state) => {
             const index = state.files.findIndex((file) => file.id === id);
             if (index === -1) return state;
@@ -102,30 +99,6 @@ const useConverterStore = create((set) => {
             files[index] = { ...file, ...changes };
             return { files };
         }),
-
-        setOutputFormat: (id, outputFormat) =>
-            set((state) => ({
-                files: state.files.map((file) =>
-                    file.id === id
-                        ? { ...file, outputFormat }
-                        : file
-                ),
-            })),
-
-        updateFileSettings: (id, settings) =>
-            set((state) => ({
-                files: state.files.map((file) =>
-                    file.id === id
-                        ? {
-                            ...file,
-                            settings: {
-                                ...file.settings,
-                                ...settings,
-                            },
-                        }
-                        : file
-                ),
-            })),
 
         setImageSettings: updateSettings("imageSettings"),
         setAudioSettings: updateSettings("audioSettings"),

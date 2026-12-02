@@ -10,13 +10,6 @@ export {
     DEFAULT_DOCUMENT_SETTINGS,
 } from "./documentFormats.js";
 
-export const CATEGORIES = {
-    IMAGE: "image",
-    AUDIO: "audio",
-    VIDEO: "video",
-    DOCUMENT: "document",
-};
-
 export const INPUT_FORMATS = {
     image: [
         "png",
@@ -185,16 +178,6 @@ export const DEFAULT_AUDIO_SETTINGS = {
     preserveMetadata: true,
     trimStart: "",
     trimEnd: "",
-};
-
-export const VIDEO_CODECS = {
-    mp4: ["h264", "h265", "mpeg4"],
-    webm: ["vp8", "vp9"],
-    mkv: ["h264", "h265", "vp8", "vp9", "mpeg4"],
-    avi: ["mpeg4", "h264"],
-    mov: ["h264", "h265", "mpeg4"],
-    mpeg: ["mpeg2"],
-    wmv: ["wmv2"],
 };
 
 export const VIDEO_AUDIO_FORMATS = [

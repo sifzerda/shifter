@@ -103,11 +103,6 @@ export async function convertCategory(category) {
             });
 
             try {
-                const settings = {
-                    ...categorySettings,
-                    ...file.settings,
-                };
-
                 const result =
                     await window.electronAPI.convertFile({
                         jobId: file.id,
@@ -118,7 +113,7 @@ export async function convertCategory(category) {
                         outputFolder,
                         outputFormat: file.outputFormat,
 
-                        settings,
+                        settings: { ...categorySettings },
                     });
 
                 if (result.cancelled) {
