@@ -34,7 +34,7 @@ A downloadable desktop app for file conversion + PDF editing.
 
 -  A
 -  B
--  C
+-  Use FFprobe engine to get file settings and enable preservation of them
 -  D
 -  E
 -  F

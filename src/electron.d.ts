@@ -9,6 +9,8 @@ declare global {
             showInFolder: (filePath: string) => Promise<any>;
             convertFile: (options: Record<string, any>) => Promise<any>;
             onConversionProgress: (callback: (data: { jobId: any; progress: number }) => void) => () => void;
+            onConverterDrop: (callback: ( result: | { files: { path: string; name: string; size: number; extension: string }[]; rejected: number } | { error: string; }) => void) => () => void;
+
             getDocumentEngines: () => Promise<any>;
 
             inspectExistingPDFForm(): Promise<{ id: string; name: string; fields: { name: string; kind: string; readOnly: boolean; required: boolean; value?: string | boolean | string[]; options?: string[]; multiple?: boolean; maxLength?: number }[] } | null>;
@@ -59,7 +61,6 @@ declare global {
 
             openPDFEditorOutput(filePath: string): Promise<void>;
             showPDFEditorOutput(filePath: string): Promise<void>;
-
 
             // covers other methods in your preload script
             [key: string]: any;
