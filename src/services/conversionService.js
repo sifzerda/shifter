@@ -54,8 +54,7 @@ export async function convertCategory(category) {
     const { updateFile, outputFolder } = state;
     const categorySettings = state[`${category}Settings`] || {};
 
-    let activeJobId = null;
-    let unsubscribe = () => { };
+    let unsubscribe = () => {};
 
     const batch = createConversionBatch((jobId) => window.electronAPI.cancelConversion(jobId));
     const timing = createConversionTiming(files.length);
@@ -70,15 +69,11 @@ export async function convertCategory(category) {
     const timer = setInterval(publishTiming, 1000);
 
     try {
-        unsubscribe =
-            window.electronAPI.onConversionProgress(
-                ({ jobId, progress }) => {
-                    if (jobId !== activeJobId || !Number.isFinite(progress)) return;
-
-                    timing.report(progress);
-                    updateFile(jobId, { progress: Math.min(99, Math.max(0, progress)) });
-                }
-            );
+        unsubscribe = window.electronAPI.onConversionProgress(({ jobId, progress }) => {
+            if (jobId !== batch.activeId || !Number.isFinite(progress)) return;
+            timing.report(progress);
+            updateFile(jobId, { progress: Math.min(99, Math.max(0, progress)) });
+        });
 
         for (const file of files) {
             while (batch.paused && !batch.stopped) {
@@ -88,59 +83,23 @@ export async function convertCategory(category) {
             if (useConverterStore.getState().batchWaiting) useConverterStore.setState({ batchWaiting: false });
             if (batch.stopped) break;
             batch.setActive(file);
-            activeJobId = file.id;
             timing.start();
             publishTiming();
-            let completed = false;
-
-            updateFile(file.id, {
-                status: STATUS.CONVERTING,
-
-                progress: null,
-                error: null,
-
-                ...getConversionOutput(),
-            });
+            let outcome;
 
             try {
-                const result =
-                    await window.electronAPI.convertFile({
-                        jobId: file.id,
+                updateFile(file.id, { ...getConversionOutput(), status: STATUS.CONVERTING, progress: null, error: null });
+                const result = await window.electronAPI.convertFile({ jobId: file.id, category: file.category, inputPath: file.path, outputFolder, outputFormat: file.outputFormat, settings: { ...categorySettings } });
 
-                        category: file.category,
-                        inputPath: file.path,
-
-                        outputFolder,
-                        outputFormat: file.outputFormat,
-
-                        settings: { ...categorySettings },
-                    });
-
-                if (result.cancelled) {
-                    updateFile(file.id, { status: STATUS.CANCELLED, progress: 0, error: null });
-                    continue;
-                }
-
-                completed = true;
-                updateFile(file.id, {
-                    status: STATUS.COMPLETED,
-                    progress: 100,
-
-                    ...getConversionOutput(result),
-                    error: null,
-                });
-
+                outcome = result.cancelled
+                    ? { status: STATUS.CANCELLED, progress: 0, error: null }
+                    : { ...getConversionOutput(result), status: STATUS.COMPLETED, progress: 100, error: null };
             } catch (error) {
-                updateFile(file.id, {
-                    status: STATUS.FAILED,
-                    progress: 0,
-                    error: error instanceof Error ? error.message : String(error),
-                });
+                outcome = { status: STATUS.FAILED, progress: 0, error: error instanceof Error ? error.message : String(error) };
             } finally {
-                updateFile(file.id, { cancelRequested: false });
-                activeJobId = null;
                 batch.setActive(null);
-                timing.finish(completed);
+                timing.finish(outcome?.status === STATUS.COMPLETED);
+                updateFile(file.id, { ...outcome, cancelRequested: false });
                 publishTiming();
             }
         }

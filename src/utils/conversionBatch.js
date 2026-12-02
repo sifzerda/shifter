@@ -16,6 +16,7 @@ export function createConversionBatch(cancelJob) {
     return {
         get stopped() { return stopped; },
         get paused() { return paused; },
+        get activeId() { return active?.id ?? null; },
         pause() {
             if (stopped || paused) return false;
             paused = true;
