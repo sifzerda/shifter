@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { resolveAudioEncoding } = require("../electron/utils/audioEncoding.cjs");
+const { resolveAudioEncoding, canCopyAudio } = require("../electron/utils/audioEncoding.cjs");
 
 const mp3 = { codec_name: "mp3", sample_rate: "44100", channels: 2, bit_rate: "128000" };
 
@@ -23,4 +23,17 @@ test("manual mode retains chosen encoding settings", () => {
   assert.deepEqual(resolveAudioEncoding("mp3", mp3, { preserveExistingSettings: false, bitrate: 320, sampleRate: 48000, channels: "1" }).args, ["-ar", "48000", "-ac", "1", "-b:a", "320000"]);
   assert.equal(resolveAudioEncoding("wav", mp3, { preserveExistingSettings: false, bitDepth: 24 }).codec, "pcm_s24le");
   assert.throws(() => resolveAudioEncoding("mp3", mp3, { preserveExistingSettings: false, sampleRate: 96000 }), /sample rate/);
+});
+
+
+test("stream copying is restricted to compatible codecs in automatic mode", () => {
+  assert.equal(canCopyAudio("m4a", { codec_name: "aac" }), true);
+  assert.equal(canCopyAudio("aac", { codec_name: "aac" }), true);
+  assert.equal(canCopyAudio("mp3", mp3), true);
+  assert.equal(canCopyAudio("wav", mp3), false);
+  assert.equal(canCopyAudio("wav", { codec_name: "pcm_s24le" }), true);
+  assert.equal(canCopyAudio("aiff", { codec_name: "pcm_s24le" }), false);
+  assert.equal(canCopyAudio("mp3", mp3, { preserveExistingSettings: false }), false);
+  assert.equal(canCopyAudio("ogg", { codec_name: "opus" }), false);
+  assert.equal(canCopyAudio("unknown", mp3), false);
 });

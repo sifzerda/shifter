@@ -58,4 +58,16 @@ function resolveAudioEncoding(format, stream, settings = {}) {
   return { args, codec };
 }
 
-module.exports = { resolveAudioEncoding };
+// Conservative codec allowlist: do not change the expected output codec family.
+const COPY_CODECS = {
+  mp3: ["mp3"], aac: ["aac"], m4a: ["aac", "alac"],
+  ogg: ["vorbis"], opus: ["opus"], flac: ["flac"], wma: ["wmav2"],
+  wav: ["pcm_u8", "pcm_s16le", "pcm_s24le", "pcm_s32le", "pcm_f32le", "pcm_f64le"],
+  aiff: ["pcm_s8", "pcm_s16be", "pcm_s24be", "pcm_s32be", "pcm_f32be", "pcm_f64be"],
+};
+
+function canCopyAudio(format, stream, settings = {}) {
+  return settings.preserveExistingSettings !== false && Object.hasOwn(COPY_CODECS, format) && COPY_CODECS[format].includes(stream.codec_name);
+}
+
+module.exports = { resolveAudioEncoding, canCopyAudio };

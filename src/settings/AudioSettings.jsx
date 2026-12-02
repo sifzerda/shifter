@@ -41,7 +41,7 @@ export default function AudioSettings() {
     <SettingsPanel title="Audio settings" disabled={isConverting} reset={reset}>
 
       <Checkbox label="Preserve existing settings" checked={preserve} onChange={(preserveExistingSettings) => update({ preserveExistingSettings })} />
-      {preserve && <p className="text-xs text-zinc-400">Source settings are detected individually during conversion. Output format limitations may require changes. PCM and lossless output bitrate can be higher than the source.</p>}
+      {preserve && <p className="text-xs text-zinc-400">Compatible audio streams are copied without re-encoding. Other files use source-matched encoding settings. Output format limitations may require changes. PCM and lossless output bitrate can be higher than the source.</p>}
       <fieldset disabled={preserve} className="space-y-6 disabled:opacity-40">
       {/* Bitrate and sample rate */}
 

@@ -1,7 +1,7 @@
 // electron/converters/audio/audioConverter.cjs
 
 const { getTrimRange } = require("../../utils/mediaSettings.cjs");
-const { resolveAudioEncoding } = require("../../utils/audioEncoding.cjs");
+const { resolveAudioEncoding, canCopyAudio } = require("../../utils/audioEncoding.cjs");
 const { clamp } = require("../../utils/numbers.cjs");
 const fs = require("node:fs/promises");
 const path = require("node:path");
@@ -137,7 +137,8 @@ async function convertAudio({
 
   const config = CODECS[outputFormat];
 
-  const encoding = resolveAudioEncoding(outputFormat, audioStream, settings);
+  const streamCopy = canCopyAudio(outputFormat, audioStream, settings);
+  const encoding = streamCopy ? { codec: "copy", args: [] } : resolveAudioEncoding(outputFormat, audioStream, settings);
   const volume = preserve ? 100 : clamp(settings.volume, 0, 200, 100);
 
   const args = [
@@ -163,7 +164,7 @@ async function convertAudio({
     "-c:a", encoding.codec || config.codec
   );
 
-  if (trim.length > 0) {
+  if (!preserve && trim.length > 0) {
     args.push("-t", String(trim.length));
   }
 
@@ -186,7 +187,7 @@ async function convertAudio({
   args.push("-map_chapters", "-1");
 
   // Format-specific options.
-  if (outputFormat === "flac") {
+  if (!streamCopy && outputFormat === "flac") {
     args.push("-compression_level", "5");
   }
 
@@ -228,6 +229,7 @@ async function convertAudio({
       originalSize: inputStats.size,
 
       format: outputFormat,
+      streamCopy,
 
       duration: Number(
         outputMetadata.format?.duration

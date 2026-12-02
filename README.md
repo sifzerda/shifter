@@ -35,7 +35,7 @@ A downloadable desktop app for file conversion + PDF editing.
 -  A
 -  B
 -  Use FFprobe engine to get file settings and enable preservation of them
--  D
+-  intelligent audio stream copying, allowing compatible conversions such as AAC to M4A to avoid re-encoding entirely, preserve the original encoded audio quality
 -  E
 -  F
 
