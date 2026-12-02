@@ -157,10 +157,14 @@ npx jest MessageBubble.test MessageReactions.test MessageReply.test --runInBand
 npx jest --runInBand
 ```
 
+git add -A
+git commit -m “updated project README file”
+git pull origin main
+git push origin feature/project-README
 
 
-
- 
+git add .
+ git commit -m "docs: WRITE NOTE DETAILING WHAT UPDATE IS"
 
  
 
@@ -172,7 +176,7 @@ git commit -m "Latest update ($(Get-Date -Format 'yyyy-MM-dd HH:mm'))"
 git push
 ```
 
-
+git archive --format=zip --output="$HOME\Desktop\REPO-NAME-HERE.zip" HEAD
 ## Further Development:
 
 Feature	Description
