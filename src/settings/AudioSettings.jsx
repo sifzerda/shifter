@@ -1,8 +1,6 @@
 // src/settings/AudioSettings.jsx
 
-import {
-  Volume2,
-} from "lucide-react";
+import { Volume2 } from "lucide-react";
 
 import { SettingsPanel, SelectField, NumberField, Checkbox, RangeField } from "./SettingsControls";
 import useConverterStore from "../store/useConverterStore";
@@ -27,33 +25,33 @@ const SAMPLE_RATES = [
 
 export default function AudioSettings() {
 
-  const settings = useConverterStore(
-    (s) => s.audioSettings
-  );
-
-  const update = useConverterStore(
-    (s) => s.setAudioSettings
-  );
-
-  const reset = useConverterStore(
-    (s) => s.resetAudioSettings
-  );
-
-  const isConverting = useConverterStore(
-    (s) => s.isConverting
-  );
+  const settings = useConverterStore((s) => s.audioSettings);
+  const update = useConverterStore((s) => s.setAudioSettings);
+  const reset = useConverterStore((s) => s.resetAudioSettings);
+  const isConverting = useConverterStore((s) => s.isConverting);
+  const files = useConverterStore((s) => s.files);
+  const preserve = settings.preserveExistingSettings !== false;
+  const outputs = files.filter((file) => file.category === "audio").map((file) => file.outputFormat);
+  const lossless = ["wav", "aiff", "flac"];
+  const showBitrate = !outputs.length || outputs.some((format) => !lossless.includes(format));
+  const showDepth = !outputs.length || outputs.some((format) => lossless.includes(format));
+  const depths = outputs.includes("flac") ? [16, 24] : [16, 24, 32];
 
   return (
     <SettingsPanel title="Audio settings" disabled={isConverting} reset={reset}>
 
+      <Checkbox label="Preserve existing settings" checked={preserve} onChange={(preserveExistingSettings) => update({ preserveExistingSettings })} />
+      {preserve && <p className="text-xs text-zinc-400">Source settings are detected individually during conversion. Output format limitations may require changes. PCM and lossless output bitrate can be higher than the source.</p>}
+      <fieldset disabled={preserve} className="space-y-6 disabled:opacity-40">
       {/* Bitrate and sample rate */}
 
       <div className="grid grid-cols-2 gap-4">
 
-        <SelectField label="Audio bitrate" value={settings.bitrate}
+        {showBitrate && <SelectField label="Audio bitrate" value={settings.bitrate}
           options={BITRATES.map((rate) => [rate, `${rate} kbps`])}
           onChange={(value) => update({ bitrate: Number(value) })}
-          description="Applies to lossy audio formats." />
+          description="Target bitrate for lossy audio formats." />}
+        {showDepth && <SelectField label="Bit depth" value={settings.bitDepth} options={depths.map((depth) => [depth, `${depth}-bit`])} onChange={(value) => update({ bitDepth: Number(value) })} description="PCM and FLAC only." />}
         <SelectField label="Sample rate" value={settings.sampleRate}
           options={[["original", "Original"], ...SAMPLE_RATES.map((rate) => [rate, `${rate.toLocaleString()} Hz`])]}
           onChange={(sampleRate) => update({ sampleRate })} />
@@ -92,6 +90,7 @@ export default function AudioSettings() {
 
       <Checkbox label="Preserve audio metadata" checked={settings.preserveMetadata}
         onChange={(preserveMetadata) => update({ preserveMetadata })} />
+      </fieldset>
     </SettingsPanel>
   );
 }

@@ -175,6 +175,8 @@ export const DEFAULT_IMAGE_SETTINGS = {
 };
 
 export const DEFAULT_AUDIO_SETTINGS = {
+    preserveExistingSettings: true,
+    bitDepth: 16,
     bitrate: 192,
     sampleRate: "original",
     channels: "original",

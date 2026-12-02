@@ -1,6 +1,7 @@
 // electron/converters/audio/audioConverter.cjs
 
 const { getTrimRange } = require("../../utils/mediaSettings.cjs");
+const { resolveAudioEncoding } = require("../../utils/audioEncoding.cjs");
 const { clamp } = require("../../utils/numbers.cjs");
 const fs = require("node:fs/promises");
 const path = require("node:path");
@@ -131,20 +132,13 @@ async function convertAudio({
       ? sourceDuration
       : 0;
 
-  const trim = getTrimRange(settings, duration);
+  const preserve = settings.preserveExistingSettings !== false;
+  const trim = getTrimRange(preserve ? {} : settings, duration);
 
   const config = CODECS[outputFormat];
 
-  const bitrate = Math.round(
-    clamp(settings.bitrate, 32, 320, 192)
-  );
-
-  const volume = clamp(
-    settings.volume,
-    0,
-    200,
-    100
-  );
+  const encoding = resolveAudioEncoding(outputFormat, audioStream, settings);
+  const volume = preserve ? 100 : clamp(settings.volume, 0, 200, 100);
 
   const args = [
     "-y",
@@ -166,51 +160,14 @@ async function convertAudio({
     "-sn",
     "-dn",
 
-    "-c:a", config.codec
+    "-c:a", encoding.codec || config.codec
   );
 
   if (trim.length > 0) {
     args.push("-t", String(trim.length));
   }
 
-  if (config.bitrate) {
-    args.push("-b:a", `${bitrate}k`);
-  }
-
-  // Preserve the original sample rate unless
-  // a specific output rate is selected.
-  if (
-    settings.sampleRate &&
-    settings.sampleRate !== "original"
-  ) {
-    const rate = Number(settings.sampleRate);
-
-    const supportedRates = [
-      8000,
-      16000,
-      22050,
-      24000,
-      32000,
-      44100,
-      48000,
-      88200,
-      96000,
-      192000,
-    ];
-
-    if (!supportedRates.includes(rate)) {
-      throw new Error("Invalid sample rate.");
-    }
-
-    args.push("-ar", String(rate));
-  }
-
-  if (["1", "2"].includes(String(settings.channels))) {
-    args.push(
-      "-ac",
-      String(settings.channels)
-    );
-  }
+  args.push(...encoding.args);
 
   if (volume !== 100) {
     args.push(
@@ -221,7 +178,7 @@ async function convertAudio({
 
   args.push(
     "-map_metadata",
-    settings.preserveMetadata === false
+    !preserve && settings.preserveMetadata === false
       ? "-1"
       : "0"
   );
