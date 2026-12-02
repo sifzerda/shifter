@@ -3,14 +3,11 @@
 const { getPageRange } = require("../utils/pageRange.cjs");
 const fs = require("node:fs/promises");
 const path = require("node:path");
-const { PDFDocument } = require("pdf-lib");
+const { loadSafePDF } = require("./rewritePDF.cjs");
 const { withReservedOutput } = require("../utils/outputPath.cjs");
 
 async function loadPDF(filePath) {
-    const bytes = await fs.readFile(filePath);
-
-    const pdf = await PDFDocument.load(bytes, { updateMetadata: false, throwOnInvalidObject: true });
-    require("./signatureProtection.cjs").assertSafeRewrite(pdf, undefined, { bytes });
+    const { pdf } = await loadSafePDF(filePath);
     return pdf;
 }
 

@@ -9,3 +9,21 @@ test('OCR accepts known languages, output formats and bounded DPI', () => {
         assert.throws(() => validateOCR(settings));
     }
 });
+
+
+test('OCR rejects oversized files before starting the native engine', async () => {
+    const fs = require('node:fs/promises');
+    const os = require('node:os');
+    const path = require('node:path');
+    const { ocrPDF } = require('../electron/pdf/ocrPDF.cjs');
+    const folder = await fs.mkdtemp(path.join(os.tmpdir(), 'shifter-ocr-limit-'));
+    try {
+        const input = path.join(folder, 'large.pdf');
+        await fs.writeFile(input, '');
+        await fs.truncate(input, 100 * 1024 * 1024 + 1);
+        await assert.rejects(ocrPDF({ inputPaths: [input], outputFolder: folder }), /OCR input exceeds 100 MB/);
+        assert.deepEqual(await fs.readdir(folder), ['large.pdf']);
+    } finally {
+        await fs.rm(folder, { recursive: true, force: true });
+    }
+});

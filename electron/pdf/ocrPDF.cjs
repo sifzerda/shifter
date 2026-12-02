@@ -3,7 +3,7 @@ const path = require('node:path');
 const os = require('node:os');
 const { checkCancelled, currentSignal } = require('../utils/cancellation.cjs');
 const { runProcess } = require('../utils/runProcess.cjs');
-const { loadPDF } = require('../converters/documents/pdfConverter.cjs');
+const { loadPDFBytes } = require('../converters/documents/pdfConverter.cjs');
 const { getPageRange } = require('../utils/pageRange.cjs');
 const { withReservedOutput } = require('../utils/outputPath.cjs');
 const { assertSafeRewrite } = require('./signatureProtection.cjs');
@@ -44,6 +44,8 @@ async function recognizePage(engine, input, output, options) {
 async function ocrPDF({ inputPaths, outputFolder, settings = {}, onProgress = () => {} }) {
     checkCancelled();
     const options = validateOCR(settings);
+    const inputStats = await fs.stat(inputPaths[0]);
+    if (inputStats.size > 100 * 1024 * 1024) throw new Error('OCR input exceeds 100 MB.');
     const engine = await findTesseract();
     const { stdout } = await runProcess(engine.executable, [...engine.args, '--list-langs'], { timeout: 15000 });
     if (!stdout.split(/\r?\n/).map(s => s.trim()).includes(options.language)) {
@@ -60,9 +62,7 @@ async function ocrPDF({ inputPaths, outputFolder, settings = {}, onProgress = ()
     const temp = await fs.mkdtemp(path.join(os.tmpdir(), 'shifter-ocr-'));
     let task;
     try {
-        const sourcePath = path.join(temp, 'source.pdf');
-        await fs.writeFile(sourcePath, source);
-        task = await loadPDF(sourcePath);
+        task = await loadPDFBytes(source);
         const doc = await task.promise;
         const { first, last } = getPageRange(settings, doc.numPages);
         const total = last - first + 1;

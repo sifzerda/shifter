@@ -3,16 +3,19 @@ const path = require("node:path");
 const { withReservedOutput } = require("../utils/outputPath.cjs");
 const { assertSafeRewrite } = require("./signatureProtection.cjs");
 
+async function loadSafePDF(input, options = {}) {
+    const bytes = await fs.readFile(input);
+    const lib = require("pdf-lib");
+    const pdf = await lib.PDFDocument.load(bytes, { updateMetadata: false, throwOnInvalidObject: true });
+    assertSafeRewrite(pdf, lib, { ...options, bytes });
+    return { input, bytes, lib, pdf };
+}
+
 async function loadRewritePDF(inputPaths) {
     if (!Array.isArray(inputPaths) || inputPaths.length !== 1) {
         throw new Error("Select exactly one PDF document.");
     }
-    const input = inputPaths[0];
-    const bytes = await fs.readFile(input);
-    const lib = require("pdf-lib");
-    const pdf = await lib.PDFDocument.load(bytes, { updateMetadata: false, throwOnInvalidObject: true });
-    assertSafeRewrite(pdf, lib, { bytes, rejectXFA: true });
-    return { input, bytes, lib, pdf };
+    return loadSafePDF(inputPaths[0], { rejectXFA: true });
 }
 
 async function saveRewritePDF({ input, outputFolder, settings, suffix, bytes, pageCount, metadata = {} }) {
@@ -23,4 +26,4 @@ async function saveRewritePDF({ input, outputFolder, settings, suffix, bytes, pa
     })];
 }
 
-module.exports = { loadRewritePDF, saveRewritePDF };
+module.exports = { loadSafePDF, loadRewritePDF, saveRewritePDF };

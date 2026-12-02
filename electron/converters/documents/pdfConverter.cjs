@@ -5,13 +5,13 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 
 async function loadPDF(inputPath) {
-  const pdfjs = await import(
-    "pdfjs-dist/legacy/build/pdf.mjs"
-  );
+  return loadPDFBytes(await fs.readFile(inputPath));
+}
 
-  const data = new Uint8Array(
-    await fs.readFile(inputPath)
-  );
+async function loadPDFBytes(bytes) {
+  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  // PDF.js may transfer the backing buffer. Keep the caller’s bytes intact.
+  const data = new Uint8Array(bytes);
 
   const packageRoot = path.dirname(
     require.resolve("pdfjs-dist/package.json")
@@ -124,6 +124,7 @@ async function extractPDFText({
 
 module.exports = {
   loadPDF,
+  loadPDFBytes,
   getPageRange,
   extractPDFText,
 };
