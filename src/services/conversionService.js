@@ -5,6 +5,7 @@ import { AVAILABLE_CONVERTERS } from "../../shared/formats";
 import usePDFStore from "../store/usePDFStore";
 import { getConversionOutput } from "../utils/conversionResult";
 import { createConversionBatch } from "../utils/conversionBatch";
+import { createConversionTiming } from "../utils/conversionTiming";
 
 let activeBatch = null;
 
@@ -73,9 +74,13 @@ export async function convertCategory(category) {
     let unsubscribe = () => { };
 
     const batch = createConversionBatch((jobId) => window.electronAPI.cancelConversion(jobId));
+    const timing = createConversionTiming(files.length);
+    const publishTiming = () => useConverterStore.setState({ batchTiming: timing.snapshot() });
     activeBatch = batch;
     useConverterStore.setState({ batchStopRequested: false, batchPaused: false, batchWaiting: false });
     setIsConverting(true);
+    publishTiming();
+    const timer = setInterval(publishTiming, 1000);
 
     try {
         unsubscribe =
@@ -83,6 +88,7 @@ export async function convertCategory(category) {
                 ({ jobId, progress }) => {
                     if (jobId !== activeJobId || !Number.isFinite(progress)) return;
 
+                    timing.report(progress);
                     updateFile(jobId, {
                         progress: Math.min(
                             99,
@@ -101,6 +107,9 @@ export async function convertCategory(category) {
             if (batch.stopped) break;
             batch.setActive(file);
             activeJobId = file.id;
+            timing.start();
+            publishTiming();
+            let completed = false;
 
             updateFile(file.id, {
                 status: STATUS.CONVERTING,
@@ -135,6 +144,7 @@ export async function convertCategory(category) {
                     continue;
                 }
 
+                completed = true;
                 updateFile(file.id, {
                     status: STATUS.COMPLETED,
                     progress: 100,
@@ -153,14 +163,17 @@ export async function convertCategory(category) {
                 updateFile(file.id, { cancelRequested: false });
                 activeJobId = null;
                 batch.setActive(null);
+                timing.finish(completed);
+                publishTiming();
             }
         }
     } finally {
         try {
             unsubscribe();
         } finally {
+            clearInterval(timer);
             activeBatch = null;
-            useConverterStore.setState({ batchStopRequested: false, batchPaused: false, batchWaiting: false, isConverting: false });
+            useConverterStore.setState({ batchStopRequested: false, batchPaused: false, batchWaiting: false, batchTiming: null, isConverting: false });
         }
     }
 }

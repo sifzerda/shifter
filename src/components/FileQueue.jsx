@@ -455,6 +455,32 @@ const FileRow = memo(function FileRow({ file, isConverting }) {
     );
 });
 
+function BatchTiming() {
+    const timing = useConverterStore((s) => s.batchTiming);
+    const waiting = useConverterStore((s) => s.batchWaiting);
+    const stopping = useConverterStore((s) => s.batchStopRequested);
+
+    if (!timing) return null;
+
+    const status = stopping ? "Stopping" : waiting ? "Paused" : timing.remaining === null ? "Estimating…" : `~${formatDuration(Math.ceil(timing.remaining))} remaining`;
+
+    return (
+        <div className="mb-3 space-y-2 rounded-xl border border-border bg-panel p-3 text-xs text-zinc-400">
+            <div className="flex flex-wrap justify-between gap-2">
+                <span>{timing.finished}/{timing.total} files processed · {Math.floor(timing.percent)}%</span>
+                <span>{status}</span>
+            </div>
+            <div role="progressbar" aria-label="Batch progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.floor(timing.percent)} className="overflow-hidden rounded-full bg-surface">
+                <div className="h-1.5 rounded-full bg-accent transition-all" style={{ width: `${timing.percent}%` }} />
+            </div>
+            <div className="flex flex-wrap justify-between gap-2">
+                <span>Processing time: {formatDuration(timing.elapsed)}</span>
+                {timing.active && <span>Current file: {formatDuration(timing.fileElapsed)} elapsed{!stopping && timing.fileRemaining !== null ? ` · ~${formatDuration(Math.ceil(timing.fileRemaining))} left` : ""}</span>}
+            </div>
+        </div>
+    );
+}
+
 export default function FileQueue() {
     const allFiles = useConverterStore((s) => s.files);
     const category = useConverterStore((s) => s.category);
@@ -486,6 +512,8 @@ export default function FileQueue() {
                 )}
 
             </div>
+
+            <BatchTiming />
 
             <div className="overflow-hidden rounded-xl border border-border bg-panel">
 
