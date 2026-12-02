@@ -30,10 +30,6 @@ export async function cancelConversionBatch() {
     return request;
 }
 
-function getCategorySettings(state, category) {
-    return state[`${category}Settings`] || {};
-}
-
 export async function convertCategory(category) {
     const state = useConverterStore.getState();
 
@@ -51,35 +47,26 @@ export async function convertCategory(category) {
         throw new Error("Please select an output folder.");
     }
 
-    const files = state.files.filter(
-        (file) => file.category === category &&
-            (
-                file.status === STATUS.PENDING ||
-                file.status === STATUS.FAILED
-            )
-    );
+    const files = state.files.filter((file) => file.category === category && (file.status === STATUS.PENDING || file.status === STATUS.FAILED));
 
     if (!files.length) return;
 
-    const {
-        updateFile,
-        setIsConverting,
-        outputFolder,
-    } = state;
-
-    const categorySettings =
-        getCategorySettings(state, category);
+    const { updateFile, outputFolder } = state;
+    const categorySettings = state[`${category}Settings`] || {};
 
     let activeJobId = null;
     let unsubscribe = () => { };
 
     const batch = createConversionBatch((jobId) => window.electronAPI.cancelConversion(jobId));
     const timing = createConversionTiming(files.length);
-    const publishTiming = () => useConverterStore.setState({ batchTiming: timing.snapshot() });
+    const publishTiming = () => {
+        const snapshot = timing.snapshot();
+        const previous = useConverterStore.getState().batchTiming;
+        if (previous && Object.keys(snapshot).every((key) => Object.is(snapshot[key], previous[key]))) return;
+        useConverterStore.setState({ batchTiming: snapshot });
+    };
     activeBatch = batch;
-    useConverterStore.setState({ batchStopRequested: false, batchPaused: false, batchWaiting: false });
-    setIsConverting(true);
-    publishTiming();
+    useConverterStore.setState({ batchStopRequested: false, batchPaused: false, batchWaiting: false, batchTiming: timing.snapshot(), isConverting: true });
     const timer = setInterval(publishTiming, 1000);
 
     try {
@@ -89,12 +76,7 @@ export async function convertCategory(category) {
                     if (jobId !== activeJobId || !Number.isFinite(progress)) return;
 
                     timing.report(progress);
-                    updateFile(jobId, {
-                        progress: Math.min(
-                            99,
-                            Math.max(0, progress)
-                        ),
-                    });
+                    updateFile(jobId, { progress: Math.min(99, Math.max(0, progress)) });
                 }
             );
 
@@ -103,7 +85,7 @@ export async function convertCategory(category) {
                 useConverterStore.setState({ batchWaiting: true });
                 await batch.waitUntilReady();
             }
-            useConverterStore.setState({ batchWaiting: false });
+            if (useConverterStore.getState().batchWaiting) useConverterStore.setState({ batchWaiting: false });
             if (batch.stopped) break;
             batch.setActive(file);
             activeJobId = file.id;

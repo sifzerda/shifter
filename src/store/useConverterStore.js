@@ -3,17 +3,7 @@
 
 import { create } from "zustand";
 import { getConversionOutput } from "../utils/conversionResult";
-import {
-    DEFAULT_DOCUMENT_SETTINGS,
-} from "../../shared/formats";
-import {
-    getCategory,
-    getOutputFormats,
-    DEFAULT_FORMATS,
-    DEFAULT_IMAGE_SETTINGS,
-    DEFAULT_AUDIO_SETTINGS,
-    DEFAULT_VIDEO_SETTINGS,
-} from "../../shared/formats";
+import { getCategory, getOutputFormats, DEFAULT_FORMATS, DEFAULT_IMAGE_SETTINGS, DEFAULT_AUDIO_SETTINGS, DEFAULT_VIDEO_SETTINGS, DEFAULT_DOCUMENT_SETTINGS } from "../../shared/formats";
 
 export const STATUS = {
     PENDING: "pending",
@@ -43,7 +33,6 @@ const useConverterStore = create((set) => {
 
         setCategory: (category) => set({ category }),
         setOutputFolder: (outputFolder) => set({ outputFolder }),
-        setIsConverting: (isConverting) => set({ isConverting }),
         imageSettings: { ...DEFAULT_IMAGE_SETTINGS },
         audioSettings: { ...DEFAULT_AUDIO_SETTINGS },
         videoSettings: { ...DEFAULT_VIDEO_SETTINGS },
@@ -89,9 +78,7 @@ const useConverterStore = create((set) => {
                     existingPaths.add(file.path);
                 }
 
-                return {
-                    files: [...state.files, ...newFiles],
-                };
+                return newFiles.length ? { files: [...state.files, ...newFiles] } : state;
             }),
 
         removeFile: (id) =>
@@ -106,14 +93,15 @@ const useConverterStore = create((set) => {
 
         clearFiles: () => set({ files: [] }),
 
-        updateFile: (id, changes) =>
-            set((state) => ({
-                files: state.files.map((file) =>
-                    file.id === id
-                        ? { ...file, ...changes }
-                        : file
-                ),
-            })),
+        updateFile: (id, changes) => set((state) => {
+            const index = state.files.findIndex((file) => file.id === id);
+            if (index === -1) return state;
+            const file = state.files[index];
+            if (Object.keys(changes).every((key) => Object.is(file[key], changes[key]))) return state;
+            const files = state.files.slice();
+            files[index] = { ...file, ...changes };
+            return { files };
+        }),
 
         setOutputFormat: (id, outputFormat) =>
             set((state) => ({

@@ -3,21 +3,7 @@
 import { memo } from "react";
 import { getConversionOutput } from "../utils/conversionResult";
 
-import {
-    Image,
-    Music,
-    Video,
-    FileText,
-    X,
-    ArrowRight,
-    Files,
-    CheckCircle2,
-    AlertCircle,
-    LoaderCircle,
-    FolderOpen,
-    ExternalLink,
-    RotateCcw,
-} from "lucide-react";
+import { Image, Music, Video, FileText, X, ArrowRight, Files, CheckCircle2, AlertCircle, LoaderCircle, FolderOpen, ExternalLink, RotateCcw } from "lucide-react";
 import formatDuration from "../utils/formatDuration";
 import useConverterStore, { STATUS } from "../store/useConverterStore";
 import { getOutputFormats, VIDEO_AUDIO_FORMATS } from "../../shared/formats";
@@ -114,8 +100,8 @@ const FileRow = memo(function FileRow({ file, isConverting }) {
     const converting = file.status === STATUS.CONVERTING;
 
     const isVideo = file.category === "video";
-    const videoFormats = formats.filter((format) => !VIDEO_AUDIO_FORMATS.includes(format));
-    const audioFormats = formats.filter((format) => VIDEO_AUDIO_FORMATS.includes(format));
+    const videoFormats = isVideo ? formats.filter((format) => !VIDEO_AUDIO_FORMATS.includes(format)) : [];
+    const audioFormats = isVideo ? formats.filter((format) => VIDEO_AUDIO_FORMATS.includes(format)) : [];
 
     function resetFile(outputFormat = file.outputFormat) {
         updateFile(file.id, {
@@ -434,9 +420,7 @@ const FileRow = memo(function FileRow({ file, isConverting }) {
 
             {completed && file.outputFiles?.length > 0 && (
                 <ConversionOutputs
-                    files={file.outputFiles?.length > 1
-                        ? "Open first file"
-                        : "Open file"}
+                    files={file.outputFiles}
                     onError={(error) =>
                         updateFile(file.id, { error })
                     }
