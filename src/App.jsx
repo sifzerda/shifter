@@ -6,9 +6,11 @@ import { ShieldCheck, HardDrive } from "lucide-react";
 
 import Sidebar from "./components/Sidebar";
 import ConverterScreen from "./screens/ConverterScreen";
-import SettingsScreen from "./screens/SettingsScreen";
+import { PDFToolsScreen, SettingsScreen, InfoScreen } from "./screens/lazyScreens";
+import usePDFAutosave from "./hooks/usePDFAutosave";
 
 export default function App() {
+  const recoveryStatus = usePDFAutosave();
   const [screen, setScreen] = useState("converter");
   const [version, setVersion] = useState("0.1.0");
 
@@ -29,11 +31,31 @@ export default function App() {
           version={version}
         />
 
-        <main className="min-w-0 flex-1 overflow-y-auto">
+        <main className="min-h-0 min-w-0 flex-1 overflow-hidden">
 
-          {screen === "converter" && <ConverterScreen />}
+          {screen === "converter" && (
+            <div className="h-full overflow-y-auto">
+              <ConverterScreen />
+            </div>
+          )}
 
-          {screen === "settings" && <SettingsScreen />}
+          {screen === "pdf-tools" && (
+            <div className="h-full min-h-0 overflow-y-auto">
+              <PDFToolsScreen />
+            </div>
+          )}
+
+          {screen === "settings" && (
+            <div className="h-full overflow-y-auto">
+              <SettingsScreen />
+            </div>
+          )}
+
+          {screen === "info" && (
+            <div className="h-full overflow-y-auto">
+              <InfoScreen version={version} />
+            </div>
+          )}
 
         </main>
 
@@ -48,7 +70,10 @@ export default function App() {
 
         <div className="flex items-center gap-2">
           <HardDrive size={14} />
-          Ready
+
+          <span title={recoveryStatus}>
+            {recoveryStatus || "Ready"}
+          </span>
         </div>
 
       </footer>

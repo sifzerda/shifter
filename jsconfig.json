@@ -1,0 +1,24 @@
+// jsconfig.json
+{
+    "compilerOptions": {
+        "target": "ESNext",
+        "module": "ESNext",
+        "moduleResolution": "Bundler",
+        "jsx": "react-jsx",
+        "allowJs": true,
+        "checkJs": false,
+        "noEmit": true,
+        "skipLibCheck": true,
+        "strict": false,
+        "noImplicitAny": false
+    },
+    "include": [
+        "src/**/*",
+        "shared/**/*"
+    ],
+    "exclude": [
+        "node_modules",
+        "dist",
+        "release"
+    ]
+}

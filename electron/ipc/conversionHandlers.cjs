@@ -1,18 +1,19 @@
 // electron/ipc/conversionHandlers.cjs
 
-const { ipcMain, shell } = require("electron");
+const { createHandlerRegistrar, requireAuthorized, registerOutputHandlers, progressReporter } = require("./ipcHelpers.cjs");
 const path = require("node:path");
-const { convertAudio } = require("../converters/audioConverter.cjs");
-const { convertImage } = require("../converters/imageConverter.cjs");
-const { convertVideo } = require("../converters/videoConverter.cjs");
+const { createJob } = require("../utils/cancellation.cjs");
 const selectedFiles = new Set();
 const selectedFolders = new Set();
 const convertedFiles = new Set();
 
+const { isPandocAvailable } = require("../utils/pandocPath.cjs");
+
 const converters = {
-  image: convertImage,
-  audio: convertAudio,
-  video: convertVideo,
+    image: (request) => require("../converters/images/imageConverter.cjs").convertImage(request),
+    audio: (request) => require("../converters/audio/audioConverter.cjs").convertAudio(request),
+    video: (request) => require("../converters/video/videoConverter.cjs").convertVideo(request),
+    document: (request) => require("../converters/documents/documentConverter.cjs").convertDocument(request),
 };
 
 function authorizeFiles(files) {
@@ -26,22 +27,12 @@ function authorizeFolder(folder) {
 }
 
 function registerConversionHandlers(getWindow) {
-    function validateSender(event) {
-        const win = getWindow();
+    const handle = createHandlerRegistrar(getWindow);
+    const jobs = new Map();
+    handle("conversion:cancel", (_event, jobId) => jobs.get(jobId)?.cancel() ?? false);
 
-        if (
-            !win ||
-            win.isDestroyed() ||
-            event.sender !== win.webContents ||
-            event.senderFrame !== win.webContents.mainFrame
-        ) {
-            throw new Error("Unauthorized IPC request.");
-        }
-    }
-
-    ipcMain.handle("conversion:convert",
+    handle("conversion:convert",
         async (event, request) => {
-            validateSender(event);
 
             const {
                 jobId,
@@ -61,66 +52,56 @@ function registerConversionHandlers(getWindow) {
                 throw new Error("This converter is not available yet.");
             }
 
-            if (!selectedFiles.has(path.resolve(inputPath))) {
-                throw new Error("Input file is not authorized.");
-            }
+            const source = requireAuthorized(selectedFiles, inputPath, "Input file is not authorized.");
+            const folder = requireAuthorized(selectedFolders, outputFolder, "Output folder is not authorized.");
 
-            if (
-                !selectedFolders.has(path.resolve(outputFolder))
-            ) {
-                throw new Error("Output folder is not authorized.");
-            }
-
-            const result = await converter({
-                inputPath,
-                outputFolder,
+            const cancellable = category === "audio" || category === "video";
+            if (jobs.has(jobId)) throw new Error("Job already running.");
+            const job = cancellable ? createJob() : null;
+            jobs.set(jobId, job);
+            const work = () => converter({
+                inputPath: source,
+                outputFolder: folder,
                 outputFormat,
                 settings,
-
-                onProgress: (progress) => {
-                    if (!event.sender.isDestroyed()) {
-                        event.sender.send(
-                            "conversion:progress",
-                            {
-                                jobId,
-                                progress,
-                            }
-                        );
-                    }
-                },
+                onProgress: progressReporter(event, "conversion:progress", (progress) => ({ jobId, progress })),
             });
 
-            convertedFiles.add(path.resolve(result.outputPath));
+            let result;
+            try {
+                result = await (job ? job.run(work) : work());
+            } catch (error) {
+                if (job?.cancelled && error.message === "Conversion cancelled.") return { cancelled: true };
+                throw error;
+            } finally {
+                jobs.delete(jobId);
+            }
+
+            if (result.outputPath) {
+                convertedFiles.add(path.resolve(result.outputPath));
+            }
+
+            if (Array.isArray(result.outputFiles)) {
+                for (const file of result.outputFiles) {
+                    convertedFiles.add(path.resolve(file.path));
+                }
+            }
 
             return result;
         }
     );
 
-    ipcMain.handle("conversion:open-file",
-        async (event, filePath) => {
-            validateSender(event);
+    handle("conversion:inspect-file", async (_event, filePath) => {
+        if (typeof filePath !== "string" || !path.isAbsolute(filePath)) throw new Error("Invalid file path.");
+        const resolved = path.resolve(filePath);
+        if (!selectedFiles.has(resolved) && !convertedFiles.has(resolved)) throw new Error("Unauthorized file.");
+        return require("../utils/fileInformation.cjs").inspectFile(resolved);
+    });
 
-            if (!convertedFiles.has(path.resolve(filePath))) {
-                throw new Error("Unauthorized file.");
-            }
+    registerOutputHandlers(handle, convertedFiles, "conversion:open-file", "conversion:show-in-folder", "Unauthorized file.");
 
-            const error = await shell.openPath(filePath);
+    handle("conversion:document-engines", () => ({ pandoc: { available: isPandocAvailable() } }));
 
-            if (error) throw new Error(error);
-        }
-    );
-
-    ipcMain.handle("conversion:show-in-folder",
-        (event, filePath) => {
-            validateSender(event);
-
-            if (!convertedFiles.has(path.resolve(filePath))) {
-                throw new Error("Unauthorized file.");
-            }
-
-            shell.showItemInFolder(filePath);
-        }
-    );
 }
 
 module.exports = {

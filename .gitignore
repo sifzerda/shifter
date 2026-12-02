@@ -43,3 +43,21 @@ temp/
 # Environment variables
 .env
 .env.local
+
+# Bundled document engines
+resources/pandoc/
+resources/tesseract/
+
+# Legacy engine resources
+resources/libreoffice/
+resources/poppler/
+
+# Test files
+test-document.*
+test-image.*
+test-audio.*
+test-video.*
+
+# Generated files
+converted/
+release/

@@ -2,6 +2,7 @@
 
 const fs = require("node:fs/promises");
 const path = require("node:path");
+const { checkCancelled, commitOutput } = require("./cancellation.cjs");
 
 async function reserveOutputPath(
   inputPath,
@@ -36,4 +37,20 @@ async function reserveOutputPath(
   }
 }
 
-module.exports = { reserveOutputPath };
+async function withReservedOutput(inputPath, outputFolder, outputFormat, write) {
+  checkCancelled();
+  const outputPath = await reserveOutputPath(inputPath, outputFolder, outputFormat);
+  try {
+    checkCancelled();
+    const result = await write(outputPath);
+    commitOutput();
+    return result;
+  } catch (error) {
+    try { await fs.unlink(outputPath); } catch (cleanupError) {
+      if (cleanupError.code !== "ENOENT") throw new Error(`Could not remove incomplete output: ${outputPath}`, { cause: cleanupError });
+    }
+    throw error;
+  }
+}
+
+module.exports = { reserveOutputPath, withReservedOutput };

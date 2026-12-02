@@ -1,26 +1,16 @@
 // src/components/FileQueue.jsx
 
 import { memo } from "react";
+import { useShallow } from "zustand/react/shallow";
+import { getConversionOutput } from "../utils/conversionResult";
 
-import {
-    Image,
-    Music,
-    Video,
-    FileText,
-    X,
-    ArrowRight,
-    Files,
-    CheckCircle2,
-    AlertCircle,
-    LoaderCircle,
-    FolderOpen,
-    ExternalLink,
-    RotateCcw,
-} from "lucide-react";
+import { Image, Music, Video, FileText, X, ArrowRight, Files, CheckCircle2, AlertCircle, LoaderCircle, FolderOpen, ExternalLink, RotateCcw } from "lucide-react";
 import formatDuration from "../utils/formatDuration";
 import useConverterStore, { STATUS } from "../store/useConverterStore";
 import { getOutputFormats, VIDEO_AUDIO_FORMATS } from "../../shared/formats";
 import formatFileSize from "../utils/formatFileSize";
+import ConversionOutputs from "./ConversionOutputs";
+import FileInformation from "./FileInformation";
 
 const icons = {
     image: Image,
@@ -38,7 +28,7 @@ const statusConfig = {
     converting: {
         Icon: LoaderCircle,
         label: "Converting",
-        color: "text-indigo-400",
+        color: "text-blue-500",
     },
     completed: {
         Icon: CheckCircle2,
@@ -97,6 +87,7 @@ function FileSizeResult({ file }) {
 
 const FileRow = memo(function FileRow({ file, isConverting }) {
 
+    const batchStopRequested = useConverterStore((s) => file.status === STATUS.CONVERTING && s.batchStopRequested);
     const removeFile = useConverterStore((s) => s.removeFile);
     const updateFile = useConverterStore((s) => s.updateFile);
     const Icon = icons[file.category] || FileText;
@@ -110,28 +101,27 @@ const FileRow = memo(function FileRow({ file, isConverting }) {
     const converting = file.status === STATUS.CONVERTING;
 
     const isVideo = file.category === "video";
-    const videoFormats = formats.filter((format) => !VIDEO_AUDIO_FORMATS.includes(format));
-    const audioFormats = formats.filter((format) => VIDEO_AUDIO_FORMATS.includes(format));
+    const videoFormats = isVideo ? formats.filter((format) => !VIDEO_AUDIO_FORMATS.includes(format)) : [];
+    const audioFormats = isVideo ? formats.filter((format) => VIDEO_AUDIO_FORMATS.includes(format)) : [];
 
     function resetFile(outputFormat = file.outputFormat) {
         updateFile(file.id, {
             outputFormat,
             status: STATUS.PENDING,
             progress: 0,
-            outputPath: null,
-            outputSize: null,
-            outputWidth: null,
-            outputHeight: null,
-            outputDuration: null,
-            outputSampleRate: null,
-            outputChannels: null,
-            outputBitrate: null,
-            outputCodec: null,
-            outputFrameRate: null,
-            outputVideoBitrate: null,
-            outputAudioCodec: null,
+            ...getConversionOutput(),
             error: null,
         });
+    }
+
+    async function cancelFile() {
+        updateFile(file.id, { cancelRequested: true });
+        try {
+            const accepted = await window.electronAPI.cancelConversion(file.id);
+            if (!accepted) updateFile(file.id, { cancelRequested: false });
+        } catch (error) {
+            updateFile(file.id, { cancelRequested: false, error: error.message });
+        }
     }
 
     async function handleFileAction(action) {
@@ -152,7 +142,7 @@ const FileRow = memo(function FileRow({ file, isConverting }) {
                 <div className="rounded-lg bg-surface p-3">
                     <Icon
                         size={22}
-                        className="text-indigo-400"
+                        className="text-blue-500"
                     />
                 </div>
 
@@ -347,7 +337,10 @@ const FileRow = memo(function FileRow({ file, isConverting }) {
 
                     <div className="flex justify-between text-xs text-zinc-400">
 
-                        <span>Converting...</span>
+                        <span>{file.cancelRequested ? "Cancelling..." : "Converting..."}</span>
+                        {(["audio", "video"].includes(file.category)) && (
+                            <button type="button" disabled={file.cancelRequested || batchStopRequested} onClick={cancelFile} className="text-red-400 hover:text-red-300 disabled:opacity-40">Cancel</button>
+                        )}
 
                         {file.progress != null && (
                             <span>{file.progress}%</span>
@@ -373,14 +366,16 @@ const FileRow = memo(function FileRow({ file, isConverting }) {
                 </div>
             )}
 
+            {file.status === STATUS.CANCELLED && (
+                <button disabled={isConverting} onClick={() => resetFile()} className="mt-3 text-xs text-indigo-400 disabled:opacity-40">Retry</button>
+            )}
+
             {completed && (
                 <div className="mt-3 flex flex-wrap gap-4 pl-1">
 
                     <button
                         onClick={() =>
-                            handleFileAction(
-                                window.electronAPI.openFile
-                            )
+                            handleFileAction(window.electronAPI.openFile)
                         }
                         className="flex items-center gap-2 text-xs text-zinc-400 hover:text-white"
                     >
@@ -390,9 +385,7 @@ const FileRow = memo(function FileRow({ file, isConverting }) {
 
                     <button
                         onClick={() =>
-                            handleFileAction(
-                                window.electronAPI.showInFolder
-                            )
+                            handleFileAction(window.electronAPI.showInFolder)
                         }
                         className="flex items-center gap-2 text-xs text-zinc-400 hover:text-white"
                     >
@@ -412,6 +405,27 @@ const FileRow = memo(function FileRow({ file, isConverting }) {
                 </div>
             )}
 
+            {completed && file.outputPageCount != null && (
+                <p className="mt-2 text-xs text-zinc-500">
+                    {file.outputPageCount}
+                    {" "}
+                    {file.outputPageCount === 1
+                        ? "page"
+                        : "pages"}
+                </p>
+            )}
+
+            {completed && file.outputFiles?.length > 0 && (
+                <ConversionOutputs
+                    files={file.outputFiles}
+                    onError={(error) =>
+                        updateFile(file.id, { error })
+                    }
+                />
+            )}
+
+            <FileInformation key={`${file.id}:${file.status}:${file.outputPath || ""}`} file={file} disabled={isConverting} />
+
             {file.error && (
                 <p className="mt-3 text-xs text-red-400">
                     {file.error}
@@ -422,12 +436,37 @@ const FileRow = memo(function FileRow({ file, isConverting }) {
     );
 });
 
-export default function FileQueue() {
-    const allFiles = useConverterStore((s) => s.files);
+function BatchTiming() {
+    const timing = useConverterStore((s) => s.batchTiming);
+    const waiting = useConverterStore((s) => s.batchWaiting);
+    const stopping = useConverterStore((s) => s.batchStopRequested);
+
+    if (!timing) return null;
+
+    const status = stopping ? "Stopping" : waiting ? "Paused" : timing.remaining === null ? "Estimating…" : `~${formatDuration(Math.ceil(timing.remaining))} remaining`;
+
+    return (
+        <div className="mb-3 space-y-2 rounded-xl border border-border bg-panel p-3 text-xs text-zinc-400">
+            <div className="flex flex-wrap justify-between gap-2">
+                <span>{timing.finished}/{timing.total} files processed · {Math.floor(timing.percent)}%</span>
+                <span>{status}</span>
+            </div>
+            <div role="progressbar" aria-label="Batch progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.floor(timing.percent)} className="overflow-hidden rounded-full bg-surface">
+                <div className="h-1.5 rounded-full bg-accent transition-all" style={{ width: `${timing.percent}%` }} />
+            </div>
+            <div className="flex flex-wrap justify-between gap-2">
+                <span>Processing time: {formatDuration(timing.elapsed)}</span>
+                {timing.active && <span>Current file: {formatDuration(timing.fileElapsed)} elapsed{!stopping && timing.fileRemaining !== null ? ` · ~${formatDuration(Math.ceil(timing.fileRemaining))} left` : ""}</span>}
+            </div>
+        </div>
+    );
+}
+
+export default memo(function FileQueue() {
+    const files = useConverterStore(useShallow((s) => s.files.filter((file) => file.category === s.category)));
     const category = useConverterStore((s) => s.category);
     const clearCategory = useConverterStore((s) => s.clearCategory);
     const isConverting = useConverterStore((s) => s.isConverting);
-    const files = allFiles.filter((file) => file.category === category);
 
     return (
         <section>
@@ -453,6 +492,8 @@ export default function FileQueue() {
                 )}
 
             </div>
+
+            <BatchTiming />
 
             <div className="overflow-hidden rounded-xl border border-border bg-panel">
 
@@ -487,4 +528,4 @@ export default function FileQueue() {
 
         </section>
     );
-}
+});

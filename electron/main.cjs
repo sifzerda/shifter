@@ -1,18 +1,25 @@
-
 // electron/main.cjs
 
-const { app, BrowserWindow, ipcMain, dialog } = require("electron");
+const { app, BrowserWindow } = require("electron");
 const path = require("node:path");
-const fs = require("node:fs/promises");
-const {
-    registerConversionHandlers,
-    authorizeFiles,
-    authorizeFolder,
-} = require("./ipc/conversionHandlers.cjs");
 
-const isDev = !app.isPackaged && process.env.NODE_ENV === "development";
+const { describeConverterFiles, getConverterInputExtensions } = require("./ipc/converterFiles.cjs");
+
+const { createHandlerRegistrar, pickFiles, pickFolder } = require("./ipc/ipcHelpers.cjs");
+
+const { registerConversionHandlers, authorizeFiles, authorizeFolder } = require("./ipc/conversionHandlers.cjs");
+
+const { registerPDFHandlers } = require("./ipc/pdfHandlers.cjs");
+
+const { registerPDFEditorHandlers } = require("./ipc/pdfEditorHandlers.cjs");
+
+const isDev =
+    !app.isPackaged &&
+    process.env.NODE_ENV === "development";
 
 let mainWindow;
+
+/* -------------------- CREATE WINDOW -------------------- */
 
 function createWindow() {
     mainWindow = new BrowserWindow({
@@ -53,58 +60,43 @@ function createWindow() {
     });
 }
 
+/* -------------------- IPC HANDLERS -------------------- */
+
 function registerHandlers() {
-    ipcMain.handle("app:get-version", () => {
-        return app.getVersion();
-    });
+    const handle = createHandlerRegistrar(() => mainWindow);
 
-    // native file selection handler
-    ipcMain.handle("files:select", async () => {
-        const result = await dialog.showOpenDialog(mainWindow, {
+    handle("app:get-version", () => app.getVersion());
+
+    async function importFiles(paths) {
+        const result = await describeConverterFiles(paths);
+        authorizeFiles(result.files.map((file) => file.path));
+        return result;
+    }
+
+    /* -------------------- SELECT FILES -------------------- */
+
+    handle("files:select", async () => {
+        const paths = await pickFiles(mainWindow, {
             title: "Select files to convert",
-            properties: ["openFile", "multiSelections"],
+            multiple: true,
+            name: "Supported files",
 
-            filters: [
-                {
-                    name: "Supported files",
-                    extensions: [
-                        "png", "jpg", "jpeg", "webp", "gif", "tiff", "tif", "svg", "avif",
-                        "mp3", "wav", "flac", "aac", "ogg", "m4a", "wma", "aiff",  "aif", "opus",
-                        "mp4", "webm", "avi", "mov", "mkv", "mpeg", "mpg", "wmv",
-                        "pdf", "docx", "doc", "txt", "rtf", "odt", "html", "md",
-                    ],
-                },
-            ],
+            extensions: await getConverterInputExtensions(),
         });
 
-        if (result.canceled) return [];
-        authorizeFiles(result.filePaths);
-
-        return Promise.all(
-            result.filePaths.map(async (filePath) => {
-                const stats = await fs.stat(filePath);
-
-                return {
-                    path: filePath,
-                    name: path.basename(filePath),
-                    extension: path.extname(filePath)
-                        .slice(1)
-                        .toLowerCase(),
-                    size: stats.size,
-                };
-            })
-        );
+        return (await importFiles(paths)).files;
     });
 
-    ipcMain.handle("files:select-output", async () => {
-        const result = await dialog.showOpenDialog(mainWindow, {
-            title: "Select output folder",
-            properties: ["openDirectory", "createDirectory"],
-        });
+    /* -------------------- DROPPED FILES -------------------- */
 
-        if (result.canceled) return null;
+    handle("files:drop", (_event, paths) => importFiles(paths));
 
-        const folder = result.filePaths[0];
+    /* -------------------- OUTPUT FOLDER -------------------- */
+
+    handle("files:select-output", async () => {
+        const folder = await pickFolder(mainWindow, "Select output folder");
+
+        if (!folder) return null;
 
         authorizeFolder(folder);
 
@@ -112,10 +104,18 @@ function registerHandlers() {
     });
 }
 
+/* -------------------- APPLICATION LIFECYCLE -------------------- */
+
 app.whenReady().then(() => {
     registerHandlers();
+
     registerConversionHandlers(() => mainWindow);
+
     createWindow();
+
+    registerPDFHandlers(() => mainWindow);
+
+    registerPDFEditorHandlers(() => mainWindow);
 
     app.on("activate", () => {
         if (BrowserWindow.getAllWindows().length === 0) {

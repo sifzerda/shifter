@@ -16,26 +16,25 @@
 
 ## Description
 
-A downloadable desktop app for file conversion.
+A downloadable desktop app for file conversion + PDF editing. 
+Handles audio, video, image, document, and PDF files. Edits PDF files. 
+Uses OCR to extract text from scanned documents.
 
 ### Features:
 
-1.1 Image formats
+1.1 Supported file types:
 
 -  Images: 
--  Audio files:
--  Video files:
+-  Audio:
+-  Video:
 -  Documents:
--  D
--  E
--  F
 
 1.2 Extras:
 
--  A
+-  Pause and Cancel conversion
 -  B
--  C
--  D
+-  Use FFprobe engine to get file settings and enable preservation of them
+-  intelligent audio stream copying, allowing compatible conversions such as AAC to M4A to avoid re-encoding entirely, preserve the original encoded audio quality
 -  E
 -  F
 
@@ -56,12 +55,12 @@ A downloadable desktop app for file conversion.
 
 ![Zustand](https://img.shields.io/badge/zustand-%234A4A4A.svg?style=for-the-badge&logo=zustand&logoColor=white)
 
-
+![FFmpeg](https://img.shields.io/badge/FFmpeg-007808.svg?style=for-the-badge&logo=FFmpeg&logoColor=white)
  
-
+![Electron](https://img.shields.io/badge/Electron-47848F.svg?style=for-the-badge&logo=Electron&logoColor=white)
  ![Jest](https://img.shields.io/badge/jest-%23C21325.svg?style=for-the-badge&logo=jest&logoColor=white) 
  
- 
+ ![Sharp](https://img.shields.io/badge/sharp-99CC00.svg?style=for-the-badge&logo=sharp&logoColor=white)
 
 ## Visuals
 
@@ -94,7 +93,25 @@ npm install
 - [Yaml](https://yaml.org/)
 - [Jest](https://jestjs.io/)
 
+- [pdfjs-dist](https://github.com/mozilla/pdf.js)
+- [pdf-parse](https://github.com/pdf-parse/pdf-parse)
 
+- [mammoth](https://github.com/danielwe/pdf-to-html)
+- [marked](https://github.com/markedjs/marked)
+- [turndown](https://github.com/turnjs/turndown)
+- [tesseract.js](https://github.com/naptha/tesseract.js)
+- [napi-rs/canvas](https://github.com/napi-rs/canvas)
+- [sanitize-html](https://github.com/punkave/sanitize-html)
+
+- [react-rnd](https://github.com/bokuweb/react-rnd)
+- [dnd-kit](https://github.com/clauderic/dnd-kit)
+- [signature_pad](https://github.com/szimek/signature_pad)
+- [signpdf](https://github.com/okonet/signpdf)
+- []
+- []
+- []
+- []
+- []
 
 - [Knip](https://github.com/okonet/knip)
 
@@ -123,7 +140,7 @@ Distributed under the MIT License. See LICENSE.txt for more information.
 
 ## Project Status
 
-This project is incomplete and requires further development. 
+This project is complete. 
 
 ## Dev
 
@@ -140,67 +157,48 @@ npx jest MessageBubble.test MessageReactions.test MessageReply.test --runInBand
 npx jest --runInBand
 ```
 
+git add -A
+git commit -m “updated project README file”
+git pull origin main
+git push origin feature/project-README
 
 
+git add .
+ git commit -m "docs: WRITE NOTE DETAILING WHAT UPDATE IS"
 
-## State Management
-
-Redux Toolkit
- 1. Store with reducers
- 2. dispatch(action())
- 3. Provider 
- 4. Explicit action history
- 5. Strong conventions
- 6. More boilerplate
-
- Zustand
- 1. Store with actions and state
- 2. Direct action calls
- 3. No Provider  
- 4. Minimal abstraction
- 5. Flexible organization
- 6. Less boilerplate
-
-Both apps expose the same hooks:
-
-- useCartItems()
-- useCartActions()
-- useCartReady()
-
-so the components don't need to know which store they are using.
-
-Stripe test card
-
-Card number
-4242 4242 4242 4242
- Copy
-Expiry
-
-Any future date
-
-CVC
-
-Any 3 digits
-
-payment gateway:
-
-Payment method	Implementation
-Credit card	Stripe Checkout
-Debit card	Stripe Checkout
-Apple Pay	Eligible Stripe Checkout configuration
-Google Pay	Eligible Stripe Checkout configuration
-PayPal	Hosted checkout and capture
-Square	Hosted checkout and webhook
-Bank transfer	Local simulation
-
-
-
+## Fast Save and Send Commit message is current date/time:
 
 ```bash
-npm run dev	Start development server
-npm run build	Build production application
-npm run db:migrate	Apply database migrations
-npm run db:seed	Populate demo products
-npm test	Run cart unit tests
-npm run lint	Check code quality
+git add .
+git commit -m "Latest update ($(Get-Date -Format 'yyyy-MM-dd HH:mm'))"
+git push
 ```
+
+git archive --format=zip --output="$HOME\Desktop\REPO-NAME-HERE.zip" HEAD
+## Further Development:
+
+Feature	Description
+Freehand drawing:	Draw directly on PDF pages
+Shapes:	Rectangles, circles, arrows and lines
+Whiteout:	Cover existing content visually
+Redaction:	Permanently remove sensitive content
+Comments:	Sticky-note annotations
+Hyperlinks:	Insert clickable links
+Watermarks:	Add text or image watermarks
+Page numbers:	Automatically number pages
+Headers and footers:	Add repeating page content
+Stamps:	Approved, confidential, draft and custom stamps
+Form creation:	Interactive text fields and checkboxes
+Save project:	Retain editable Shifter objects for future editing
+OCR	: Recognise text on scanned documents
+
+
+
+Bundled custom fonts	Next
+Unicode text support	Next
+Object rotation	Pending
+Reusable signature library	Pending
+Editable project saving	Pending
+Interactive PDF form fields	Pending
+Certificate-based digital signatures	Pending
+PDF certification signatures	Pending

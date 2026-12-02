@@ -2,15 +2,8 @@
 // src/store/useConverterStore.js
 
 import { create } from "zustand";
-
-import {
-    getCategory,
-    getOutputFormats,
-    DEFAULT_FORMATS,
-    DEFAULT_IMAGE_SETTINGS,
-    DEFAULT_AUDIO_SETTINGS,
-    DEFAULT_VIDEO_SETTINGS,
-} from "../../shared/formats";
+import { getConversionOutput } from "../utils/conversionResult";
+import { getCategory, getOutputFormats, DEFAULT_FORMATS, DEFAULT_IMAGE_SETTINGS, DEFAULT_AUDIO_SETTINGS, DEFAULT_VIDEO_SETTINGS, DEFAULT_DOCUMENT_SETTINGS } from "../../shared/formats";
 
 export const STATUS = {
     PENDING: "pending",
@@ -20,169 +13,102 @@ export const STATUS = {
     CANCELLED: "cancelled",
 };
 
-const useConverterStore = create((set) => ({
-    category: "image",
+const useConverterStore = create((set) => {
+    const updateSettings = (key) => (changes) =>
+        set((state) => ({ [key]: { ...state[key], ...changes } }));
+    const resetSettings = (key, defaults) => () =>
+        set({ [key]: { ...defaults } });
 
-    files: [],
+    return {
+        category: "image",
 
-    outputFolder: null,
-    isConverting: false,
+        files: [],
 
-    setCategory: (category) => set({ category }),
-    setOutputFolder: (outputFolder) => set({ outputFolder }),
-    setIsConverting: (isConverting) => set({ isConverting }),
-    imageSettings: { ...DEFAULT_IMAGE_SETTINGS },
-    audioSettings: { ...DEFAULT_AUDIO_SETTINGS },
-    videoSettings: { ...DEFAULT_VIDEO_SETTINGS },
+        outputFolder: null,
+        isConverting: false,
+        batchStopRequested: false,
+        batchPaused: false,
+        batchWaiting: false,
+        batchTiming: null,
 
-    addFiles: (incomingFiles) =>
-        set((state) => {
-            const existingPaths = new Set(state.files.map((file) => file.path));
+        setCategory: (category) => set({ category }),
+        setOutputFolder: (outputFolder) => set({ outputFolder }),
+        imageSettings: { ...DEFAULT_IMAGE_SETTINGS },
+        audioSettings: { ...DEFAULT_AUDIO_SETTINGS },
+        videoSettings: { ...DEFAULT_VIDEO_SETTINGS },
+        documentSettings: { ...DEFAULT_DOCUMENT_SETTINGS },
 
-            const newFiles = [];
+        addFiles: (incomingFiles) =>
+            set((state) => {
+                const existingPaths = new Set(state.files.map((file) => file.path));
 
-            for (const file of incomingFiles) {
-                if (existingPaths.has(file.path)) continue;
+                const newFiles = [];
 
-                const category = getCategory(file.extension);
+                for (const file of incomingFiles) {
+                    if (existingPaths.has(file.path)) continue;
 
-                if (!category) continue;
+                    const category = getCategory(file.extension);
 
-                const formats = getOutputFormats(file.extension);
+                    if (!category) continue;
 
-                if (!formats.length) continue;
+                    const formats = getOutputFormats(file.extension);
 
-                const defaultFormat = DEFAULT_FORMATS[category];
+                    if (!formats.length) continue;
 
-                newFiles.push({
-                    ...file,
+                    const defaultFormat = DEFAULT_FORMATS[category];
 
-                    id: crypto.randomUUID(),
-
-                    category,
-                    outputSize: null,
-                    // image
-                    outputWidth: null,
-                    outputHeight: null,
-                    // audio
-                    outputDuration: null,
-                    outputSampleRate: null,
-                    outputChannels: null,
-                    outputBitrate: null,
-                    outputCodec: null,
-                    // video
-                    outputFrameRate: null,
-                    outputVideoBitrate: null,
-                    outputAudioCodec: null,
-
-                    outputFormat: formats.includes(defaultFormat)
-                        ? defaultFormat
-                        : formats[0],
-
-                    status: STATUS.PENDING,
-                    progress: 0,
-                    outputPath: null,
-                    error: null,
-                    settings: {},
-                });
-
-                existingPaths.add(file.path);
-            }
-
-            return {
-                files: [...state.files, ...newFiles],
-            };
-        }),
-
-    removeFile: (id) =>
-        set((state) => ({
-            files: state.files.filter((file) => file.id !== id),
-        })),
-
-    clearCategory: (category) =>
-        set((state) => ({
-            files: state.files.filter((file) => file.category !== category),
-        })),
-
-    clearFiles: () => set({ files: [] }),
-
-    updateFile: (id, changes) =>
-        set((state) => ({
-            files: state.files.map((file) =>
-                file.id === id
-                    ? { ...file, ...changes }
-                    : file
-            ),
-        })),
-
-    setOutputFormat: (id, outputFormat) =>
-        set((state) => ({
-            files: state.files.map((file) =>
-                file.id === id
-                    ? { ...file, outputFormat }
-                    : file
-            ),
-        })),
-
-    updateFileSettings: (id, settings) =>
-        set((state) => ({
-            files: state.files.map((file) =>
-                file.id === id
-                    ? {
+                    newFiles.push({
                         ...file,
-                        settings: {
-                            ...file.settings,
-                            ...settings,
-                        },
-                    }
-                    : file
-            ),
-        })),
 
-    setImageSettings: (changes) =>
-        set((state) => ({
-            imageSettings: {
-                ...state.imageSettings,
-                ...changes,
-            },
-        })),
+                        id: crypto.randomUUID(),
 
-    setAudioSettings: (changes) =>
-        set((state) => ({
-            audioSettings: {
-                ...state.audioSettings,
-                ...changes,
-            },
-        })),
+                        category,
+                        ...getConversionOutput(),
 
-    resetAudioSettings: () =>
-        set({
-            audioSettings: {
-                ...DEFAULT_AUDIO_SETTINGS,
-            },
+                        outputFormat: formats.includes(defaultFormat)
+                            ? defaultFormat
+                            : formats[0],
+
+                        status: STATUS.PENDING,
+                        progress: 0,
+                        error: null,
+                    });
+
+                    existingPaths.add(file.path);
+                }
+
+                return newFiles.length ? { files: [...state.files, ...newFiles] } : state;
+            }),
+
+        removeFile: (id) =>
+            set((state) => ({
+                files: state.files.filter((file) => file.id !== id),
+            })),
+
+        clearCategory: (category) =>
+            set((state) => ({
+                files: state.files.filter((file) => file.category !== category),
+            })),
+
+        updateFile: (id, changes) => set((state) => {
+            const index = state.files.findIndex((file) => file.id === id);
+            if (index === -1) return state;
+            const file = state.files[index];
+            if (Object.keys(changes).every((key) => Object.is(file[key], changes[key]))) return state;
+            const files = state.files.slice();
+            files[index] = { ...file, ...changes };
+            return { files };
         }),
 
-    resetImageSettings: () =>
-        set({
-            imageSettings: {
-                ...DEFAULT_IMAGE_SETTINGS,
-            },
-        }),
-
-    setVideoSettings: (changes) =>
-        set((state) => ({
-            videoSettings: {
-                ...state.videoSettings,
-                ...changes,
-            },
-        })),
-
-    resetVideoSettings: () =>
-        set({
-            videoSettings: {
-                ...DEFAULT_VIDEO_SETTINGS,
-            },
-        }),
-}));
+        setImageSettings: updateSettings("imageSettings"),
+        setAudioSettings: updateSettings("audioSettings"),
+        setVideoSettings: updateSettings("videoSettings"),
+        setDocumentSettings: updateSettings("documentSettings"),
+        resetImageSettings: resetSettings("imageSettings", DEFAULT_IMAGE_SETTINGS),
+        resetAudioSettings: resetSettings("audioSettings", DEFAULT_AUDIO_SETTINGS),
+        resetVideoSettings: resetSettings("videoSettings", DEFAULT_VIDEO_SETTINGS),
+        resetDocumentSettings: resetSettings("documentSettings", DEFAULT_DOCUMENT_SETTINGS),
+    };
+});
 
 export default useConverterStore;

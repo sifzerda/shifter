@@ -1,21 +1,14 @@
 // electron/utils/ffmpeg.cjs
 
-const {
-  spawn,
-  execFile,
-} = require("node:child_process");
+const { spawn } = require("node:child_process");
 
-const { promisify } = require("node:util");
+const { getFFmpegPath, getFFprobePath} = require("./binaryPaths.cjs");
 
-const {
-  getFFmpegPath,
-  getFFprobePath,
-} = require("./binaryPaths.cjs");
+const { execCancelable, checkCancelled, currentSignal, watchChild } = require("./cancellation.cjs");
+const { createMediaProbeCache } = require("./mediaProbeCache.cjs");
 
-const execFileAsync = promisify(execFile);
-
-async function probeMedia(inputPath) {
-  const { stdout } = await execFileAsync(
+const probeMedia = createMediaProbeCache(async (inputPath) => {
+  const { stdout } = await execCancelable(
     getFFprobePath(),
     [
       "-v", "error",
@@ -32,20 +25,8 @@ async function probeMedia(inputPath) {
     }
   );
 
-  return JSON.parse(stdout);
-}
-
-async function getMediaDuration(inputPath) {
-  const metadata = await probeMedia(inputPath);
-
-  const duration = Number(
-    metadata.format?.duration
-  );
-
-  return Number.isFinite(duration) && duration > 0
-    ? duration
-    : 0;
-}
+  return stdout;
+});
 
 function runFFmpeg(
   args,
@@ -54,6 +35,8 @@ function runFFmpeg(
     onProgress = () => {},
   } = {}
 ) {
+  checkCancelled();
+  const signal = currentSignal();
   return new Promise((resolve, reject) => {
     const process = spawn(
       getFFmpegPath(),
@@ -71,6 +54,7 @@ function runFFmpeg(
       }
     );
 
+    watchChild(process);
     let stderr = "";
     let buffer = "";
     let lastProgress = -1;
@@ -105,15 +89,7 @@ function runFFmpeg(
 
         const seconds = microseconds / 1_000_000;
 
-        const progress = Math.min(
-          99,
-          Math.max(
-            0,
-            Math.floor(
-              (seconds / duration) * 100
-            )
-          )
-        );
+        const progress = Math.min(99, Math.max(0, Math.floor((seconds / duration) * 100)));
 
         if (progress > lastProgress) {
           lastProgress = progress;
@@ -129,6 +105,7 @@ function runFFmpeg(
     process.once("error", reject);
 
     process.once("close", (code) => {
+      if (signal?.aborted) return reject(signal.reason);
       if (code === 0) {
         onProgress(100);
         resolve();
@@ -146,6 +123,5 @@ function runFFmpeg(
 
 module.exports = {
   probeMedia,
-  getMediaDuration,
   runFFmpeg,
 };

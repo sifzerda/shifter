@@ -10,15 +10,30 @@ files:
   - dist/**/*
   - electron/**/*
   - shared/**/*
+  - resources/fonts/**/*
   - package.json
+  - THIRD_PARTY_NOTICES.md
 
 asar: true
 
 asarUnpack:
   - "**/node_modules/sharp/**/*"
   - "**/node_modules/@img/**/*"
+  - "**/node_modules/@napi-rs/**/*"
+  - "**/node_modules/pdfjs-dist/**/*"
   - "**/node_modules/ffmpeg-static/**/*"
   - "**/node_modules/ffprobe-static/**/*"
+
+extraResources:
+  - from: resources/pandoc
+    to: resources/pandoc
+    filter:
+      - "**/*"
+
+  - from: resources/tesseract
+    to: resources/tesseract
+    filter:
+      - "**/*"
 
 win:
   target:
