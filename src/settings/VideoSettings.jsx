@@ -91,9 +91,14 @@ export default function VideoSettings() {
     (s) => s.isConverting
   );
 
+  const preserve = settings.preserveExistingSettings !== false;
+
   return (
     <SettingsPanel title="Video settings" disabled={isConverting} reset={reset}>
 
+      <Checkbox label="Preserve existing settings" checked={preserve} onChange={(preserveExistingSettings) => update({ preserveExistingSettings })} />
+      <p className="text-xs text-zinc-500">Copy compatible streams without re-encoding; otherwise match source settings where supported.</p>
+      <fieldset disabled={preserve} className="min-w-0 space-y-6 disabled:opacity-40">
       {/* Video settings */}
 
       <div className="space-y-4">
@@ -242,6 +247,7 @@ export default function VideoSettings() {
 
       </div>
 
+      </fieldset>
     </SettingsPanel>
   );
 }

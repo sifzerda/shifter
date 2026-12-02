@@ -209,6 +209,7 @@ export const VIDEO_AUDIO_FORMATS = [
 ];
 
 export const DEFAULT_VIDEO_SETTINGS = {
+    preserveExistingSettings: true,
     codec: "auto",
     resolution: "original",
     frameRate: "original",

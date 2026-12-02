@@ -1,5 +1,7 @@
 // electron/converters/video/videoConverter.cjs
 
+const { resolveVideoPreservation } = require("../../utils/videoEncoding.cjs");
+const { resolveAudioEncoding } = require("../../utils/audioEncoding.cjs");
 const { getTrimRange } = require("../../utils/mediaSettings.cjs");
 const { clamp } = require("../../utils/numbers.cjs");
 const fs = require("node:fs/promises");
@@ -304,6 +306,8 @@ async function convertVideo({
     );
   }
 
+  const preserve = settings.preserveExistingSettings !== false;
+
   // Extract audio using the existing audio engine.
   if (AUDIO_FORMATS.has(outputFormat)) {
     return convertAudio({
@@ -313,6 +317,7 @@ async function convertVideo({
       onProgress,
 
       settings: {
+        preserveExistingSettings: preserve,
         bitrate: settings.audioBitrate || 192,
         preserveMetadata: settings.preserveMetadata,
         trimStart: settings.trimStart,
@@ -362,16 +367,14 @@ async function convertVideo({
       ? sourceDuration
       : 0;
 
-  const trim = getTrimRange(
-    settings,
-    duration
-  );
+  const trim = preserve ? { start: 0, length: 0 } : getTrimRange(settings, duration);
+  const plan = resolveVideoPreservation(outputFormat, videoStream, audioStream, settings);
 
   const config = FORMATS[outputFormat];
 
   const codec = getCodec(
     outputFormat,
-    settings.codec
+    preserve ? "auto" : settings.codec
   );
 
   const args = [
@@ -405,103 +408,63 @@ async function convertVideo({
     );
   }
 
-  // Video encoder.
-  args.push(
-    "-c:v",
-    ENCODERS[codec]
-  );
-
-  args.push(
-    ...getQualityArguments(
-      codec,
-      settings.quality,
-      settings.preset
-    )
-  );
-
-  // Use a widely supported pixel format.
-  args.push(
-    "-pix_fmt",
-    "yuv420p"
-  );
-
-  // Resolution and dimensions.
-  const filters = getVideoFilters(settings);
-
-  if (filters.length) {
-    args.push(
-      "-vf",
-      filters.join(",")
-    );
-  }
-
-  // Frame rate.
-  const frameRate = Number(
-    settings.frameRate
-  );
-
-  if (FRAME_RATES.includes(frameRate)) {
-    args.push(
-      "-r",
-      String(frameRate)
-    );
-  } else if (outputFormat === "mpeg") {
-    // MPEG-2 requires compatible frame rates.
-    const sourceRate = parseFrameRate(
-      videoStream.avg_frame_rate
-    );
-
-    const supported = [
-      23.98,
-      24,
-      25,
-      29.97,
-      30,
-      50,
-      59.94,
-      60,
-    ];
-
-    if (!supported.includes(sourceRate)) {
-      args.push("-r", "30");
+  if (plan.videoCopy) {
+    args.push("-c:v", "copy");
+  } else {
+    args.push("-c:v", ENCODERS[codec]);
+    if (preserve && plan.videoBitrate) {
+      args.push("-b:v", String(Math.floor(plan.videoBitrate)));
+      if (["h264", "h265"].includes(codec)) args.push("-preset", "medium");
+    } else {
+      args.push(...getQualityArguments(codec, preserve ? "balanced" : settings.quality, preserve ? "medium" : settings.preset));
+    }
+    args.push("-pix_fmt", "yuv420p");
+    const filters = getVideoFilters(preserve ? {} : settings);
+    if (filters.length) args.push("-vf", filters.join(","));
+    const frameRate = Number(settings.frameRate);
+    if (!preserve && FRAME_RATES.includes(frameRate)) {
+      args.push("-r", String(frameRate));
+    } else if (outputFormat === "mpeg") {
+      const sourceRate = parseFrameRate(videoStream.avg_frame_rate);
+      const supported = [23.98, 24, 25, 29.97, 30, 50, 59.94, 60];
+      if (!supported.includes(sourceRate)) {
+        const lower = supported.filter(rate => rate <= sourceRate).at(-1);
+        if (preserve && !lower) throw new Error("Source frame rate is below supported MPEG-2 rates.");
+        args.push("-r", String(lower || 30));
+      }
     }
   }
 
-  // Audio settings.
-  if (settings.removeAudio || !audioStream) {
+  // Audio and video can be copied independently.
+  if ((!preserve && settings.removeAudio) || !audioStream) {
     args.push("-an");
   } else {
-    const audioBitrate = Math.round(
-      clamp(
-        settings.audioBitrate,
-        64,
-        320,
-        192
-      )
-    );
-
-    args.push(
-      "-map",
-      "0:a:0",
-
-      "-c:a",
-      config.audioCodec,
-
-      "-b:a",
-      `${audioBitrate}k`,
-
-      "-ar",
-      "48000",
-
-      "-ac",
-      "2"
-    );
+    args.push("-map", `0:${audioStream.index}`);
+    if (plan.audioCopy) {
+      args.push("-c:a", "copy");
+    } else if (preserve) {
+      const audioFormat = { aac: "aac", libopus: "opus", libmp3lame: "mp3", wmav2: "wma" }[config.audioCodec];
+      args.push("-c:a", config.audioCodec);
+      if (audioFormat) {
+        args.push(...resolveAudioEncoding(audioFormat, audioStream, { preserveExistingSettings: true }).args);
+      } else {
+        // MPEG program streams use MP2; restrict to standard rates and mono/stereo.
+        const rate = [32000, 44100, 48000].filter(value => value <= Number(audioStream.sample_rate)).at(-1);
+        if (!rate) throw new Error("Source sample rate is too low for MPEG audio.");
+        const bitrate = [32, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320].filter(value => value * 1000 <= (plan.audioBitrate || 192000)).at(-1);
+        if (!bitrate) throw new Error("Source bitrate is too low for MPEG audio.");
+        args.push("-ar", String(rate), "-ac", String(Math.min(Number(audioStream.channels) || 2, 2)), "-b:a", `${bitrate}k`);
+      }
+    } else {
+      const audioBitrate = Math.round(clamp(settings.audioBitrate, 64, 320, 192));
+      args.push("-c:a", config.audioCodec, "-b:a", `${audioBitrate}k`, "-ar", "48000", "-ac", "2");
+    }
   }
 
   // Metadata.
   args.push(
     "-map_metadata",
-    settings.preserveMetadata === false
+    !preserve && settings.preserveMetadata === false
       ? "-1"
       : "0",
 
@@ -519,7 +482,7 @@ async function convertVideo({
       "+faststart"
     );
 
-    if (codec === "h265") {
+    if ((!plan.videoCopy && codec === "h265") || (plan.videoCopy && videoStream.codec_name === "hevc")) {
       args.push(
         "-tag:v",
         "hvc1"
