@@ -1,10 +1,6 @@
 // electron/preload.cjs
 
-const {
-    contextBridge,
-    ipcRenderer,
-    webUtils,
-} = require("electron");
+const { contextBridge, ipcRenderer, webUtils } = require("electron");
 
 /* -------------------- SUBSCRIPTIONS -------------------- */
 
@@ -13,8 +9,8 @@ function subscribe(channel, callback) {
 
     ipcRenderer.on(channel, listener);
 
-    return () => {
-        ipcRenderer.removeListener(channel, listener);
+    return () => { 
+        ipcRenderer.removeListener(channel, listener) 
     };
 }
 
@@ -27,9 +23,7 @@ function onConverterDrop(callback) {
         // Only accept genuine browser/OS-generated drop events.
         if (!event.isTrusted) return;
 
-        const zone = event.target?.closest?.(
-            "[data-converter-dropzone]"
-        );
+        const zone = event.target?.closest?.("[data-converter-dropzone]");
 
         if (!zone) return;
 
@@ -42,24 +36,15 @@ function onConverterDrop(callback) {
         }
 
         try {
-            const files = Array.from(
-                event.dataTransfer.files
+            const files = Array.from( event.dataTransfer.files
             );
 
             if (files.length > 500) {
-                throw new Error(
-                    "Drop up to 500 files at a time."
-                );
+                throw new Error("Drop up to 500 files at a time.");
             }
 
-            const paths = files.map((file) =>
-                webUtils.getPathForFile(file)
-            );
-
-            const result = await ipcRenderer.invoke(
-                "files:drop",
-                paths
-            );
+            const paths = files.map((file) => webUtils.getPathForFile(file));
+            const result = await ipcRenderer.invoke("files:drop", paths);
 
             if (active) {
                 callback(result);
@@ -78,11 +63,7 @@ function onConverterDrop(callback) {
     return () => {
         active = false;
 
-        window.removeEventListener(
-            "drop",
-            listener,
-            true
-        );
+        window.removeEventListener("drop", listener, true);
     };
 }
 
@@ -91,198 +72,64 @@ function onConverterDrop(callback) {
 contextBridge.exposeInMainWorld("electronAPI", {
     /* -------------------- APPLICATION -------------------- */
 
-    getVersion: () =>
-        ipcRenderer.invoke("app:get-version"),
+    getVersion: () => ipcRenderer.invoke("app:get-version"),
 
     /* -------------------- FILE CONVERTER -------------------- */
 
     onConverterDrop,
 
-    selectFiles: () =>
-        ipcRenderer.invoke("files:select"),
-
-    selectOutputFolder: () =>
-        ipcRenderer.invoke("files:select-output"),
-
-    convertFile: (request) =>
-        ipcRenderer.invoke(
-            "conversion:convert",
-            request
-        ),
-
-    openFile: (filePath) =>
-        ipcRenderer.invoke(
-            "conversion:open-file",
-            filePath
-        ),
-
-    showInFolder: (filePath) =>
-        ipcRenderer.invoke(
-            "conversion:show-in-folder",
-            filePath
-        ),
-
-    getDocumentEngines: () =>
-        ipcRenderer.invoke(
-            "conversion:document-engines"
-        ),
-
-    onConversionProgress: (callback) =>
-        subscribe(
-            "conversion:progress",
-            callback
-        ),
+    selectFiles: () => ipcRenderer.invoke("files:select"),
+    selectOutputFolder: () => ipcRenderer.invoke("files:select-output"),
+    convertFile: (request) => ipcRenderer.invoke("conversion:convert", request),
+    openFile: (filePath) => ipcRenderer.invoke("conversion:open-file", filePath),
+    inspectConverterFile: (filePath) => ipcRenderer.invoke("conversion:inspect-file", filePath),
+    showInFolder: (filePath) => ipcRenderer.invoke("conversion:show-in-folder", filePath),
+    getDocumentEngines: () => ipcRenderer.invoke("conversion:document-engines"),
+    onConversionProgress: (callback) => subscribe("conversion:progress", callback),
 
     /* -------------------- PDF TOOLS -------------------- */
 
-    selectPDFFiles: (operation) =>
-        ipcRenderer.invoke(
-            "pdf:select-files",
-            operation
-        ),
-
-    selectPDFOutputFolder: () =>
-        ipcRenderer.invoke("pdf:select-output"),
-
-    executePDFOperation: (request) =>
-        ipcRenderer.invoke(
-            "pdf:execute",
-            request
-        ),
-
-    openPDFOutput: (filePath) =>
-        ipcRenderer.invoke(
-            "pdf:open-file",
-            filePath
-        ),
-
-    showPDFOutputInFolder: (filePath) =>
-        ipcRenderer.invoke(
-            "pdf:show-in-folder",
-            filePath
-        ),
-
-    onPDFProgress: (callback) =>
-        subscribe(
-            "pdf:progress",
-            callback
-        ),
+    selectPDFFiles: (operation) => ipcRenderer.invoke("pdf:select-files", operation),
+    selectPDFOutputFolder: () => ipcRenderer.invoke("pdf:select-output"),
+    executePDFOperation: (request) => ipcRenderer.invoke("pdf:execute", request),
+    openPDFOutput: (filePath) => ipcRenderer.invoke("pdf:open-file", filePath),
+    showPDFOutputInFolder: (filePath) => ipcRenderer.invoke("pdf:show-in-folder", filePath),
+    onPDFProgress: (callback) => subscribe("pdf:progress", callback),
 
     /* -------------------- PDF FORM FILLING -------------------- */
 
-    inspectExistingPDFForm: () =>
-        ipcRenderer.invoke(
-            "pdf-editor:inspect-form"
-        ),
+    inspectExistingPDFForm: () => ipcRenderer.invoke("pdf-editor:inspect-form"),
+    closeExistingPDFForm: (id) => ipcRenderer.invoke("pdf-editor:close-form", id),
 
-    closeExistingPDFForm: (id) =>
-        ipcRenderer.invoke(
-            "pdf-editor:close-form",
-            id
-        ),
-
-    fillExistingPDFForm: (request) =>
-        ipcRenderer.invoke(
-            "pdf-editor:fill-form",
-            request
-        ),
-
+    fillExistingPDFForm: (request) => ipcRenderer.invoke("pdf-editor:fill-form", request),
     /* -------------------- DIGITAL SIGNING -------------------- */
 
-    signPDFWithCertificate: (request) =>
-        ipcRenderer.invoke(
-            "pdf-editor:sign-certificate",
-            request
-        ),
+    signPDFWithCertificate: (request) => ipcRenderer.invoke("pdf-editor:sign-certificate", request),
 
     /* -------------------- PDF EDITOR -------------------- */
 
-    openPDFEditorDocument: () =>
-        ipcRenderer.invoke("pdf-editor:open"),
+    openPDFEditorDocument: () => ipcRenderer.invoke("pdf-editor:open"),
+    openPDFEditorProject: () => ipcRenderer.invoke( "pdf-editor:open-project"),
+    savePDFEditorProject: (request) => ipcRenderer.invoke("pdf-editor:save-project", request),
 
-    openPDFEditorProject: () =>
-        ipcRenderer.invoke(
-            "pdf-editor:open-project"
-        ),
+    closePDFEditorDocument: ( documentId, discardRecovery) => ipcRenderer.invoke("pdf-editor:close", documentId, discardRecovery),
+    savePDFEditorDocument: (request) => ipcRenderer.invoke("pdf-editor:save", request),
 
-    savePDFEditorProject: (request) =>
-        ipcRenderer.invoke(
-            "pdf-editor:save-project",
-            request
-        ),
+    openPDFEditorOutput: (filePath) => ipcRenderer.invoke("pdf-editor:open-output", filePath),
+    showPDFEditorOutput: (filePath) => ipcRenderer.invoke("pdf-editor:show-output", filePath),
 
-    closePDFEditorDocument: (
-        documentId,
-        discardRecovery
-    ) =>
-        ipcRenderer.invoke(
-            "pdf-editor:close",
-            documentId,
-            discardRecovery
-        ),
-
-    savePDFEditorDocument: (request) =>
-        ipcRenderer.invoke(
-            "pdf-editor:save",
-            request
-        ),
-
-    openPDFEditorOutput: (filePath) =>
-        ipcRenderer.invoke(
-            "pdf-editor:open-output",
-            filePath
-        ),
-
-    showPDFEditorOutput: (filePath) =>
-        ipcRenderer.invoke(
-            "pdf-editor:show-output",
-            filePath
-        ),
-
-    selectPDFEditorImage: () =>
-        ipcRenderer.invoke(
-            "pdf-editor:select-image"
-        ),
+    selectPDFEditorImage: () => ipcRenderer.invoke("pdf-editor:select-image"),
 
     /* -------------------- AUTOSAVE AND RECOVERY -------------------- */
 
-    getPDFRecovery: () =>
-        ipcRenderer.invoke(
-            "pdf-editor:recovery-status"
-        ),
-
-    discardPDFRecovery: () =>
-        ipcRenderer.invoke(
-            "pdf-editor:recovery-discard"
-        ),
-
-    savePDFRecovery: (request) =>
-        ipcRenderer.invoke(
-            "pdf-editor:recovery-save",
-            request
-        ),
-
-    openPDFRecovery: () =>
-        ipcRenderer.invoke(
-            "pdf-editor:recovery-open"
-        ),
+    getPDFRecovery: () => ipcRenderer.invoke("pdf-editor:recovery-status"),
+    discardPDFRecovery: () => ipcRenderer.invoke("pdf-editor:recovery-discard"),
+    savePDFRecovery: (request) => ipcRenderer.invoke("pdf-editor:recovery-save", request),
+    openPDFRecovery: () => ipcRenderer.invoke("pdf-editor:recovery-open"),
 
     /* -------------------- SIGNATURE LIBRARY -------------------- */
 
-    listSavedSignatures: () =>
-        ipcRenderer.invoke(
-            "pdf-editor:signatures-list"
-        ),
-
-    saveLibrarySignature: (request) =>
-        ipcRenderer.invoke(
-            "pdf-editor:signatures-save",
-            request
-        ),
-
-    updateLibrarySignature: (request) =>
-        ipcRenderer.invoke(
-            "pdf-editor:signatures-update",
-            request
-        ),
+    listSavedSignatures: () => ipcRenderer.invoke("pdf-editor:signatures-list"),
+    saveLibrarySignature: (request) => ipcRenderer.invoke("pdf-editor:signatures-save", request),
+    updateLibrarySignature: (request) => ipcRenderer.invoke("pdf-editor:signatures-update", request),
 });

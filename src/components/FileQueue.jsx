@@ -23,6 +23,7 @@ import useConverterStore, { STATUS } from "../store/useConverterStore";
 import { getOutputFormats, VIDEO_AUDIO_FORMATS } from "../../shared/formats";
 import formatFileSize from "../utils/formatFileSize";
 import ConversionOutputs from "./ConversionOutputs";
+import FileInformation from "./FileInformation";
 
 const icons = {
     image: Image,
@@ -423,6 +424,8 @@ const FileRow = memo(function FileRow({ file, isConverting }) {
                     }
                 />
             )}
+
+            <FileInformation key={`${file.id}:${file.status}:${file.outputPath || ""}`} file={file} disabled={isConverting} />
 
             {file.error && (
                 <p className="mt-3 text-xs text-red-400">

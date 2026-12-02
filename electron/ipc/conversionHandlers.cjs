@@ -79,6 +79,13 @@ function registerConversionHandlers(getWindow) {
         }
     );
 
+    handle("conversion:inspect-file", async (_event, filePath) => {
+        if (typeof filePath !== "string" || !path.isAbsolute(filePath)) throw new Error("Invalid file path.");
+        const resolved = path.resolve(filePath);
+        if (!selectedFiles.has(resolved) && !convertedFiles.has(resolved)) throw new Error("Unauthorized file.");
+        return require("../utils/fileInformation.cjs").inspectFile(resolved);
+    });
+
     registerOutputHandlers(handle, convertedFiles, "conversion:open-file",
         "conversion:show-in-folder", "Unauthorized file.");
 

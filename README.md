@@ -214,15 +214,8 @@ Bank transfer	Local simulation
 
 
 
-```bash
-npm run dev	Start development server
-npm run build	Build production application
-npm run db:migrate	Apply database migrations
-npm run db:seed	Populate demo products
-npm test	Run cart unit tests
-npm run lint	Check code quality
-```
-## Fast Save and Send:
+
+## Fast Save and Send Commit message is current date/time:
 
 ```bash
 git add .
