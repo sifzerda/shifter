@@ -61,6 +61,8 @@ declare global {
 
             openPDFEditorOutput(filePath: string): Promise<void>;
             showPDFEditorOutput(filePath: string): Promise<void>;
+            cancelConversion: (jobId: string) => Promise<boolean>;
+            cancelOCR: () => Promise<boolean>;
 
             // covers other methods in your preload script
             [key: string]: any;

@@ -1,9 +1,6 @@
 // electron/utils/runProcess.cjs
 
-const { execFile } = require("node:child_process");
-const { promisify } = require("node:util");
-
-const execFileAsync = promisify(execFile);
+const { execCancelable: execFileAsync, checkCancelled } = require("./cancellation.cjs");
 
 async function runProcess(
   executable,
@@ -36,6 +33,7 @@ async function runProcess(
       stderr: result.stderr,
     };
   } catch (error) {
+    checkCancelled();
     throw new Error(
       error.stderr?.trim() ||
       error.message ||

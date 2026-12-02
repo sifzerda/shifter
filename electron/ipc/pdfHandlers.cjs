@@ -5,6 +5,7 @@ const {
     registerOutputHandlers, pickFiles, pickFolder, describeFile, progressReporter,
 } = require("./ipcHelpers.cjs");
 
+const { createJob } = require("../utils/cancellation.cjs");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 
@@ -30,8 +31,11 @@ function registerPDFHandlers(getMainWindow) {
     const generatedFiles = new Set();
 
     let processing = false;
+    let activeOCR = null;
 
     const handle = createHandlerRegistrar(getMainWindow);
+
+    handle("pdf:cancel-ocr", () => activeOCR?.cancel() ?? false);
 
     function validateFilename(filename) {
         if (!filename) return;
@@ -141,6 +145,7 @@ function registerPDFHandlers(getMainWindow) {
             validateFilename(settings.filename);
 
             processing = true;
+            activeOCR = operation === "ocr" ? createJob() : null;
 
             try {
                 const folder = await fs.realpath(
@@ -195,7 +200,7 @@ function registerPDFHandlers(getMainWindow) {
                     validatedPaths.push(resolved);
                 }
 
-                const outputs = await OPERATIONS[operation]({
+                const work = () => OPERATIONS[operation]({
                     inputPaths: validatedPaths,
 
                     outputFolder: folder,
@@ -205,6 +210,8 @@ function registerPDFHandlers(getMainWindow) {
                     onProgress: progressReporter(event, "pdf:progress"),
                 });
 
+                const outputs = await (activeOCR ? activeOCR.run(work) : work());
+
                 for (const output of outputs) {
                     generatedFiles.add(
                         path.resolve(output.path)
@@ -213,7 +220,11 @@ function registerPDFHandlers(getMainWindow) {
 
                 return outputs;
 
+            } catch (error) {
+                if (activeOCR?.cancelled && error.message === "Conversion cancelled.") return { cancelled: true };
+                throw error;
             } finally {
+                activeOCR = null;
                 processing = false;
             }
         }

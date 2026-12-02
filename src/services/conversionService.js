@@ -96,6 +96,11 @@ export async function convertCategory(category) {
                         settings,
                     });
 
+                if (result.cancelled) {
+                    updateFile(file.id, { status: STATUS.CANCELLED, progress: 0, error: null });
+                    continue;
+                }
+
                 updateFile(file.id, {
                     status: STATUS.COMPLETED,
                     progress: 100,
@@ -111,6 +116,7 @@ export async function convertCategory(category) {
                     error: error instanceof Error ? error.message : String(error),
                 });
             } finally {
+                updateFile(file.id, { cancelRequested: false });
                 activeJobId = null;
             }
         }

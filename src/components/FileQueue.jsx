@@ -126,6 +126,16 @@ const FileRow = memo(function FileRow({ file, isConverting }) {
         });
     }
 
+    async function cancelFile() {
+        updateFile(file.id, { cancelRequested: true });
+        try {
+            const accepted = await window.electronAPI.cancelConversion(file.id);
+            if (!accepted) updateFile(file.id, { cancelRequested: false });
+        } catch (error) {
+            updateFile(file.id, { cancelRequested: false, error: error.message });
+        }
+    }
+
     async function handleFileAction(action) {
         try {
             await action(file.outputPath);
@@ -339,7 +349,10 @@ const FileRow = memo(function FileRow({ file, isConverting }) {
 
                     <div className="flex justify-between text-xs text-zinc-400">
 
-                        <span>Converting...</span>
+                        <span>{file.cancelRequested ? "Cancelling..." : "Converting..."}</span>
+                        {(["audio", "video"].includes(file.category)) && (
+                            <button type="button" disabled={file.cancelRequested} onClick={cancelFile} className="text-red-400 hover:text-red-300 disabled:opacity-40">Cancel</button>
+                        )}
 
                         {file.progress != null && (
                             <span>{file.progress}%</span>
@@ -363,6 +376,10 @@ const FileRow = memo(function FileRow({ file, isConverting }) {
                     </div>
 
                 </div>
+            )}
+
+            {file.status === STATUS.CANCELLED && (
+                <button disabled={isConverting} onClick={() => resetFile()} className="mt-3 text-xs text-indigo-400 disabled:opacity-40">Retry</button>
             )}
 
             {completed && (

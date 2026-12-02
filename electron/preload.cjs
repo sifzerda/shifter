@@ -9,8 +9,8 @@ function subscribe(channel, callback) {
 
     ipcRenderer.on(channel, listener);
 
-    return () => { 
-        ipcRenderer.removeListener(channel, listener) 
+    return () => {
+        ipcRenderer.removeListener(channel, listener)
     };
 }
 
@@ -35,7 +35,7 @@ function onConverterDrop(callback) {
         }
 
         try {
-            const files = Array.from( event.dataTransfer.files
+            const files = Array.from(event.dataTransfer.files
             );
 
             if (files.length > 500) {
@@ -84,6 +84,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
     showInFolder: (filePath) => ipcRenderer.invoke("conversion:show-in-folder", filePath),
     getDocumentEngines: () => ipcRenderer.invoke("conversion:document-engines"),
     onConversionProgress: (callback) => subscribe("conversion:progress", callback),
+    cancelConversion: (jobId) => ipcRenderer.invoke("conversion:cancel", jobId),
 
     /* -------------------- PDF TOOLS -------------------- */
 
@@ -93,6 +94,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
     openPDFOutput: (filePath) => ipcRenderer.invoke("pdf:open-file", filePath),
     showPDFOutputInFolder: (filePath) => ipcRenderer.invoke("pdf:show-in-folder", filePath),
     onPDFProgress: (callback) => subscribe("pdf:progress", callback),
+    cancelOCR: () => ipcRenderer.invoke("pdf:cancel-ocr"),
 
     /* -------------------- PDF FORM FILLING -------------------- */
 
@@ -106,9 +108,9 @@ contextBridge.exposeInMainWorld("electronAPI", {
     /* -------------------- PDF EDITOR -------------------- */
 
     openPDFEditorDocument: () => ipcRenderer.invoke("pdf-editor:open"),
-    openPDFEditorProject: () => ipcRenderer.invoke( "pdf-editor:open-project"),
+    openPDFEditorProject: () => ipcRenderer.invoke("pdf-editor:open-project"),
     savePDFEditorProject: (request) => ipcRenderer.invoke("pdf-editor:save-project", request),
-    closePDFEditorDocument: ( documentId, discardRecovery) => ipcRenderer.invoke("pdf-editor:close", documentId, discardRecovery),
+    closePDFEditorDocument: (documentId, discardRecovery) => ipcRenderer.invoke("pdf-editor:close", documentId, discardRecovery),
     savePDFEditorDocument: (request) => ipcRenderer.invoke("pdf-editor:save", request),
     openPDFEditorOutput: (filePath) => ipcRenderer.invoke("pdf-editor:open-output", filePath),
     showPDFEditorOutput: (filePath) => ipcRenderer.invoke("pdf-editor:show-output", filePath),

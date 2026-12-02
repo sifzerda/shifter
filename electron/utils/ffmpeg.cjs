@@ -1,18 +1,14 @@
 // electron/utils/ffmpeg.cjs
 
-const {
-  spawn,
-  execFile,
-} = require("node:child_process");
-
-const { promisify } = require("node:util");
+const { spawn } = require("node:child_process");
 
 const {
   getFFmpegPath,
   getFFprobePath,
 } = require("./binaryPaths.cjs");
 
-const execFileAsync = promisify(execFile);
+const { execCancelable, checkCancelled, currentSignal, watchChild } = require("./cancellation.cjs");
+const execFileAsync = execCancelable;
 
 async function probeMedia(inputPath) {
   const { stdout } = await execFileAsync(
@@ -54,6 +50,8 @@ function runFFmpeg(
     onProgress = () => {},
   } = {}
 ) {
+  checkCancelled();
+  const signal = currentSignal();
   return new Promise((resolve, reject) => {
     const process = spawn(
       getFFmpegPath(),
@@ -71,6 +69,7 @@ function runFFmpeg(
       }
     );
 
+    watchChild(process);
     let stderr = "";
     let buffer = "";
     let lastProgress = -1;
@@ -129,6 +128,7 @@ function runFFmpeg(
     process.once("error", reject);
 
     process.once("close", (code) => {
+      if (signal?.aborted) return reject(signal.reason);
       if (code === 0) {
         onProgress(100);
         resolve();

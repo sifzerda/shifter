@@ -1,6 +1,7 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const os = require('node:os');
+const { checkCancelled, currentSignal } = require('../utils/cancellation.cjs');
 const { runProcess } = require('../utils/runProcess.cjs');
 const { loadPDF } = require('../converters/documents/pdfConverter.cjs');
 const { getPageRange } = require('../utils/pageRange.cjs');
@@ -41,6 +42,7 @@ async function recognizePage(engine, input, output, options) {
 }
 
 async function ocrPDF({ inputPaths, outputFolder, settings = {}, onProgress = () => {} }) {
+    checkCancelled();
     const options = validateOCR(settings);
     const engine = await findTesseract();
     const { stdout } = await runProcess(engine.executable, [...engine.args, '--list-langs'], { timeout: 15000 });
@@ -69,6 +71,7 @@ async function ocrPDF({ inputPaths, outputFolder, settings = {}, onProgress = ()
         const texts = [];
         let bytes = 0;
         for (let n = first; n <= last; n++) {
+            checkCancelled();
             const page = await doc.getPage(n);
             let canvas;
             const image = path.join(temp, 'page.png');
@@ -80,7 +83,14 @@ async function ocrPDF({ inputPaths, outputFolder, settings = {}, onProgress = ()
                     throw new Error(`Page ${n} is too large. Reduce OCR resolution.`);
                 }
                 canvas = doc.canvasFactory.create(w, h);
-                await page.render({ canvas: canvas.canvas, canvasContext: canvas.context, viewport, background: '#ffffff' }).promise;
+                checkCancelled();
+                const render = page.render({ canvas: canvas.canvas, canvasContext: canvas.context, viewport, background: '#ffffff' });
+                const signal = currentSignal();
+                const cancelRender = () => render.cancel();
+                signal?.addEventListener('abort', cancelRender, { once: true });
+                try { await render.promise; } catch (error) { checkCancelled(); throw error; }
+                finally { signal?.removeEventListener('abort', cancelRender); }
+                checkCancelled();
                 await fs.writeFile(image, canvas.canvas.toBuffer('image/png'));
                 const data = await recognizePage(engine, image, output, options);
                 bytes += data.length;
@@ -98,6 +108,7 @@ async function ocrPDF({ inputPaths, outputFolder, settings = {}, onProgress = ()
                 await Promise.allSettled([fs.unlink(image), fs.unlink(`${output}.${options.format}`)]);
             }
         }
+        checkCancelled();
         const data = result ? await result.save() : Buffer.from(texts.join('\n\n'), 'utf8');
         const name = settings.filename || `${path.parse(inputPaths[0]).name}-ocr`;
         return [await withReservedOutput(path.join(outputFolder, `${name}.pdf`), outputFolder, options.format, async file => {

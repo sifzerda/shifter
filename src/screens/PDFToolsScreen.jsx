@@ -85,6 +85,16 @@ function PDFQuickTools({
         }
     }
 
+    async function cancelOCR() {
+        updateWorkspace(tool, { cancelRequested: true });
+        try {
+            if (!await window.electronAPI.cancelOCR()) updateWorkspace(tool, { cancelRequested: false });
+        } catch (error) {
+            updateWorkspace(tool, { cancelRequested: false });
+            showError(error);
+        }
+    }
+
     async function execute() {
         try {
             await executePDFTool(tool);
@@ -297,7 +307,7 @@ function PDFQuickTools({
 
                     <div className="flex justify-between text-sm">
 
-                        <span>Processing documents...</span>
+                        <span>{workspace.cancelRequested ? "Cancelling..." : "Processing documents..."}</span>
 
                         <span>
                             {workspace.progress}%
@@ -319,9 +329,14 @@ function PDFQuickTools({
                 </section>
             )}
 
+            {workspace.cancelled && !isProcessing && <p role="status" className="text-sm text-zinc-400">OCR cancelled.</p>}
+
             {/* Actions */}
 
             <div className="flex gap-3">
+                {tool === "ocr" && isProcessing && (
+                    <button type="button" disabled={workspace.cancelRequested} onClick={cancelOCR} className="rounded-xl border border-red-500 px-4 py-3 text-sm text-red-400 disabled:opacity-40">Cancel OCR</button>
+                )}
 
                 <button
                     type="button"

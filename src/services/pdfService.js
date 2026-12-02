@@ -44,6 +44,8 @@ export async function executePDFTool(tool) {
         progress: 0,
         error: null,
         outputs: [],
+        cancelled: false,
+        cancelRequested: false,
     });
 
     try {
@@ -68,6 +70,11 @@ export async function executePDFTool(tool) {
                 settings: workspace.settings,
             });
 
+        if (outputs.cancelled) {
+            updateWorkspace(tool, { cancelled: true, progress: 0, outputs: [], error: null });
+            return;
+        }
+
         updateWorkspace(tool, {
             outputs,
             progress: 100,
@@ -87,6 +94,7 @@ export async function executePDFTool(tool) {
         try {
             unsubscribe();
         } finally {
+            updateWorkspace(tool, { cancelRequested: false });
             setIsProcessing(false);
         }
     }
