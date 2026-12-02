@@ -1,5 +1,7 @@
 // electron/converters/documents/printToPDF.cjs
 
+const { clamp } = require("../../utils/numbers.cjs");
+
 const {
   BrowserWindow,
   session,
@@ -22,14 +24,6 @@ const PAGE_SIZES = [
   "Letter",
   "Legal",
 ];
-
-function clamp(value, min, max, fallback) {
-  const number = Number(value);
-
-  return Number.isFinite(number)
-    ? Math.max(min, Math.min(max, number))
-    : fallback;
-}
 
 function createPrintableHTML(
   html,

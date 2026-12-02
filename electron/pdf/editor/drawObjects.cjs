@@ -1,4 +1,6 @@
 // electron/pdf/editor/drawObjects.cjs
+const { clamp } = require("../../utils/numbers.cjs");
+
 const {
     drawImageObject,
 } = require("./drawImageObject.cjs");
@@ -75,17 +77,6 @@ const MARK_PATHS = {
         ],
     ],
 };
-
-function clamp(value, min, max, fallback) {
-    const number = Number(value);
-
-    return Number.isFinite(number)
-        ? Math.max(
-            min,
-            Math.min(max, number)
-        )
-        : fallback;
-}
 
 function parseColor(value) {
     if (

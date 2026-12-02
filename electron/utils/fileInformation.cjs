@@ -1,15 +1,7 @@
 const fs = require("node:fs/promises");
 const path = require("node:path");
 
-function positive(value) {
-    const n = Number(value);
-    return Number.isFinite(n) && n > 0 ? n : null;
-}
-
-function frameRate(value) {
-    const [n, d = 1] = String(value || "").split("/").map(Number);
-    return positive(n / d);
-}
+const { positive, parseFrameRate } = require("./numbers.cjs");
 
 function summarizeMedia(metadata) {
     const streams = metadata.streams || [];
@@ -22,7 +14,7 @@ function summarizeMedia(metadata) {
         height: positive(video?.height),
         videoCodec: video?.codec_name || null,
         videoBitrate: positive(video?.bit_rate),
-        frameRate: frameRate(video?.avg_frame_rate) || frameRate(video?.r_frame_rate),
+        frameRate: parseFrameRate(video?.avg_frame_rate) || parseFrameRate(video?.r_frame_rate),
         pixelFormat: video?.pix_fmt || null,
         videoBitDepth: positive(video?.bits_per_raw_sample),
         audioCodec: audio?.codec_name || null,

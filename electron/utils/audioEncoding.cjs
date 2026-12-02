@@ -1,15 +1,10 @@
-const { clamp } = require("./numbers.cjs");
+const { clamp, positive } = require("./numbers.cjs");
 
 const LOSSY = new Set(["mp3", "aac", "m4a", "ogg", "wma", "opus"]);
 const MP3_RATES = [8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000];
 const AAC_RATES = [7350, 8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000, 64000, 88200, 96000];
 const RATES = { mp3: MP3_RATES, aac: AAC_RATES, m4a: AAC_RATES, opus: [8000, 12000, 16000, 24000, 48000], wma: [8000, 11025, 16000, 22050, 32000, 44100, 48000] };
 const MANUAL_RATES = [8000, 16000, 22050, 24000, 32000, 44100, 48000, 88200, 96000, 192000];
-
-function positive(value) {
-  const n = Number(value);
-  return Number.isFinite(n) && n > 0 ? n : null;
-}
 
 function resolveAudioEncoding(format, stream, settings = {}) {
   const preserve = settings.preserveExistingSettings !== false;

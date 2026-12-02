@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
-const { clamp, clampInteger } = require('../electron/utils/numbers.cjs');
+const { clamp, clampInteger, positive, parseFrameRate } = require('../electron/utils/numbers.cjs');
 const { getTrimRange } = require('../electron/utils/mediaSettings.cjs');
 const { getPageRange } = require('../electron/utils/pageRange.cjs');
 const { encodeImage, PDF_IMAGE_FORMATS } = require('../electron/utils/imageEncoders.cjs');
@@ -66,4 +66,13 @@ test('reserved outputs avoid overwrites and roll back failures', async () => {
     } finally {
         await fs.rm(folder, { recursive: true, force: true });
     }
+});
+
+
+test('shared media numbers reject missing and invalid metadata without rounding frame rates', () => {
+    for (const value of [null, undefined, '', 'N/A', 0, -1, Infinity, NaN]) assert.equal(positive(value), null);
+    assert.equal(positive('44100'), 44100);
+    assert.equal(parseFrameRate('30000/1001'), 30000 / 1001);
+    assert.equal(parseFrameRate('25'), 25);
+    for (const value of ['0/0', '1/0', 'N/A', '-25', '', undefined]) assert.equal(parseFrameRate(value), null);
 });

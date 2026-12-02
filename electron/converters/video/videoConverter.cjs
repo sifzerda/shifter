@@ -3,7 +3,7 @@
 const { resolveVideoPreservation } = require("../../utils/videoEncoding.cjs");
 const { resolveAudioEncoding } = require("../../utils/audioEncoding.cjs");
 const { getTrimRange } = require("../../utils/mediaSettings.cjs");
-const { clamp } = require("../../utils/numbers.cjs");
+const { clamp, parseFrameRate } = require("../../utils/numbers.cjs");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 
@@ -169,19 +169,9 @@ const PRESETS = [
   "veryslow",
 ];
 
-function parseFrameRate(value) {
-  if (!value) return null;
-
-  const [numerator, denominator = 1] =
-    String(value).split("/").map(Number);
-
-  if (!denominator) return null;
-
-  const fps = numerator / denominator;
-
-  return Number.isFinite(fps) && fps > 0
-    ? Math.round(fps * 100) / 100
-    : null;
+function roundedFrameRate(value) {
+  const fps = parseFrameRate(value);
+  return fps === null ? null : Math.round(fps * 100) / 100;
 }
 
 function getCodec(format, requestedCodec) {
@@ -425,7 +415,7 @@ async function convertVideo({
     if (!preserve && FRAME_RATES.includes(frameRate)) {
       args.push("-r", String(frameRate));
     } else if (outputFormat === "mpeg") {
-      const sourceRate = parseFrameRate(videoStream.avg_frame_rate);
+      const sourceRate = roundedFrameRate(videoStream.avg_frame_rate);
       const supported = [23.98, 24, 25, 29.97, 30, 50, 59.94, 60];
       if (!supported.includes(sourceRate)) {
         const lower = supported.filter(rate => rate <= sourceRate).at(-1);
@@ -536,7 +526,7 @@ async function convertVideo({
         outputMetadata.format?.duration
       ) || null,
 
-      frameRate: parseFrameRate(
+      frameRate: roundedFrameRate(
         outputVideo?.avg_frame_rate
       ),
 
