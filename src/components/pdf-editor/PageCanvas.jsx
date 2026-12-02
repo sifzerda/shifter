@@ -6,13 +6,9 @@ import PDFTextLayer from "./PDFTextLayer";
 import usePDFEditorStore from "../../store/usePDFEditorStore";
 import usePDFPage from "../../hooks/usePDFPage";
 import AnnotationLayer from "./AnnotationLayer";
-import useEditorShortcuts
-    from "../../hooks/useEditorShortcuts";
+import useEditorShortcuts from "../../hooks/useEditorShortcuts";
 
-function PageCanvas({
-    page,
-    documentId,
-}) {
+function PageCanvas({ page, documentId}) {
     const zoom = usePDFEditorStore(
         (state) => state.zoom
     );
@@ -32,11 +28,7 @@ function PageCanvas({
         scale: zoom,
     });
 
-    useEditorShortcuts(
-        !loading && !error
-            ? dimensions?.geometry
-            : null
-    );
+    useEditorShortcuts(!loading && !error ? dimensions?.geometry : null);
 
     return (
         <div className="flex min-h-full min-w-max justify-center p-8">

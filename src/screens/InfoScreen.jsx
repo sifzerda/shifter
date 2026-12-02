@@ -1,21 +1,6 @@
 // src/screens/InfoScreen.jsx
 
-import {
-  Info,
-  BoxesLinked,
-  Image,
-  Music,
-  Video,
-  FileText,
-  FilePenLine,
-  ScanText,
-  ShieldCheck,
-  Cpu,
-  GitFork,
-  Code2,
-  UserRound,
-  Scale,
-} from "lucide-react";
+import { Info, BoxesLinked, Image, Music, Video, FileText, FilePenLine, ScanText, ShieldCheck, Cpu, GitFork, Code2, UserRound, Scale} from "lucide-react";
 
 const FEATURES = [
   {

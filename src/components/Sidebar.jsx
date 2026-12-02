@@ -1,16 +1,6 @@
 // src/components/Sidebar.jsx
 
-import {
-  BoxesLinked,
-  Image,
-  Music,
-  Video,
-  FileText,
-  Settings,
-  ShieldCheck,
-  FilePenLine,
-  Info,
-} from "lucide-react";
+import { BoxesLinked, Image, Music, Video, FileText, Settings, ShieldCheck, FilePenLine, Info} from "lucide-react";
 
 import useConverterStore from "../store/useConverterStore";
 
@@ -21,12 +11,7 @@ const navigation = [
   { id: "document", label: "Documents", Icon: FileText },
 ];
 
-function NavButton({
-  Icon,
-  label,
-  active,
-  onClick,
-}) {
+function NavButton({ Icon, label, active, onClick}) {
   return (
     <button
       type="button"
@@ -51,11 +36,7 @@ function NavHeading({ children }) {
   );
 }
 
-export default function Sidebar({
-  screen,
-  setScreen,
-  version,
-}) {
+export default function Sidebar({ screen, setScreen, version}) {
   const category = useConverterStore((s) => s.category);
   const setCategory = useConverterStore((s) => s.setCategory);
 

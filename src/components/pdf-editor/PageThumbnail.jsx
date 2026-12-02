@@ -12,12 +12,7 @@ import usePDFEditorStore from "../../store/usePDFEditorStore";
 
 import usePDFPage from "../../hooks/usePDFPage";
 
-function PageThumbnail({
-    page,
-    index,
-    documentId,
-    disabled,
-}) {
+function PageThumbnail({ page, index, documentId, disabled}) {
     const {
         attributes,
         listeners,

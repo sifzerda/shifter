@@ -2,29 +2,19 @@
 
 import { useEffect } from "react";
 
-import usePDFEditorStore
-    from "../store/usePDFEditorStore";
+import usePDFEditorStore from "../store/usePDFEditorStore";
 
-import {
-    savePDFProject,
-} from "../services/pdfEditorService";
+import { savePDFProject} from "../services/pdfEditorService";
 
 const OBJECT_SHORTCUTS = {
     c: (state) =>
-        state.copyObject(
-            state.selectedObjectId
-        ),
+        state.copyObject(state.selectedObjectId),
 
     x: (state) =>
-        state.cutObject(
-            state.selectedObjectId
-        ),
+        state.cutObject(state.selectedObjectId),
 
     d: (state, geometry) =>
-        state.duplicateObject(
-            state.selectedObjectId,
-            geometry
-        ),
+        state.duplicateObject(state.selectedObjectId, geometry),
 };
 
 const HISTORY_SHORTCUTS = {
@@ -69,9 +59,7 @@ export default function useEditorShortcuts(
             const isTyping =
                 target instanceof HTMLElement &&
                 (
-                    target.matches(
-                        "input, textarea, select"
-                    ) ||
+                    target.matches("input, textarea, select") ||
                     target.isContentEditable
                 );
 
@@ -112,9 +100,7 @@ export default function useEditorShortcuts(
                 if (state.selectedObjectId) {
                     event.preventDefault();
 
-                    state.deleteObject(
-                        state.selectedObjectId
-                    );
+                    state.deleteObject(state.selectedObjectId);
                 }
 
                 return;
@@ -135,47 +121,29 @@ export default function useEditorShortcuts(
             }
 
             if (
-                Object.hasOwn(
-                    OBJECT_SHORTCUTS,
-                    key
-                ) &&
+                Object.hasOwn(OBJECT_SHORTCUTS, key) &&
                 state.selectedObjectId
             ) {
                 event.preventDefault();
 
-                OBJECT_SHORTCUTS[key](
-                    state,
-                    geometry
-                );
+                OBJECT_SHORTCUTS[key](state, geometry);
 
                 return;
             }
 
             if (
-                Object.hasOwn(
-                    HISTORY_SHORTCUTS,
-                    key
-                )
+                Object.hasOwn(HISTORY_SHORTCUTS, key)
             ) {
                 event.preventDefault();
 
-                HISTORY_SHORTCUTS[key](
-                    state,
-                    event
-                );
+                HISTORY_SHORTCUTS[key](state, event);
             }
         }
 
-        window.addEventListener(
-            "keydown",
-            handleKeyDown
-        );
+        window.addEventListener("keydown", handleKeyDown);
 
         return () => {
-            window.removeEventListener(
-                "keydown",
-                handleKeyDown
-            );
+            window.removeEventListener("keydown", handleKeyDown);
         };
 
     }, [geometry]);

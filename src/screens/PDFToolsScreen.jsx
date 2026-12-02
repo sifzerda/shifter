@@ -7,18 +7,7 @@ import CertificateSigning from "../components/pdf/CertificateSigning";
 const PDFEditorScreen = lazy(() => import("./PDFEditorScreen"));
 import usePDFEditorStore from "../store/usePDFEditorStore";
 
-import {
-    FilePenLine,
-    FolderOpen,
-    FilePlus,
-    Play,
-    LoaderCircle,
-    CheckCircle2,
-    ExternalLink,
-    AlertCircle,
-    Trash2,
-    FileText,
-} from "lucide-react";
+import { FilePenLine, FolderOpen, FilePlus, Play, LoaderCircle, CheckCircle2, ExternalLink, AlertCircle, Trash2, FileText} from "lucide-react";
 
 import usePDFStore from "../store/usePDFStore";
 import useConverterStore from "../store/useConverterStore";
@@ -29,10 +18,7 @@ import { executePDFTool } from "../services/pdfService";
 import { PDF_TOOL_CONFIG } from "../../shared/pdfTools";
 import formatFileSize from "../utils/formatFileSize";
 
-function PDFQuickTools({
-    onOpenEditor,
-    document,
-}) {
+function PDFQuickTools({ onOpenEditor, document}) {
     const tool = usePDFStore((state) => state.activeTool);
     const workspace = usePDFStore((state) => state.workspaces[tool]);
     const outputFolder = usePDFStore((state) => state.outputFolder);
@@ -60,11 +46,7 @@ function PDFQuickTools({
             const files = await window.electronAPI.selectPDFFiles(tool);
 
             if (files.length) {
-                addFiles(
-                    tool,
-                    files,
-                    config.multiple
-                );
+                addFiles(tool, files, config.multiple);
             }
         } catch (error) {
             showError(error);
@@ -105,9 +87,7 @@ function PDFQuickTools({
 
     async function openOutput(filePath) {
         try {
-            await window.electronAPI.openPDFOutput(
-                filePath
-            );
+            await window.electronAPI.openPDFOutput(filePath);
         } catch (error) {
             showError(error);
         }

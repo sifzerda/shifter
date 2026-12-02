@@ -1,26 +1,11 @@
 // src/screens/PDFEditorScreen.jsx
 
 import { useEffect, useState } from "react";
-import {
-    FilePenLine,
-    FolderOpen,
-    Save,
-    X,
-    ArrowLeft,
-    LoaderCircle,
-    AlertCircle,
-    CheckCircle2,
-    ExternalLink,
-} from "lucide-react";
+import { FilePenLine, FolderOpen, Save, X, ArrowLeft, LoaderCircle, AlertCircle, CheckCircle2, ExternalLink} from "lucide-react";
 
 import usePDFEditorStore from "../store/usePDFEditorStore";
 
-import {
-    openPDFDocument,
-    closePDFDocument,
-    savePDFDocument,
-    savePDFProject,
-} from "../services/pdfEditorService";
+import { openPDFDocument, closePDFDocument, savePDFDocument, savePDFProject} from "../services/pdfEditorService";
 
 import EditorToolbar from "../components/pdf-editor/EditorToolbar";
 import PageSidebar from "../components/pdf-editor/PageSidebar";
@@ -28,9 +13,7 @@ import PageCanvas from "../components/pdf-editor/PageCanvas";
 import ZoomControls from "../components/pdf-editor/ZoomControls";
 import EditorProperties from "../components/pdf-editor/EditorProperties";
 
-export default function PDFEditorScreen({
-    onBack,
-}) {
+export default function PDFEditorScreen({ onBack}) {
     const document = usePDFEditorStore((state) => state.document);
     const pageCount = usePDFEditorStore((state) => state.pages.length);
     const activePage = usePDFEditorStore((state) => state.pages.find((page) => page.id === state.activePageId));

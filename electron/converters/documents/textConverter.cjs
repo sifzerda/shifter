@@ -1,8 +1,6 @@
 // electron/converters/documents/textConverter.cjs
 
-const {
-  escapeHTML,
-} = require("./htmlConverter.cjs");
+const { escapeHTML} = require("./htmlConverter.cjs");
 
 function textToHTML(text) {
   return String(text)

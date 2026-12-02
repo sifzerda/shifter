@@ -13,8 +13,7 @@ function imageProperties(settings, asset, geometry) {
         asset.width <= 0 || asset.height <= 0) {
         throw new Error("Invalid image asset.");
     }
-    const scale = Math.min(180 / asset.width, 180 / asset.height,
-        geometry.width / asset.width, geometry.height / asset.height);
+    const scale = Math.min(180 / asset.width, 180 / asset.height, geometry.width / asset.width, geometry.height / asset.height);
     return {
         assetId: asset.id,
         width: asset.width * scale,

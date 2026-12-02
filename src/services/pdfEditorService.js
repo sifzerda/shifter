@@ -50,9 +50,7 @@ export async function openPDFDocument(openProject = false) {
         if (!selected) return;
 
         loadingTask = getDocument({
-            data: new Uint8Array(
-                selected.data
-            ),
+            data: new Uint8Array(selected.data),
 
             isEvalSupported: false,
             useSystemFonts: true,
@@ -120,11 +118,7 @@ export async function openPDFDocument(openProject = false) {
                 .catch(() => { });
         }
 
-        state.setError(
-            error instanceof Error
-                ? error.message
-                : String(error)
-        );
+        state.setError(error instanceof Error ? error.message : String(error));
 
     } finally {
         state.setLoading(false);
@@ -199,11 +193,7 @@ export async function savePDFDocument() {
         return result;
 
     } catch (error) {
-        state.setError(
-            error instanceof Error
-                ? error.message
-                : String(error)
-        );
+        state.setError(error instanceof Error ? error.message : String(error));
 
     } finally {
         state.setSaving(false);
@@ -265,11 +255,7 @@ export async function selectEditorImage(
         return assetId;
 
     } catch (error) {
-        state.setError(
-            error instanceof Error
-                ? error.message
-                : String(error)
-        );
+        state.setError(error instanceof Error ? error.message : String(error));
     }
 }
 

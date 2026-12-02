@@ -86,9 +86,7 @@ function htmlToMarkdown(html) {
         strongDelimiter: "**",
     });
 
-    return turndown.turndown(
-        sanitizeDocumentHTML(html)
-    );
+    return turndown.turndown(sanitizeDocumentHTML(html));
 }
 
 function createHTMLDocument(body, title = "Document") {

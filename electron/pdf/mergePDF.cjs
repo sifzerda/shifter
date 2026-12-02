@@ -2,10 +2,7 @@
 
 const { PDFDocument } = require("pdf-lib");
 
-const {
-    loadPDF,
-    savePDF,
-} = require("./pdfUtils.cjs");
+const { loadPDF, savePDF} = require("./pdfUtils.cjs");
 
 async function mergePDF({
     inputPaths,
@@ -14,9 +11,7 @@ async function mergePDF({
     onProgress = () => {},
 }) {
     if (inputPaths.length < 2) {
-        throw new Error(
-            "Select at least two PDF documents."
-        );
+        throw new Error("Select at least two PDF documents.");
     }
 
     const merged = await PDFDocument.create();
@@ -26,20 +21,13 @@ async function mergePDF({
             inputPaths[index]
         );
 
-        const pages = await merged.copyPages(
-            source,
-            source.getPageIndices()
-        );
+        const pages = await merged.copyPages(source, source.getPageIndices());
 
         for (const page of pages) {
             merged.addPage(page);
         }
 
-        onProgress(
-            Math.round(
-                ((index + 1) / inputPaths.length) * 90
-            )
-        );
+        onProgress(Math.round(((index + 1) / inputPaths.length) * 90));
     }
 
     merged.setCreator("Shifter");

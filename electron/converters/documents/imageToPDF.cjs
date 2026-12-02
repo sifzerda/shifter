@@ -24,10 +24,7 @@ async function convertImageToPDF({ inputPath, outputFolder, originalSize, settin
     "pdf", async (outputPath) => {
     const bytes = await pdf.save();
 
-    await fs.writeFile(
-      outputPath,
-      bytes
-    );
+    await fs.writeFile(outputPath, bytes);
 
     return {
       outputPath,

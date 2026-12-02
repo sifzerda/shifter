@@ -1,9 +1,6 @@
 // src/settings/VideoSettings.jsx
 
-import {
-  Monitor,
-  Volume2,
-} from "lucide-react";
+import { Monitor, Volume2} from "lucide-react";
 
 import { SettingsPanel, SelectField, NumberField, Checkbox } from "./SettingsControls";
 import useConverterStore from "../store/useConverterStore";

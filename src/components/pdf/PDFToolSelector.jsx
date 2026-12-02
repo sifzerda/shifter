@@ -1,21 +1,10 @@
 // src/components/pdf/PDFToolSelector.jsx
 
-import {
-    Combine,
-    Scissors,
-    Images,
-    RotateCw,
-    FileArchive,
-    Crop,
-    FileText,
-    FileSearch,
-} from "lucide-react";
+import { Combine, Scissors, Images, RotateCw, FileArchive, Crop, FileText, FileSearch} from "lucide-react";
 
 import usePDFStore from "../../store/usePDFStore";
 
-import {
-    PDF_TOOL_CONFIG,
-} from "../../../shared/pdfTools";
+import { PDF_TOOL_CONFIG} from "../../../shared/pdfTools";
 
 const ICONS = {
     merge: Combine,

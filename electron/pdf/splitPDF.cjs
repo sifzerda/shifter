@@ -2,16 +2,9 @@
 
 const path = require("node:path");
 
-const {
-    PDFDocument,
-} = require("pdf-lib");
+const { PDFDocument} = require("pdf-lib");
 
-const {
-    loadPDF,
-    getPageIndices,
-    savePDF,
-    removeOutputs,
-} = require("./pdfUtils.cjs");
+const { loadPDF, getPageIndices, savePDF, removeOutputs} = require("./pdfUtils.cjs");
 
 async function splitPDF({
     inputPaths,
@@ -23,25 +16,17 @@ async function splitPDF({
 
     const source = await loadPDF(inputPath);
 
-    const indices = getPageIndices(
-        source.getPageCount(),
-        settings
-    );
+    const indices = getPageIndices(source.getPageCount(), settings);
 
     if (indices.length > 500) {
-        throw new Error(
-            "Select no more than 500 pages per operation."
-        );
+        throw new Error("Select no more than 500 pages per operation.");
     }
 
     const filename =
         settings.filename ||
         path.parse(inputPath).name;
 
-    const padding = Math.max(
-        3,
-        String(source.getPageCount()).length
-    );
+    const padding = Math.max(3, String(source.getPageCount()).length);
 
     const outputs = [];
 
@@ -58,9 +43,7 @@ async function splitPDF({
 
             document.addPage(page);
 
-            const pageNumber = String(
-                pageIndex + 1
-            ).padStart(padding, "0");
+            const pageNumber = String(pageIndex + 1).padStart(padding, "0");
 
             const result = await savePDF({
                 pdf: document,
@@ -70,11 +53,7 @@ async function splitPDF({
 
             outputs.push(result);
 
-            onProgress(
-                Math.round(
-                    ((index + 1) / indices.length) * 99
-                )
-            );
+            onProgress(Math.round(((index + 1) / indices.length) * 99));
         }
 
         return outputs;

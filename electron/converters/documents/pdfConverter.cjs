@@ -13,9 +13,7 @@ async function loadPDFBytes(bytes) {
   // PDF.js may transfer the backing buffer. Keep the caller’s bytes intact.
   const data = new Uint8Array(bytes);
 
-  const packageRoot = path.dirname(
-    require.resolve("pdfjs-dist/package.json")
-  );
+  const packageRoot = path.dirname(require.resolve("pdfjs-dist/package.json"));
 
   const loadingTask = pdfjs.getDocument({
     data,
@@ -31,10 +29,7 @@ async function loadPDFBytes(bytes) {
     cMapPacked: true,
 
     standardFontDataUrl:
-      path.join(
-        packageRoot,
-        "standard_fonts"
-      ) + path.sep,
+      path.join(packageRoot, "standard_fonts") + path.sep,
   });
 
   return loadingTask;
@@ -45,17 +40,12 @@ async function extractPDFText({
   settings = {},
   onProgress = () => {},
 }) {
-  const loadingTask = await loadPDF(
-    inputPath
-  );
+  const loadingTask = await loadPDF(inputPath);
 
   try {
     const document = await loadingTask.promise;
 
-    const { first, last } = getPageRange(
-      settings,
-      document.numPages
-    );
+    const { first, last } = getPageRange(settings, document.numPages);
 
     const pages = [];
 
@@ -66,9 +56,7 @@ async function extractPDFText({
       pageNumber <= last;
       pageNumber++
     ) {
-      const page = await document.getPage(
-        pageNumber
-      );
+      const page = await document.getPage(pageNumber);
 
       const content =
         await page.getTextContent();
@@ -93,14 +81,7 @@ async function extractPDFText({
 
       page.cleanup();
 
-      onProgress(
-        Math.round(
-          (
-            (pageNumber - first + 1) /
-            total
-          ) * 90
-        )
-      );
+      onProgress(Math.round(((pageNumber - first + 1) / total) * 90));
     }
 
     const text = pages
@@ -108,9 +89,7 @@ async function extractPDFText({
       .trim();
 
     if (!text) {
-      throw new Error(
-        "No embedded text found. This PDF may require OCR."
-      );
+      throw new Error("No embedded text found. This PDF may require OCR.");
     }
 
     return {

@@ -4,11 +4,7 @@ const sharp = require("sharp");
 
 const MAX_ASSET_BYTES = 25 * 1024 * 1024;
 
-async function getEmbeddedImage({
-    document,
-    asset,
-    imageCache,
-}) {
+async function getEmbeddedImage({ document, asset, imageCache}) {
     if (imageCache.has(asset.id)) {
         return imageCache.get(asset.id);
     }
@@ -59,13 +55,7 @@ async function getEmbeddedImage({
     return image;
 }
 
-async function drawImageObject({
-    document,
-    page,
-    object,
-    assets,
-    imageCache,
-}) {
+async function drawImageObject({ document, page, object, assets, imageCache}) {
     const asset = assets.get(object.assetId);
 
     if (!asset) {

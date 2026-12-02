@@ -35,8 +35,7 @@ function onConverterDrop(callback) {
         }
 
         try {
-            const files = Array.from(event.dataTransfer.files
-            );
+            const files = Array.from(event.dataTransfer.files);
 
             if (files.length > 500) {
                 throw new Error("Drop up to 500 files at a time.");

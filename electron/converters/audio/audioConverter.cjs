@@ -92,15 +92,11 @@ async function convertAudio({
     .toLowerCase();
 
   if (!INPUT_FORMATS.has(extension)) {
-    throw new Error(
-      "Unsupported input audio format."
-    );
+    throw new Error("Unsupported input audio format.");
   }
 
   if (!Object.hasOwn(CODECS, outputFormat)) {
-    throw new Error(
-      "Unsupported output audio format."
-    );
+    throw new Error("Unsupported output audio format.");
   }
 
   const inputStats = await fs.stat(inputPath);
@@ -116,15 +112,10 @@ async function convertAudio({
   );
 
   if (!audioStream) {
-    throw new Error(
-      "The selected file contains no audio stream."
-    );
+    throw new Error("The selected file contains no audio stream.");
   }
 
-  const sourceDuration = Number(
-    metadata.format?.duration ||
-    audioStream.duration
-  );
+  const sourceDuration = Number(metadata.format?.duration || audioStream.duration);
 
   const duration =
     Number.isFinite(sourceDuration) &&
@@ -177,12 +168,7 @@ async function convertAudio({
     );
   }
 
-  args.push(
-    "-map_metadata",
-    !preserve && settings.preserveMetadata === false
-      ? "-1"
-      : "0"
-  );
+  args.push("-map_metadata", !preserve && settings.preserveMetadata === false ? "-1" : "0");
 
   args.push("-map_chapters", "-1");
 
@@ -231,20 +217,13 @@ async function convertAudio({
       format: outputFormat,
       streamCopy,
 
-      duration: Number(
-        outputMetadata.format?.duration
-      ) || null,
+      duration: Number(outputMetadata.format?.duration) || null,
 
-      sampleRate: Number(
-        outputAudio?.sample_rate
-      ) || null,
+      sampleRate: Number(outputAudio?.sample_rate) || null,
 
       channels: outputAudio?.channels || null,
 
-      bitrate: Number(
-        outputAudio?.bit_rate ||
-        outputMetadata.format?.bit_rate
-      ) || null,
+      bitrate: Number(outputAudio?.bit_rate || outputMetadata.format?.bit_rate) || null,
 
       codec: outputAudio?.codec_name || null,
     };

@@ -16,11 +16,7 @@ function getPageIndices(pageCount, settings = {}) {
     return Array.from({ length: last - first + 1 }, (_, index) => first - 1 + index);
 }
 
-async function savePDF({
-    pdf,
-    outputFolder,
-    filename,
-}) {
+async function savePDF({ pdf, outputFolder, filename}) {
     return withReservedOutput(path.join(outputFolder, `${filename}.pdf`), outputFolder, "pdf", async (outputPath) => {
         const bytes = await pdf.save();
 

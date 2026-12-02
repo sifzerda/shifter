@@ -54,10 +54,7 @@ export async function executePDFTool(tool) {
                     if (!Number.isFinite(progress)) return;
 
                     updateWorkspace(tool, {
-                        progress: Math.min(
-                            99,
-                            Math.max(0, progress)
-                        ),
+                        progress: Math.min(99, Math.max(0, progress)),
                     });
                 }
             );

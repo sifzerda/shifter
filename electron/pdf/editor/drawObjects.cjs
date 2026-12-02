@@ -1,27 +1,9 @@
 // electron/pdf/editor/drawObjects.cjs
 const { clamp } = require("../../utils/numbers.cjs");
 
-const {
-    drawImageObject,
-} = require("./drawImageObject.cjs");
-const {
-    wrapText,
-} = require("./wrapText.cjs");
-const {
-    StandardFonts,
-    rgb,
-
-    LineCapStyle,
-    BlendMode,
-
-    concatTransformationMatrix,
-    pushGraphicsState,
-    popGraphicsState,
-
-    rectangle,
-    clip,
-    endPath,
-} = require("pdf-lib");
+const { drawImageObject} = require("./drawImageObject.cjs");
+const { wrapText} = require("./wrapText.cjs");
+const { StandardFonts, rgb, LineCapStyle, BlendMode, concatTransformationMatrix, pushGraphicsState, popGraphicsState, rectangle, clip, endPath} = require("pdf-lib");
 
 const fs = require("node:fs/promises");
 const path = require("node:path");
@@ -86,13 +68,7 @@ function parseColor(value) {
         return rgb(0, 0, 0);
     }
 
-    return rgb(
-        parseInt(value.slice(1, 3), 16) / 255,
-
-        parseInt(value.slice(3, 5), 16) / 255,
-
-        parseInt(value.slice(5, 7), 16) / 255
-    );
+    return rgb(parseInt(value.slice(1, 3), 16) / 255, parseInt(value.slice(3, 5), 16) / 255, parseInt(value.slice(5, 7), 16) / 255);
 }
 
 function getPosition(object) {
@@ -111,10 +87,7 @@ function getPosition(object) {
 
 function getFontName(object) {
     const fonts =
-        Object.hasOwn(
-            FONT_MAP,
-            object.fontFamily
-        )
+        Object.hasOwn(FONT_MAP, object.fontFamily)
             ? FONT_MAP[object.fontFamily]
             : FONT_MAP.Helvetica;
 
@@ -155,41 +128,20 @@ const TEXT_ALIGNMENT = {
         width - textWidth,
 };
 
-async function drawTextObject({
-    document,
-    page,
-    object,
-    fontCache,
-}) {
+async function drawTextObject({ document, page, object, fontCache}) {
     if (!object.text) return;
 
     const position = getPosition(object);
 
-    const font = await getFont(
-        document,
-        fontCache,
-        object
-    );
+    const font = await getFont(document, fontCache, object);
 
-    const fontSize = clamp(
-        object.fontSize,
-        6,
-        96,
-        12
-    );
+    const fontSize = clamp(object.fontSize, 6, 96, 12);
 
-    const opacity = clamp(
-        object.opacity,
-        0,
-        1,
-        1
-    );
+    const opacity = clamp(object.opacity, 0, 1, 1);
 
     const lineHeight = fontSize * 1.2;
 
-    const color = parseColor(
-        object.color
-    );
+    const color = parseColor(object.color);
 
     assertFontCoverage(font, object.text, object.fontFamily);
 
@@ -206,9 +158,7 @@ async function drawTextObject({
             maxWidth: position.width,
         });
     } catch {
-        throw new Error(
-            "A text box contains characters unsupported by the selected font."
-        );
+        throw new Error("A text box contains characters unsupported by the selected font.");
     }
 
     const ascent = font.heightAtSize(
@@ -219,28 +169,12 @@ async function drawTextObject({
     );
 
     const align =
-        Object.hasOwn(
-            TEXT_ALIGNMENT,
-            object.alignment
-        )
+        Object.hasOwn(TEXT_ALIGNMENT, object.alignment)
             ? TEXT_ALIGNMENT[object.alignment]
             : TEXT_ALIGNMENT.left;
 
     // Clip text to its bounding box.
-    page.pushOperators(
-        pushGraphicsState(),
-
-        rectangle(
-            position.x,
-            position.y,
-            position.width,
-            position.height
-        ),
-
-        clip(),
-
-        endPath()
-    );
+    page.pushOperators(pushGraphicsState(), rectangle(position.x, position.y, position.width, position.height), clip(), endPath());
 
     try {
         for (
@@ -258,22 +192,14 @@ async function drawTextObject({
             let textWidth;
 
             try {
-                textWidth = font.widthOfTextAtSize(
-                    line,
-                    fontSize
-                );
+                textWidth = font.widthOfTextAtSize(line, fontSize);
             } catch {
-                throw new Error(
-                    "A text box contains characters unsupported by the selected font."
-                );
+                throw new Error("A text box contains characters unsupported by the selected font.");
             }
 
             const x =
                 position.x +
-                align(
-                    position.width,
-                    textWidth
-                );
+                align(position.width, textWidth);
 
             const y =
                 position.y +
@@ -316,10 +242,7 @@ async function drawTextObject({
                         y: underlineY,
                     },
 
-                    thickness: Math.max(
-                        0.5,
-                        fontSize * 0.06
-                    ),
+                    thickness: Math.max(0.5, fontSize * 0.06),
 
                     color,
 
@@ -328,16 +251,11 @@ async function drawTextObject({
             }
         }
     } finally {
-        page.pushOperators(
-            popGraphicsState()
-        );
+        page.pushOperators(popGraphicsState());
     }
 }
 
-function drawMarkObject({
-    page,
-    object,
-}) {
+function drawMarkObject({ page, object}) {
     const {
         x,
         y,
@@ -345,22 +263,9 @@ function drawMarkObject({
         height,
     } = getPosition(object);
 
-    const color = parseColor(
-        object.color
-    );
+    const color = parseColor(object.color);
 
-    const thickness = Math.min(
-        clamp(
-            object.thickness,
-            0.5,
-            8,
-            2
-        ),
-
-        width / 3,
-
-        height / 3
-    );
+    const thickness = Math.min(clamp(object.thickness, 0.5, 8, 2), width / 3, height / 3);
 
     function toPoint([px, py]) {
         return {
@@ -388,23 +293,13 @@ function drawMarkObject({
     }
 }
 
-function drawHighlightObject({
-    page,
-    object,
-}) {
+function drawHighlightObject({ page, object}) {
     page.drawRectangle({
         ...getPosition(object),
 
-        color: parseColor(
-            object.color
-        ),
+        color: parseColor(object.color),
 
-        opacity: clamp(
-            object.opacity,
-            0.1,
-            0.8,
-            0.4
-        ),
+        opacity: clamp(object.opacity, 0.1, 0.8, 0.4),
 
         blendMode: BlendMode.Multiply,
 
@@ -458,9 +353,7 @@ function validateObject(object) {
         !object ||
         typeof object !== "object"
     ) {
-        throw new Error(
-            "Invalid editing object."
-        );
+        throw new Error("Invalid editing object.");
     }
 
     if (
@@ -470,18 +363,11 @@ function validateObject(object) {
             !object.assetId
         )
     ) {
-        throw new Error(
-            "Invalid image asset reference."
-        );
+        throw new Error("Invalid image asset reference.");
     }
 
-    if (!Object.hasOwn(
-        DRAW_HANDLERS,
-        object.type
-    )) {
-        throw new Error(
-            "Unsupported editing object."
-        );
+    if (!Object.hasOwn(DRAW_HANDLERS, object.type)) {
+        throw new Error("Unsupported editing object.");
     }
 
     if (object.rotation !== undefined && !Number.isFinite(object.rotation)) {
@@ -507,18 +393,14 @@ function validateObject(object) {
     );
 
     if (invalidGeometry) {
-        throw new Error(
-            "Invalid object coordinates."
-        );
+        throw new Error("Invalid object coordinates.");
     }
 
     if (
         object.width <= 0 ||
         object.height <= 0
     ) {
-        throw new Error(
-            "Invalid object dimensions."
-        );
+        throw new Error("Invalid object dimensions.");
     }
 
     if (
@@ -528,20 +410,11 @@ function validateObject(object) {
             object.text.length > 10000
         )
     ) {
-        throw new Error(
-            "Invalid text box content."
-        );
+        throw new Error("Invalid text box content.");
     }
 }
 
-async function drawObjects({
-    document,
-    page,
-    objects,
-    fontCache,
-    assets,
-    imageCache,
-}) {
+async function drawObjects({ document, page, objects, fontCache, assets, imageCache}) {
     validateInkBudget(objects);
     for (const object of objects) {
         validateObject(object);

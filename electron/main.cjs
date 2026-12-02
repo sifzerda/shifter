@@ -52,9 +52,7 @@ function createWindow() {
     if (isDev) {
         mainWindow.loadURL("http://127.0.0.1:5173");
     } else {
-        mainWindow.loadFile(
-            path.join(__dirname, "../dist/index.html")
-        );
+        mainWindow.loadFile(path.join(__dirname, "../dist/index.html"));
     }
 
     mainWindow.on("closed", () => {
@@ -96,10 +94,7 @@ function registerHandlers() {
     /* -------------------- OUTPUT FOLDER -------------------- */
 
     handle("files:select-output", async () => {
-        const folder = await pickFolder(
-            mainWindow,
-            "Select output folder"
-        );
+        const folder = await pickFolder(mainWindow, "Select output folder");
 
         if (!folder) return null;
 

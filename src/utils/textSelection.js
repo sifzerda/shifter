@@ -14,10 +14,7 @@ function convertPoint(x, y, bounds, geometry) {
         viewport.height / bounds.height;
 
     const [pdfX, pdfY] =
-        viewport.convertToPdfPoint(
-            viewportX,
-            viewportY
-        );
+        viewport.convertToPdfPoint(viewportX, viewportY);
 
     return {
         x: pdfX - geometry.left,
@@ -66,12 +63,7 @@ function convertRectangle(rect, bounds, geometry) {
     };
 }
 
-export function getSelectionRectangles({
-    selection,
-    container,
-    surface,
-    geometry,
-}) {
+export function getSelectionRectangles({ selection, container, surface, geometry}) {
     if (
         !selection ||
         selection.isCollapsed ||
@@ -104,11 +96,7 @@ export function getSelectionRectangles({
             continue;
         }
 
-        const converted = convertRectangle(
-            rect,
-            bounds,
-            geometry
-        );
+        const converted = convertRectangle(rect, bounds, geometry);
 
         if (
             converted.width < 0.5 ||

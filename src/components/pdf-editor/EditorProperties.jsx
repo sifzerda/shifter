@@ -1,7 +1,4 @@
-import {
-    SlidersHorizontal, Bold, Italic, Underline, AlignLeft, AlignCenter,
-    AlignRight, Trash2, ArrowUp, ArrowDown, BringToFront, SendToBack,
-} from "lucide-react";
+import { SlidersHorizontal, Bold, Italic, Underline, AlignLeft, AlignCenter, AlignRight, Trash2, ArrowUp, ArrowDown, BringToFront, SendToBack} from "lucide-react";
 import { normalizeRotation } from "../../utils/editorGeometry";
 import usePDFEditorStore from "../../store/usePDFEditorStore";
 import { HIGHLIGHT_COLORS } from "../../../shared/pdfEditor";

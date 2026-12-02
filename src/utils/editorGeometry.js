@@ -7,20 +7,11 @@ export function clamp(value, min, max) {
 export function getPageGeometry(viewport, view) {
     const [left, bottom, right, top] = view;
 
-    const origin = viewport.convertToViewportPoint(
-        left,
-        top
-    );
+    const origin = viewport.convertToViewportPoint(left, top);
 
-    const horizontal = viewport.convertToViewportPoint(
-        left + 1,
-        top
-    );
+    const horizontal = viewport.convertToViewportPoint(left + 1, top);
 
-    const vertical = viewport.convertToViewportPoint(
-        left,
-        top - 1
-    );
+    const vertical = viewport.convertToViewportPoint(left, top - 1);
 
     const matrix = [
         horizontal[0] - origin[0],
@@ -62,10 +53,7 @@ export function getPointerPosition(
         geometry.viewport.height / bounds.height;
 
     const [pdfX, pdfY] =
-        geometry.viewport.convertToPdfPoint(
-            viewportX,
-            viewportY
-        );
+        geometry.viewport.convertToPdfPoint(viewportX, viewportY);
 
     return {
         x: pdfX - geometry.left,
@@ -75,17 +63,9 @@ export function getPointerPosition(
 }
 
 export function constrainObject(object, geometry) {
-    const width = clamp(
-        object.width,
-        Math.min(4, geometry.width),
-        geometry.width
-    );
+    const width = clamp(object.width, Math.min(4, geometry.width), geometry.width);
 
-    const height = clamp(
-        object.height,
-        Math.min(4, geometry.height),
-        geometry.height
-    );
+    const height = clamp(object.height, Math.min(4, geometry.height), geometry.height);
 
     return {
         ...object,
@@ -93,17 +73,9 @@ export function constrainObject(object, geometry) {
         width,
         height,
 
-        x: clamp(
-            object.x,
-            0,
-            geometry.width - width
-        ),
+        x: clamp(object.x, 0, geometry.width - width),
 
-        y: clamp(
-            object.y,
-            0,
-            geometry.height - height
-        ),
+        y: clamp(object.y, 0, geometry.height - height),
     };
 }
 
@@ -189,27 +161,11 @@ export function resizeProportional(
             ? anchorY
             : geometry.height - anchorY;
 
-    const maxScale = Math.max(
-        0,
-        Math.min(
-            maxWidth / object.width,
-            maxHeight / object.height
-        )
-    );
+    const maxScale = Math.max(0, Math.min(maxWidth / object.width, maxHeight / object.height));
 
-    const minScale = Math.min(
-        maxScale,
-        Math.max(
-            4 / object.width,
-            4 / object.height
-        )
-    );
+    const minScale = Math.min(maxScale, Math.max(4 / object.width, 4 / object.height));
 
-    const scale = clamp(
-        requestedScale,
-        minScale,
-        maxScale
-    );
+    const scale = clamp(requestedScale, minScale, maxScale);
 
     const width = object.width * scale;
 
@@ -243,8 +199,7 @@ export function pointerRotation(object, start, position) {
     const cx = object.x + object.width / 2;
     const cy = object.y + object.height / 2;
     const angle = (p) => Math.atan2(p.y - cy, p.x - cx);
-    return normalizeRotation(Math.round((object.rotation || 0) +
-        (angle(position) - angle(start)) * 180 / Math.PI));
+    return normalizeRotation(Math.round((object.rotation || 0) + (angle(position) - angle(start)) * 180 / Math.PI));
 }
 
 // Resize in object-local coordinates, preserving the opposite edge or corner.
@@ -262,8 +217,7 @@ export function resizeRotatedObject(object, dx, dy, direction) {
         width = object.width * scale;
         height = object.height * scale;
     }
-    const shift = rotateVector(hx * (width - object.width) / 2,
-        hy * (height - object.height) / 2, rotation);
+    const shift = rotateVector(hx * (width - object.width) / 2, hy * (height - object.height) / 2, rotation);
     return {
         x: object.x + (object.width - width) / 2 + shift.x,
         y: object.y + (object.height - height) / 2 + shift.y,

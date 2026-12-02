@@ -375,9 +375,7 @@ const FileRow = memo(function FileRow({ file, isConverting }) {
 
                     <button
                         onClick={() =>
-                            handleFileAction(
-                                window.electronAPI.openFile
-                            )
+                            handleFileAction(window.electronAPI.openFile)
                         }
                         className="flex items-center gap-2 text-xs text-zinc-400 hover:text-white"
                     >
@@ -387,9 +385,7 @@ const FileRow = memo(function FileRow({ file, isConverting }) {
 
                     <button
                         onClick={() =>
-                            handleFileAction(
-                                window.electronAPI.showInFolder
-                            )
+                            handleFileAction(window.electronAPI.showInFolder)
                         }
                         className="flex items-center gap-2 text-xs text-zinc-400 hover:text-white"
                     >

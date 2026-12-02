@@ -301,8 +301,7 @@ function registerPDFEditorHandlers(
         }
     );
 
-    registerOutputHandlers(handle, savedFiles, "pdf-editor:open-output",
-        "pdf-editor:show-output", "Unauthorised output file.");
+    registerOutputHandlers(handle, savedFiles, "pdf-editor:open-output", "pdf-editor:show-output", "Unauthorised output file.");
 }
 
 module.exports = {

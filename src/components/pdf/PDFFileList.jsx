@@ -1,12 +1,6 @@
 // src/components/pdf/PDFFileList.jsx
 
-import {
-    FileText,
-    FileImage,
-    ArrowUp,
-    ArrowDown,
-    Trash2,
-} from "lucide-react";
+import { FileText, FileImage, ArrowUp, ArrowDown, Trash2} from "lucide-react";
 
 import usePDFStore from "../../store/usePDFStore";
 

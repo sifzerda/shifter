@@ -2,11 +2,7 @@
 
 import { create } from "zustand";
 
-import {
-    PDF_TOOLS,
-    PDF_TOOL_CONFIG,
-    DEFAULT_PDF_SETTINGS,
-} from "../../shared/pdfTools";
+import { PDF_TOOLS, PDF_TOOL_CONFIG, DEFAULT_PDF_SETTINGS} from "../../shared/pdfTools";
 
 function createWorkspace() {
     return {

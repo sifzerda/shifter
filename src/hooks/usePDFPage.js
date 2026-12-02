@@ -41,14 +41,10 @@ export default function usePDFPage({
                 const pdf = getCurrentPDF();
 
                 if (!pdf || !canvas) {
-                    throw new Error(
-                        "PDF document is unavailable."
-                    );
+                    throw new Error("PDF document is unavailable.");
                 }
 
-                const page = await pdf.getPage(
-                    sourceIndex + 1
-                );
+                const page = await pdf.getPage(sourceIndex + 1);
 
                 if (cancelled) return;
 
@@ -73,33 +69,13 @@ export default function usePDFPage({
                     rotation: finalRotation,
                 });
 
-                const pixelRatio = Math.min(
-                    maxWidth ? 1 : window.devicePixelRatio || 1,
+                const pixelRatio = Math.min(maxWidth ? 1 : window.devicePixelRatio || 1, 2, Math.sqrt(MAX_RENDER_PIXELS / Math.max(1, viewport.width * viewport.height)));
 
-                    2,
+                buffer = document.createElement("canvas");
 
-                    Math.sqrt(
-                        MAX_RENDER_PIXELS /
-                        Math.max(
-                            1,
-                            viewport.width * viewport.height
-                        )
-                    )
-                );
+                buffer.width = Math.max(1, Math.floor(viewport.width * pixelRatio));
 
-                buffer = document.createElement(
-                    "canvas"
-                );
-
-                buffer.width = Math.max(
-                    1,
-                    Math.floor(viewport.width * pixelRatio)
-                );
-
-                buffer.height = Math.max(
-                    1,
-                    Math.floor(viewport.height * pixelRatio)
-                );
+                buffer.height = Math.max(1, Math.floor(viewport.height * pixelRatio));
 
                 const context =
                     buffer.getContext("2d");

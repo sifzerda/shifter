@@ -1,18 +1,10 @@
 // electron/pdf/editor/wrapText.cjs
 
 function measureText(font, text, fontSize) {
-    return font.widthOfTextAtSize(
-        text,
-        fontSize
-    );
+    return font.widthOfTextAtSize(text, fontSize);
 }
 
-function splitLongWord({
-    word,
-    font,
-    fontSize,
-    maxWidth,
-}) {
+function splitLongWord({ word, font, fontSize, maxWidth}) {
     const segments = [];
 
     let current = "";
@@ -21,11 +13,7 @@ function splitLongWord({
         const candidate =
             current + character;
 
-        const width = measureText(
-            font,
-            candidate,
-            fontSize
-        );
+        const width = measureText(font, candidate, fontSize);
 
         if (current && width > maxWidth) {
             segments.push(current);
@@ -43,12 +31,7 @@ function splitLongWord({
     return segments;
 }
 
-function wrapParagraph({
-    paragraph,
-    font,
-    fontSize,
-    maxWidth,
-}) {
+function wrapParagraph({ paragraph, font, fontSize, maxWidth}) {
     if (!paragraph) return [""];
 
     const words = paragraph
@@ -63,11 +46,7 @@ function wrapParagraph({
         const candidate = current + word;
 
         if (
-            measureText(
-                font,
-                candidate,
-                fontSize
-            ) <= maxWidth
+            measureText(font, candidate, fontSize) <= maxWidth
         ) {
             current = candidate;
 
@@ -83,11 +62,7 @@ function wrapParagraph({
         if (!word.trim()) continue;
 
         if (
-            measureText(
-                font,
-                word,
-                fontSize
-            ) <= maxWidth
+            measureText(font, word, fontSize) <= maxWidth
         ) {
             current = word;
 
@@ -101,9 +76,7 @@ function wrapParagraph({
             maxWidth,
         });
 
-        lines.push(
-            ...segments.slice(0, -1)
-        );
+        lines.push(...segments.slice(0, -1));
 
         current =
             segments.at(-1) || "";
@@ -116,12 +89,7 @@ function wrapParagraph({
     return lines;
 }
 
-function wrapText({
-    text,
-    font,
-    fontSize,
-    maxWidth,
-}) {
+function wrapText({ text, font, fontSize, maxWidth}) {
     const paragraphs = text
         .replace(/\r\n?/g, "\n")
         .replace(/\t/g, "    ")

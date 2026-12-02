@@ -1,28 +1,12 @@
 // src/components/pdf-editor/SignatureDialog.jsx
 
-import {
-    useEffect,
-    useRef,
-    useState,
-} from "react";
+import { useEffect, useRef, useState} from "react";
 
-import {
-    Signature,
-    PenTool,
-    Type,
-    Upload,
-    RotateCcw,
-    FolderOpen,
-    Trash2,
-    Pencil,
-    X,
-} from "lucide-react";
+import { Signature, PenTool, Type, Upload, RotateCcw, FolderOpen, Trash2, Pencil, X} from "lucide-react";
 
 import SignaturePad from "signature_pad";
 
-import {
-    prepareEditorSignature,
-} from "../../services/pdfEditorService";
+import { prepareEditorSignature} from "../../services/pdfEditorService";
 
 const MODES = [
     { id: "saved", label: "Saved", Icon: FolderOpen },
@@ -61,12 +45,7 @@ function cropCanvas(canvas, padding = 12) {
 
     const { width, height } = canvas;
 
-    const { data } = context.getImageData(
-        0,
-        0,
-        width,
-        height
-    );
+    const { data } = context.getImageData(0, 0, width, height);
 
     let left = width;
     let right = -1;
@@ -101,21 +80,7 @@ function cropCanvas(canvas, padding = 12) {
     cropped.height =
         bottom - top + 1 + padding * 2;
 
-    cropped.getContext("2d").drawImage(
-        canvas,
-
-        left,
-        top,
-
-        right - left + 1,
-        bottom - top + 1,
-
-        padding,
-        padding,
-
-        right - left + 1,
-        bottom - top + 1
-    );
+    cropped.getContext("2d").drawImage(canvas, left, top, right - left + 1, bottom - top + 1, padding, padding, right - left + 1, bottom - top + 1);
 
     return cropped;
 }
@@ -135,11 +100,7 @@ function canvasToAsset(canvas, name) {
     };
 }
 
-function createTypedSignature({
-    text,
-    font,
-    color,
-}) {
+function createTypedSignature({ text, font, color}) {
     const canvas = document.createElement("canvas");
 
     const context = canvas.getContext("2d");
@@ -153,9 +114,7 @@ function createTypedSignature({
 
     const metrics = context.measureText(text);
 
-    canvas.width = Math.ceil(
-        metrics.width + fontSize * 2
-    );
+    canvas.width = Math.ceil(metrics.width + fontSize * 2);
 
     canvas.height = fontSize * 3;
 
@@ -165,23 +124,12 @@ function createTypedSignature({
 
     context.textBaseline = "alphabetic";
 
-    context.fillText(
-        text,
+    context.fillText(text, fontSize, fontSize * 2);
 
-        fontSize,
-
-        fontSize * 2
-    );
-
-    return canvasToAsset(
-        canvas,
-        "typed-signature.png"
-    );
+    return canvasToAsset(canvas, "typed-signature.png");
 }
 
-export default function SignatureDialog({
-    onClose,
-}) {
+export default function SignatureDialog({ onClose}) {
     const [mode, setMode] =
         useState("draw");
 
@@ -258,26 +206,13 @@ export default function SignatureDialog({
         const bounds =
             canvas.getBoundingClientRect();
 
-        const ratio = Math.min(
-            3,
-            Math.max(
-                window.devicePixelRatio || 1,
-                2
-            )
-        );
+        const ratio = Math.min(3, Math.max(window.devicePixelRatio || 1, 2));
 
-        canvas.width = Math.round(
-            bounds.width * ratio
-        );
+        canvas.width = Math.round(bounds.width * ratio);
 
-        canvas.height = Math.round(
-            bounds.height * ratio
-        );
+        canvas.height = Math.round(bounds.height * ratio);
 
-        canvas.getContext("2d").scale(
-            ratio,
-            ratio
-        );
+        canvas.getContext("2d").scale(ratio, ratio);
 
         const pad = new SignaturePad(canvas, {
             minWidth: 0.8,
@@ -314,18 +249,10 @@ export default function SignatureDialog({
             }
         }
 
-        window.addEventListener(
-            "keydown",
-            handleKeyDown,
-            true
-        );
+        window.addEventListener("keydown", handleKeyDown, true);
 
         return () => {
-            window.removeEventListener(
-                "keydown",
-                handleKeyDown,
-                true
-            );
+            window.removeEventListener("keydown", handleKeyDown, true);
         };
     }, [onClose, busy]);
 

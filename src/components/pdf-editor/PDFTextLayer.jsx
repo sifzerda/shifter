@@ -1,30 +1,18 @@
 // src/components/pdf-editor/PDFTextLayer.jsx
 
-import {
-    useEffect,
-    useRef,
-    useState,
-} from "react";
+import { useEffect, useRef, useState} from "react";
 
 import { TextLayer } from "pdfjs-dist";
 
 import "pdfjs-dist/web/pdf_viewer.css";
 
-import usePDFEditorStore
-    from "../../store/usePDFEditorStore";
+import usePDFEditorStore from "../../store/usePDFEditorStore";
 
-import {
-    getCurrentPDF,
-} from "../../services/pdfEditorService";
+import { getCurrentPDF} from "../../services/pdfEditorService";
 
-import {
-    getSelectionRectangles,
-} from "../../utils/textSelection";
+import { getSelectionRectangles} from "../../utils/textSelection";
 
-export default function PDFTextLayer({
-    page,
-    geometry,
-}) {
+export default function PDFTextLayer({ page, geometry}) {
     const layerRef = useRef(null);
     const surfaceRef = useRef(null);
 
@@ -64,9 +52,7 @@ export default function PDFTextLayer({
 
                 if (!pdf || !container) return;
 
-                const pdfPage = await pdf.getPage(
-                    page.sourceIndex + 1
-                );
+                const pdfPage = await pdf.getPage(page.sourceIndex + 1);
 
                 if (cancelled) return;
 
@@ -88,10 +74,7 @@ export default function PDFTextLayer({
                 }
             } catch (error) {
                 if (!cancelled) {
-                    console.error(
-                        "PDF text layer failed:",
-                        error
-                    );
+                    console.error("PDF text layer failed:", error);
                 }
             }
         }
@@ -154,16 +137,10 @@ export default function PDFTextLayer({
             selection.removeAllRanges();
         }
 
-        window.addEventListener(
-            "pointerup",
-            handlePointerUp
-        );
+        window.addEventListener("pointerup", handlePointerUp);
 
         return () => {
-            window.removeEventListener(
-                "pointerup",
-                handlePointerUp
-            );
+            window.removeEventListener("pointerup", handlePointerUp);
         };
 
     }, [

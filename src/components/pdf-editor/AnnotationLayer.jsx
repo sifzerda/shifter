@@ -21,10 +21,7 @@ const INSERT_TOOLS = new Set([
     "form",
 ]);
 
-export default function AnnotationLayer({
-    pageId,
-    geometry,
-}) {
+export default function AnnotationLayer({ pageId, geometry}) {
     const surfaceRef = useRef(null);
     const highlightStart = useRef(null);
     const inkSession = useRef(null);

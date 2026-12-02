@@ -79,19 +79,9 @@ async function convertImage({
   } = resolveImageSettings(settings);
 
   const encoderSettings = {
-    quality: clamp(
-      quality,
-      1,
-      100,
-      90
-    ),
+    quality: clamp(quality, 1, 100, 90),
 
-    compressionLevel: clamp(
-      compressionLevel,
-      0,
-      9,
-      6
-    ),
+    compressionLevel: clamp(compressionLevel, 0, 9, 6),
 
     lossless,
     effort: 4,
@@ -135,9 +125,7 @@ async function convertImage({
     inputPath,
     outputFolder,
     outputFormat, async (outputPath) => {
-    const result = await image.toFile(
-      outputPath
-    );
+    const result = await image.toFile(outputPath);
 
     return {
       outputPath,

@@ -28,23 +28,13 @@ function writeText(outputPath, text) {
 }
 
 async function writeHTML(html, outputPath) {
-    await writeText(
-        outputPath,
-        createHTMLDocument(html)
-    );
+    await writeText(outputPath, createHTMLDocument(html));
 
     return outputPath;
 }
 
-async function pandocToHTML({
-    inputPath,
-    inputFormat,
-    workingFolder,
-}) {
-    const intermediate = path.join(
-        workingFolder,
-        "intermediate.html"
-    );
+async function pandocToHTML({ inputPath, inputFormat, workingFolder}) {
+    const intermediate = path.join(workingFolder, "intermediate.html");
 
     await convertWithPandoc({
         inputPath,
@@ -53,9 +43,7 @@ async function pandocToHTML({
         outputFormat: "html",
     });
 
-    return sanitizeDocumentHTML(
-        await readText(intermediate)
-    );
+    return sanitizeDocumentHTML(await readText(intermediate));
 }
 
 const HTML_CONVERTERS = {
@@ -63,19 +51,13 @@ const HTML_CONVERTERS = {
         wordToHTML(inputPath),
 
     md: async ({ inputPath }) =>
-        markdownToHTML(
-            await readText(inputPath)
-        ),
+        markdownToHTML(await readText(inputPath)),
 
     txt: async ({ inputPath }) =>
-        textToHTML(
-            await readText(inputPath)
-        ),
+        textToHTML(await readText(inputPath)),
 
     html: async ({ inputPath }) =>
-        sanitizeDocumentHTML(
-            await readText(inputPath)
-        ),
+        sanitizeDocumentHTML(await readText(inputPath)),
 
     odt: pandocToHTML,
 
@@ -87,16 +69,10 @@ const PDF_CONVERTERS = {
         writeText(outputPath, text),
 
     md: ({ text, outputPath }) =>
-        writeText(
-            outputPath,
-            textToMarkdown(text)
-        ),
+        writeText(outputPath, textToMarkdown(text)),
 
     html: ({ text, outputPath }) =>
-        writeHTML(
-            textToHTML(text),
-            outputPath
-        ),
+        writeHTML(textToHTML(text), outputPath),
 
     docx: ({ text, outputPath, settings }) =>
         textToWord({
@@ -109,18 +85,13 @@ const PDF_CONVERTERS = {
 function documentToHTML(context) {
     const { inputFormat } = context;
 
-    if (!Object.hasOwn(
-        HTML_CONVERTERS,
-        inputFormat
-    )) {
+    if (!Object.hasOwn(HTML_CONVERTERS, inputFormat)) {
         throw new Error(
             `Cannot convert ${inputFormat} into HTML.`
         );
     }
 
-    return HTML_CONVERTERS[inputFormat](
-        context
-    );
+    return HTML_CONVERTERS[inputFormat](context);
 }
 
 async function convertFromPDF(context) {
@@ -131,13 +102,8 @@ async function convertFromPDF(context) {
         onProgress,
     } = context;
 
-    if (!Object.hasOwn(
-        PDF_CONVERTERS,
-        outputFormat
-    )) {
-        throw new Error(
-            "Unsupported PDF conversion."
-        );
+    if (!Object.hasOwn(PDF_CONVERTERS, outputFormat)) {
+        throw new Error("Unsupported PDF conversion.");
     }
 
     const { text } = await extractPDFText({
@@ -157,15 +123,9 @@ async function convertViaHTML(
     html,
     filename
 ) {
-    const intermediate = path.join(
-        context.workingFolder,
-        filename
-    );
+    const intermediate = path.join(context.workingFolder, filename);
 
-    await writeHTML(
-        html,
-        intermediate
-    );
+    await writeHTML(html, intermediate);
 
     return convertWithPandoc({
         inputPath: intermediate,
@@ -180,9 +140,7 @@ async function convertViaHTML(
 
 const OUTPUT_CONVERTERS = {
     pdf: async (context) => {
-        const html = await documentToHTML(
-            context
-        );
+        const html = await documentToHTML(context);
 
         return printHTMLToPDF({
             html,
@@ -194,54 +152,27 @@ const OUTPUT_CONVERTERS = {
     },
 
     html: async (context) => {
-        const html = await documentToHTML(
-            context
-        );
+        const html = await documentToHTML(context);
 
-        return writeHTML(
-            html,
-            context.outputPath
-        );
+        return writeHTML(html, context.outputPath);
     },
 };
 
 const DIRECT_CONVERTERS = {
-    "docx:txt": async ({
-        inputPath,
-        outputPath,
-    }) => {
-        const text = await wordToText(
-            inputPath
-        );
+    "docx:txt": async ({ inputPath, outputPath}) => {
+        const text = await wordToText(inputPath);
 
-        return writeText(
-            outputPath,
-            text
-        );
+        return writeText(outputPath, text);
     },
 
-    "html:md": async ({
-        inputPath,
-        outputPath,
-    }) => {
-        const html = await readText(
-            inputPath
-        );
+    "html:md": async ({ inputPath, outputPath}) => {
+        const html = await readText(inputPath);
 
-        return writeText(
-            outputPath,
-            htmlToMarkdown(html)
-        );
+        return writeText(outputPath, htmlToMarkdown(html));
     },
 
-    "txt:docx": async ({
-        inputPath,
-        outputPath,
-        settings,
-    }) => {
-        const text = await readText(
-            inputPath
-        );
+    "txt:docx": async ({ inputPath, outputPath, settings}) => {
+        const text = await readText(inputPath);
 
         return textToWord({
             text,
@@ -250,44 +181,24 @@ const DIRECT_CONVERTERS = {
         });
     },
 
-    "txt:md": async ({
-        inputPath,
-        outputPath,
-    }) => {
-        const text = await readText(
-            inputPath
-        );
+    "txt:md": async ({ inputPath, outputPath}) => {
+        const text = await readText(inputPath);
 
-        return writeText(
-            outputPath,
-            textToMarkdown(text)
-        );
+        return writeText(outputPath, textToMarkdown(text));
     },
 };
 
 const INPUT_CONVERTERS = {
     txt: async (context) => {
-        const text = await readText(
-            context.inputPath
-        );
+        const text = await readText(context.inputPath);
 
-        return convertViaHTML(
-            context,
-            textToHTML(text),
-            "plain-text.html"
-        );
+        return convertViaHTML(context, textToHTML(text), "plain-text.html");
     },
 
     html: async (context) => {
-        const html = await readText(
-            context.inputPath
-        );
+        const html = await readText(context.inputPath);
 
-        return convertViaHTML(
-            context,
-            html,
-            "sanitized.html"
-        );
+        return convertViaHTML(context, html, "sanitized.html");
     },
 };
 
@@ -303,10 +214,7 @@ async function routeConversion(context) {
     }
 
     // Conversions targeting PDF or HTML.
-    if (Object.hasOwn(
-        OUTPUT_CONVERTERS,
-        outputFormat
-    )) {
+    if (Object.hasOwn(OUTPUT_CONVERTERS, outputFormat)) {
         return OUTPUT_CONVERTERS[
             outputFormat
         ](context);
@@ -316,20 +224,14 @@ async function routeConversion(context) {
     const conversionKey =
         `${inputFormat}:${outputFormat}`;
 
-    if (Object.hasOwn(
-        DIRECT_CONVERTERS,
-        conversionKey
-    )) {
+    if (Object.hasOwn(DIRECT_CONVERTERS, conversionKey)) {
         return DIRECT_CONVERTERS[
             conversionKey
         ](context);
     }
 
     // Input formats requiring preprocessing.
-    if (Object.hasOwn(
-        INPUT_CONVERTERS,
-        inputFormat
-    )) {
+    if (Object.hasOwn(INPUT_CONVERTERS, inputFormat)) {
         return INPUT_CONVERTERS[
             inputFormat
         ](context);
@@ -352,14 +254,10 @@ async function convertDocument({
     onProgress = () => {},
 }) {
     const inputFormat =
-        normalizeDocumentFormat(
-            path.extname(inputPath)
-        );
+        normalizeDocumentFormat(path.extname(inputPath));
 
     const supported =
-        getDocumentOutputFormats(
-            inputFormat
-        );
+        getDocumentOutputFormats(inputFormat);
 
     if (!supported.includes(outputFormat)) {
         throw new Error(
@@ -367,23 +265,17 @@ async function convertDocument({
         );
     }
 
-    const originalStats = await fs.stat(
-        inputPath
-    );
+    const originalStats = await fs.stat(inputPath);
 
     if (!originalStats.isFile()) {
-        throw new Error(
-            "Invalid input document."
-        );
+        throw new Error("Invalid input document.");
     }
 
     if (
         originalStats.size >
         MAX_DOCUMENT_SIZE
     ) {
-        throw new Error(
-            "Document exceeds the current 100 MB safety limit."
-        );
+        throw new Error("Document exceeds the current 100 MB safety limit.");
     }
 
     if (
@@ -399,12 +291,7 @@ async function convertDocument({
         });
     }
 
-    const workingFolder = await fs.mkdtemp(
-        path.join(
-            os.tmpdir(),
-            "shifter-document-"
-        )
-    );
+    const workingFolder = await fs.mkdtemp(path.join(os.tmpdir(), "shifter-document-"));
 
     try {
         const temporaryOutput = path.join(
@@ -424,17 +311,13 @@ async function convertDocument({
             onProgress,
         });
 
-        const temporaryStats = await fs.stat(
-            temporaryOutput
-        );
+        const temporaryStats = await fs.stat(temporaryOutput);
 
         if (
             !temporaryStats.isFile() ||
             temporaryStats.size === 0
         ) {
-            throw new Error(
-                "The converter did not produce a valid document."
-            );
+            throw new Error("The converter did not produce a valid document.");
         }
 
         return await withReservedOutput(inputPath, outputFolder, outputFormat, async (outputPath) => {

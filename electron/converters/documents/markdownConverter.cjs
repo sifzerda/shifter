@@ -1,8 +1,6 @@
 // electron/converters/documents/markdownConverter.cjs
 
-const {
-  sanitizeDocumentHTML,
-} = require("./htmlConverter.cjs");
+const { sanitizeDocumentHTML} = require("./htmlConverter.cjs");
 
 async function markdownToHTML(markdown) {
   const { marked } = await import("marked");

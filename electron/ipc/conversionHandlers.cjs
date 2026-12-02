@@ -78,16 +78,12 @@ function registerConversionHandlers(getWindow) {
             }
 
             if (result.outputPath) {
-                convertedFiles.add(
-                    path.resolve(result.outputPath)
-                );
+                convertedFiles.add(path.resolve(result.outputPath));
             }
 
             if (Array.isArray(result.outputFiles)) {
                 for (const file of result.outputFiles) {
-                    convertedFiles.add(
-                        path.resolve(file.path)
-                    );
+                    convertedFiles.add(path.resolve(file.path));
                 }
             }
 
@@ -102,8 +98,7 @@ function registerConversionHandlers(getWindow) {
         return require("../utils/fileInformation.cjs").inspectFile(resolved);
     });
 
-    registerOutputHandlers(handle, convertedFiles, "conversion:open-file",
-        "conversion:show-in-folder", "Unauthorized file.");
+    registerOutputHandlers(handle, convertedFiles, "conversion:open-file", "conversion:show-in-folder", "Unauthorized file.");
 
     handle("conversion:document-engines", () => ({ pandoc: { available: isPandocAvailable() } }));
 

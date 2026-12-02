@@ -93,10 +93,7 @@ export default function ConversionOutputs({
                 title="Open file"
                 aria-label={`Open ${file.name}`}
                 onClick={() =>
-                  runAction(
-                    window.electronAPI.openFile,
-                    file.path
-                  )
+                  runAction(window.electronAPI.openFile, file.path)
                 }
                 className="p-2 text-zinc-400 hover:text-white"
               >
@@ -110,10 +107,7 @@ export default function ConversionOutputs({
                 title="Show in folder"
                 aria-label={`Locate ${file.name}`}
                 onClick={() =>
-                  runAction(
-                    window.electronAPI.showInFolder,
-                    file.path
-                  )
+                  runAction(window.electronAPI.showInFolder, file.path)
                 }
                 className="p-2 text-zinc-400 hover:text-white"
               >

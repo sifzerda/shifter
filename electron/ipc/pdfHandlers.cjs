@@ -44,9 +44,7 @@ function registerPDFHandlers(getMainWindow) {
             /[. ]$/.test(filename) ||
             /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(filename)
         ) {
-            throw new Error(
-                "Invalid output filename."
-            );
+            throw new Error("Invalid output filename.");
         }
     }
 
@@ -55,9 +53,7 @@ function registerPDFHandlers(getMainWindow) {
         async (event, operation) => {
 
             if (!Object.hasOwn(OPERATIONS, operation)) {
-                throw new Error(
-                    "Unsupported PDF operation."
-                );
+                throw new Error("Unsupported PDF operation.");
             }
 
             const images = operation === "images";
@@ -102,9 +98,7 @@ function registerPDFHandlers(getMainWindow) {
         async (event, request) => {
 
             if (processing) {
-                throw new Error(
-                    "A PDF operation is already running."
-                );
+                throw new Error("A PDF operation is already running.");
             }
 
             const {
@@ -115,9 +109,7 @@ function registerPDFHandlers(getMainWindow) {
             } = request;
 
             if (!Object.hasOwn(OPERATIONS, operation)) {
-                throw new Error(
-                    "Unsupported PDF operation."
-                );
+                throw new Error("Unsupported PDF operation.");
             }
 
             if (
@@ -125,18 +117,14 @@ function registerPDFHandlers(getMainWindow) {
                 inputPaths.length === 0 ||
                 inputPaths.length > MAX_INPUT_FILES
             ) {
-                throw new Error(
-                    "Invalid number of input files."
-                );
+                throw new Error("Invalid number of input files.");
             }
 
             if (
                 ["split", "rotate", "compress", "crop", "headerFooter", "ocr"].includes(operation) &&
                 inputPaths.length !== 1
             ) {
-                throw new Error(
-                    "Select exactly one PDF document."
-                );
+                throw new Error("Select exactly one PDF document.");
             }
 
             validateFilename(settings.filename);
@@ -145,9 +133,7 @@ function registerPDFHandlers(getMainWindow) {
             activeOCR = operation === "ocr" ? createJob() : null;
 
             try {
-                const folder = await fs.realpath(
-                    outputFolder
-                );
+                const folder = await fs.realpath(outputFolder);
 
                 requireAuthorized(authorisedFolders, folder, "Output folder has not been authorised.");
 
@@ -157,9 +143,7 @@ function registerPDFHandlers(getMainWindow) {
                 const supported = operation === "images" ? IMAGE_EXTENSIONS : ["pdf"];
 
                 for (const inputPath of inputPaths) {
-                    const resolved = await fs.realpath(
-                        inputPath
-                    );
+                    const resolved = await fs.realpath(inputPath);
 
                     requireAuthorized(authorisedFiles, resolved, "Input file has not been authorised.");
 
@@ -169,25 +153,19 @@ function registerPDFHandlers(getMainWindow) {
                         .toLowerCase();
 
                     if (!supported.includes(extension)) {
-                        throw new Error(
-                            "Unsupported input file."
-                        );
+                        throw new Error("Unsupported input file.");
                     }
 
                     const stats = await fs.stat(resolved);
 
                     if (!stats.isFile()) {
-                        throw new Error(
-                            "Invalid input file."
-                        );
+                        throw new Error("Invalid input file.");
                     }
 
                     totalSize += stats.size;
 
                     if (totalSize > MAX_TOTAL_SIZE) {
-                        throw new Error(
-                            "Selected files exceed the 250 MB limit."
-                        );
+                        throw new Error("Selected files exceed the 250 MB limit.");
                     }
 
                     validatedPaths.push(resolved);
@@ -206,9 +184,7 @@ function registerPDFHandlers(getMainWindow) {
                 const outputs = await (activeOCR ? activeOCR.run(work) : work());
 
                 for (const output of outputs) {
-                    generatedFiles.add(
-                        path.resolve(output.path)
-                    );
+                    generatedFiles.add(path.resolve(output.path));
                 }
 
                 return outputs;
@@ -223,8 +199,7 @@ function registerPDFHandlers(getMainWindow) {
         }
     );
 
-    registerOutputHandlers(handle, generatedFiles, "pdf:open-file",
-        "pdf:show-in-folder", "File has not been authorised.");
+    registerOutputHandlers(handle, generatedFiles, "pdf:open-file", "pdf:show-in-folder", "File has not been authorised.");
 }
 
 module.exports = {

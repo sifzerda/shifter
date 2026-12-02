@@ -3,15 +3,9 @@
 const fs = require("node:fs/promises");
 const path = require("node:path");
 
-const {
-    PDFDocument,
-    degrees,
-    StandardFonts,
-} = require("pdf-lib");
+const { PDFDocument, degrees, StandardFonts} = require("pdf-lib");
 
-const {
-    drawObjects,
-} = require("./drawObjects.cjs");
+const { drawObjects} = require("./drawObjects.cjs");
 
 const { addFormField } = require("./formFields.cjs");
 
@@ -24,9 +18,7 @@ function createAssetRegistry(assets) {
         !Array.isArray(assets) ||
         assets.length > MAX_ASSETS
     ) {
-        throw new Error(
-            "Invalid number of image assets."
-        );
+        throw new Error("Invalid number of image assets.");
     }
 
     const registry = new Map();
@@ -44,20 +36,13 @@ function createAssetRegistry(assets) {
                 "data:image/png;base64,"
             )
         ) {
-            throw new Error(
-                "Invalid image asset."
-            );
+            throw new Error("Invalid image asset.");
         }
 
-        totalSize += Buffer.byteLength(
-            asset.dataUrl,
-            "utf8"
-        );
+        totalSize += Buffer.byteLength(asset.dataUrl, "utf8");
 
         if (totalSize > MAX_TOTAL_ASSET_SIZE) {
-            throw new Error(
-                "Combined image assets exceed the size limit."
-            );
+            throw new Error("Combined image assets exceed the size limit.");
         }
 
         registry.set(asset.id, asset);
@@ -83,18 +68,14 @@ async function exportPDF({
         !Array.isArray(pages) ||
         !pages.length
     ) {
-        throw new Error(
-            "The PDF must contain at least one page."
-        );
+        throw new Error("The PDF must contain at least one page.");
     }
 
     if (
         !Array.isArray(objects) ||
         objects.length > MAX_OBJECTS
     ) {
-        throw new Error(
-            "Invalid number of editing objects."
-        );
+        throw new Error("Invalid number of editing objects.");
     }
 
     const sourcePageCount =
@@ -110,9 +91,7 @@ async function exportPDF({
             !page.id ||
             pageIds.has(page.id)
         ) {
-            throw new Error(
-                "Invalid page identifier."
-            );
+            throw new Error("Invalid page identifier.");
         }
 
         pageIds.add(page.id);
@@ -122,29 +101,21 @@ async function exportPDF({
             page.sourceIndex < 0 ||
             page.sourceIndex >= sourcePageCount
         ) {
-            throw new Error(
-                "Invalid source page index."
-            );
+            throw new Error("Invalid source page index.");
         }
 
         if (
             usedIndices.has(page.sourceIndex)
         ) {
-            throw new Error(
-                "Duplicate pages are not supported yet."
-            );
+            throw new Error("Duplicate pages are not supported yet.");
         }
 
         usedIndices.add(page.sourceIndex);
 
         if (
-            ![0, 90, 180, 270].includes(
-                page.rotation
-            )
+            ![0, 90, 180, 270].includes(page.rotation)
         ) {
-            throw new Error(
-                "Invalid page rotation."
-            );
+            throw new Error("Invalid page rotation.");
         }
     }
 
@@ -155,9 +126,7 @@ async function exportPDF({
             !object ||
             !pageIds.has(object.pageId)
         ) {
-            throw new Error(
-                "Editing object has an invalid page."
-            );
+            throw new Error("Editing object has an invalid page.");
         }
 
         if (
@@ -169,9 +138,7 @@ async function exportPDF({
             );
         }
 
-        objectsByPage.get(
-            object.pageId
-        ).push(object);
+        objectsByPage.get(object.pageId).push(object);
     }
 
     require("./existingForms.cjs").assertUnsigned(source, require("pdf-lib"), sourceBytes);
@@ -242,24 +209,17 @@ async function exportPDF({
                 ) % 360 + 360
             ) % 360;
 
-        page.setRotation(
-            degrees(rotation)
-        );
+        page.setRotation(degrees(rotation));
     }
 
     output.setCreator("Shifter");
 
-    output.setProducer(
-        "Shifter PDF Editor"
-    );
+    output.setProducer("Shifter PDF Editor");
 
     if (form) form.updateFieldAppearances(formFont);
     const bytes = await output.save();
 
-    const handle = await fs.open(
-        outputPath,
-        "wx"
-    );
+    const handle = await fs.open(outputPath, "wx");
 
     try {
         await handle.writeFile(bytes);

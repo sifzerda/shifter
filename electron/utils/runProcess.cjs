@@ -34,11 +34,7 @@ async function runProcess(
     };
   } catch (error) {
     checkCancelled();
-    throw new Error(
-      error.stderr?.trim() ||
-      error.message ||
-      "Document conversion failed."
-    );
+    throw new Error(error.stderr?.trim() || error.message || "Document conversion failed.");
   }
 }
 

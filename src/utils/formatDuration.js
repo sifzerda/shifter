@@ -8,16 +8,11 @@ export default function formatDuration(seconds) {
     return "--:--";
   }
 
-  const total = Math.max(
-    0,
-    Math.floor(Number(seconds))
-  );
+  const total = Math.max(0, Math.floor(Number(seconds)));
 
   const hours = Math.floor(total / 3600);
 
-  const minutes = Math.floor(
-    (total % 3600) / 60
-  );
+  const minutes = Math.floor((total % 3600) / 60);
 
   const remaining = total % 60;
 

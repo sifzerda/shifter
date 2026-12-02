@@ -1,20 +1,10 @@
 // src/components/pdf-editor/ZoomControls.jsx
 
-import {
-    Minus,
-    Plus,
-    ChevronLeft,
-    ChevronRight,
-    Maximize,
-} from "lucide-react";
+import { Minus, Plus, ChevronLeft, ChevronRight, Maximize} from "lucide-react";
 
 import usePDFEditorStore from "../../store/usePDFEditorStore";
 
-import {
-    ZOOM_LEVELS,
-    MIN_ZOOM,
-    MAX_ZOOM,
-} from "../../../shared/pdfEditor";
+import { ZOOM_LEVELS, MIN_ZOOM, MAX_ZOOM} from "../../../shared/pdfEditor";
 
 export default function ZoomControls() {
     const zoom = usePDFEditorStore((state) => state.zoom);
@@ -99,9 +89,7 @@ export default function ZoomControls() {
                     value={zoom}
 
                     onChange={(event) =>
-                        setZoom(
-                            Number(event.target.value)
-                        )
+                        setZoom(Number(event.target.value))
                     }
 
                     className="rounded-md border border-border bg-surface px-2 py-1 text-xs"

@@ -7,18 +7,11 @@ const { clamp, parseFrameRate } = require("../../utils/numbers.cjs");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 
-const {
-  withReservedOutput,
-} = require("../../utils/outputPath.cjs");
+const { withReservedOutput} = require("../../utils/outputPath.cjs");
 
-const {
-  probeMedia,
-  runFFmpeg,
-} = require("../../utils/ffmpeg.cjs");
+const { probeMedia, runFFmpeg} = require("../../utils/ffmpeg.cjs");
 
-const {
-  convertAudio,
-} = require("../audio/audioConverter.cjs");
+const { convertAudio} = require("../audio/audioConverter.cjs");
 
 const INPUT_FORMATS = new Set([
   "mp4",
@@ -271,9 +264,7 @@ function getVideoFilters(settings) {
   } else {
     // Most common video encoders require
     // dimensions divisible by two.
-    filters.push(
-      "pad=ceil(iw/2)*2:ceil(ih/2)*2"
-    );
+    filters.push("pad=ceil(iw/2)*2:ceil(ih/2)*2");
   }
 
   return filters;
@@ -291,9 +282,7 @@ async function convertVideo({
     .toLowerCase();
 
   if (!INPUT_FORMATS.has(extension)) {
-    throw new Error(
-      "Unsupported input video format."
-    );
+    throw new Error("Unsupported input video format.");
   }
 
   const preserve = settings.preserveExistingSettings !== false;
@@ -317,9 +306,7 @@ async function convertVideo({
   }
 
   if (!Object.hasOwn(FORMATS, outputFormat)) {
-    throw new Error(
-      "Unsupported output video format."
-    );
+    throw new Error("Unsupported output video format.");
   }
 
   const inputStats = await fs.stat(inputPath);
@@ -337,19 +324,14 @@ async function convertVideo({
   );
 
   if (!videoStream) {
-    throw new Error(
-      "The selected file contains no video stream."
-    );
+    throw new Error("The selected file contains no video stream.");
   }
 
   const audioStream = metadata.streams?.find(
     (stream) => stream.codec_type === "audio"
   );
 
-  const sourceDuration = Number(
-    metadata.format?.duration ||
-    videoStream.duration
-  );
+  const sourceDuration = Number(metadata.format?.duration || videoStream.duration);
 
   const duration =
     Number.isFinite(sourceDuration) &&
@@ -362,10 +344,7 @@ async function convertVideo({
 
   const config = FORMATS[outputFormat];
 
-  const codec = getCodec(
-    outputFormat,
-    preserve ? "auto" : settings.codec
-  );
+  const codec = getCodec(outputFormat, preserve ? "auto" : settings.codec);
 
   const args = [
     "-y",
@@ -374,10 +353,7 @@ async function convertVideo({
   ];
 
   if (trim.start > 0) {
-    args.push(
-      "-ss",
-      String(trim.start)
-    );
+    args.push("-ss", String(trim.start));
   }
 
   args.push(
@@ -392,10 +368,7 @@ async function convertVideo({
   );
 
   if (trim.length > 0) {
-    args.push(
-      "-t",
-      String(trim.length)
-    );
+    args.push("-t", String(trim.length));
   }
 
   if (plan.videoCopy) {
@@ -452,31 +425,17 @@ async function convertVideo({
   }
 
   // Metadata.
-  args.push(
-    "-map_metadata",
-    !preserve && settings.preserveMetadata === false
-      ? "-1"
-      : "0",
-
-    "-map_chapters",
-    "-1"
-  );
+  args.push("-map_metadata", !preserve && settings.preserveMetadata === false ? "-1" : "0", "-map_chapters", "-1");
 
   // MP4 and MOV optimisation.
   if (
     outputFormat === "mp4" ||
     outputFormat === "mov"
   ) {
-    args.push(
-      "-movflags",
-      "+faststart"
-    );
+    args.push("-movflags", "+faststart");
 
     if ((!plan.videoCopy && codec === "h265") || (plan.videoCopy && videoStream.codec_name === "hevc")) {
-      args.push(
-        "-tag:v",
-        "hvc1"
-      );
+      args.push("-tag:v", "hvc1");
     }
   }
 
@@ -492,9 +451,7 @@ async function convertVideo({
       }
     );
 
-    const outputStats = await fs.stat(
-      outputPath
-    );
+    const outputStats = await fs.stat(outputPath);
 
     const outputMetadata = await probeMedia(outputPath, outputStats);
 
@@ -520,29 +477,19 @@ async function convertVideo({
       width: outputVideo?.width || null,
       height: outputVideo?.height || null,
 
-      duration: Number(
-        outputMetadata.format?.duration
-      ) || null,
+      duration: Number(outputMetadata.format?.duration) || null,
 
-      frameRate: roundedFrameRate(
-        outputVideo?.avg_frame_rate
-      ),
+      frameRate: roundedFrameRate(outputVideo?.avg_frame_rate),
 
       codec: outputVideo?.codec_name || null,
 
-      videoBitrate: Number(
-        outputVideo?.bit_rate
-      ) || null,
+      videoBitrate: Number(outputVideo?.bit_rate) || null,
 
-      bitrate: Number(
-        outputMetadata.format?.bit_rate
-      ) || null,
+      bitrate: Number(outputMetadata.format?.bit_rate) || null,
 
       audioCodec: outputAudio?.codec_name || null,
 
-      sampleRate: Number(
-        outputAudio?.sample_rate
-      ) || null,
+      sampleRate: Number(outputAudio?.sample_rate) || null,
 
       channels: outputAudio?.channels || null,
     };

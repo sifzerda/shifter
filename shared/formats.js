@@ -1,10 +1,6 @@
 // shared/formats.js
 
-import {
-    DOCUMENT_INPUT_FORMATS,
-    DOCUMENT_OUTPUT_FORMATS,
-    getDocumentOutputFormats,
-} from "./documentFormats.js";
+import { DOCUMENT_INPUT_FORMATS, DOCUMENT_OUTPUT_FORMATS, getDocumentOutputFormats} from "./documentFormats.js";
 
 export {
     DEFAULT_DOCUMENT_SETTINGS,

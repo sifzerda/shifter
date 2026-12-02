@@ -115,15 +115,7 @@ function Mark({ object }) {
     );
 }
 
-function EditableObject({
-    object,
-    geometry,
-    surfaceRef,
-    selected,
-    disabled,
-    onSelect,
-    onUpdate,
-}) {
+function EditableObject({ object, geometry, surfaceRef, selected, disabled, onSelect, onUpdate}) {
     const [draft, setDraft] = useState(null);
     const asset = usePDFEditorStore((state) => state.assets[object.assetId]);
     const interaction = useRef(null);
@@ -197,13 +189,7 @@ function EditableObject({
         } else if (original.rotation) {
             changes = resizeRotatedObject(original, dx, dy, session.direction);
         } else {
-            changes = resizeObject(
-                original,
-                dx,
-                dy,
-                session.direction,
-                geometry
-            );
+            changes = resizeObject(original, dx, dy, session.direction, geometry);
         }
 
         session.latest = {
@@ -381,10 +367,7 @@ function EditableObject({
                     className="h-full w-full cursor-move"
 
                     onPointerDown={(event) =>
-                        startInteraction(
-                            event,
-                            "move"
-                        )
+                        startInteraction(event, "move")
                     }
 
                     {...interactionHandlers}

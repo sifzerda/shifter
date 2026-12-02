@@ -2,10 +2,7 @@
 
 const { spawn } = require("node:child_process");
 
-const {
-  getFFmpegPath,
-  getFFprobePath,
-} = require("./binaryPaths.cjs");
+const { getFFmpegPath, getFFprobePath} = require("./binaryPaths.cjs");
 
 const { execCancelable, checkCancelled, currentSignal, watchChild } = require("./cancellation.cjs");
 const { createMediaProbeCache } = require("./mediaProbeCache.cjs");
@@ -92,15 +89,7 @@ function runFFmpeg(
 
         const seconds = microseconds / 1_000_000;
 
-        const progress = Math.min(
-          99,
-          Math.max(
-            0,
-            Math.floor(
-              (seconds / duration) * 100
-            )
-          )
-        );
+        const progress = Math.min(99, Math.max(0, Math.floor((seconds / duration) * 100)));
 
         if (progress > lastProgress) {
           lastProgress = progress;

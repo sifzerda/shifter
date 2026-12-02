@@ -4,16 +4,9 @@ const mammoth = require("mammoth");
 
 const fs = require("node:fs/promises");
 
-const {
-  Document,
-  Packer,
-  Paragraph,
-  TextRun,
-} = require("docx");
+const { Document, Packer, Paragraph, TextRun} = require("docx");
 
-const {
-  sanitizeDocumentHTML,
-} = require("./htmlConverter.cjs");
+const { sanitizeDocumentHTML} = require("./htmlConverter.cjs");
 
 async function wordToHTML(inputPath) {
   const result = await mammoth.convertToHtml(
@@ -41,9 +34,7 @@ async function textToWord({
   outputPath,
   settings = {},
 }) {
-  const requestedSize = Number(
-    settings.fontSize
-  );
+  const requestedSize = Number(settings.fontSize);
 
   const fontSize = Number.isFinite(requestedSize)
     ? Math.max(8, Math.min(36, requestedSize))
@@ -79,14 +70,9 @@ async function textToWord({
     ],
   });
 
-  const buffer = await Packer.toBuffer(
-    document
-  );
+  const buffer = await Packer.toBuffer(document);
 
-  await fs.writeFile(
-    outputPath,
-    buffer
-  );
+  await fs.writeFile(outputPath, buffer);
 
   return outputPath;
 }

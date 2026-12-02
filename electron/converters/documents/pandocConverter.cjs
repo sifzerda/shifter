@@ -3,13 +3,9 @@
 const fs = require("node:fs/promises");
 const path = require("node:path");
 
-const {
-  getPandocPath,
-} = require("../../utils/pandocPath.cjs");
+const { getPandocPath} = require("../../utils/pandocPath.cjs");
 
-const {
-  runProcess,
-} = require("../../utils/runProcess.cjs");
+const { runProcess} = require("../../utils/runProcess.cjs");
 
 const INPUT_FORMATS = {
   docx: "docx",
@@ -30,21 +26,10 @@ const OUTPUT_FORMATS = {
   md: "markdown",
 };
 
-async function convertWithPandoc({
-  inputPath,
-  outputPath,
-  inputFormat,
-  outputFormat,
-}) {
-  const from = Object.hasOwn(
-    INPUT_FORMATS,
-    inputFormat
-  ) ? INPUT_FORMATS[inputFormat] : null;
+async function convertWithPandoc({ inputPath, outputPath, inputFormat, outputFormat}) {
+  const from = Object.hasOwn(INPUT_FORMATS, inputFormat) ? INPUT_FORMATS[inputFormat] : null;
 
-  const to = Object.hasOwn(
-    OUTPUT_FORMATS,
-    outputFormat
-  ) ? OUTPUT_FORMATS[outputFormat] : null;
+  const to = Object.hasOwn(OUTPUT_FORMATS, outputFormat) ? OUTPUT_FORMATS[outputFormat] : null;
 
   if (!from || !to) {
     throw new Error(
@@ -79,9 +64,7 @@ async function convertWithPandoc({
   const stats = await fs.stat(outputPath);
 
   if (!stats.isFile() || stats.size === 0) {
-    throw new Error(
-      "Pandoc did not produce a valid output file."
-    );
+    throw new Error("Pandoc did not produce a valid output file.");
   }
 
   return outputPath;

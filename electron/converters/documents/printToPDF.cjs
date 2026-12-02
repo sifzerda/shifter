@@ -2,20 +2,13 @@
 
 const { clamp } = require("../../utils/numbers.cjs");
 
-const {
-  BrowserWindow,
-  session,
-} = require("electron");
+const { BrowserWindow, session} = require("electron");
 
 const fs = require("node:fs/promises");
 
-const {
-  randomUUID,
-} = require("node:crypto");
+const { randomUUID} = require("node:crypto");
 
-const {
-  sanitizeDocumentHTML,
-} = require("./htmlConverter.cjs");
+const { sanitizeDocumentHTML} = require("./htmlConverter.cjs");
 
 const PAGE_SIZES = [
   "A3",
@@ -31,12 +24,7 @@ function createPrintableHTML(
 ) {
   const body = sanitizeDocumentHTML(html);
 
-  const fontSize = clamp(
-    settings.fontSize,
-    8,
-    36,
-    12
-  );
+  const fontSize = clamp(settings.fontSize, 8, 36, 12);
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -174,10 +162,7 @@ async function printHTMLToPDF({
   );
 
   try {
-    const document = createPrintableHTML(
-      html,
-      settings
-    );
+    const document = createPrintableHTML(html, settings);
 
     const url =
       "data:text/html;charset=utf-8;base64," +
@@ -185,18 +170,11 @@ async function printHTMLToPDF({
 
     await window.loadURL(url);
 
-    const pageSize = PAGE_SIZES.includes(
-      settings.pageSize
-    )
+    const pageSize = PAGE_SIZES.includes(settings.pageSize)
       ? settings.pageSize
       : "A4";
 
-    const margin = clamp(
-      settings.margin,
-      0,
-      40,
-      20
-    );
+    const margin = clamp(settings.margin, 0, 40, 20);
 
     // Electron printToPDF margins use inches.
     const inches = margin / 25.4;
@@ -218,10 +196,7 @@ async function printHTMLToPDF({
         },
       });
 
-    await fs.writeFile(
-      outputPath,
-      pdf
-    );
+    await fs.writeFile(outputPath, pdf);
 
     return outputPath;
   } finally {

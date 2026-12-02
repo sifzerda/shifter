@@ -50,10 +50,7 @@ function PageSidebar() {
     function handleDragEnd({ active, over }) {
         if (!over) return;
 
-        reorderPages(
-            active.id,
-            over.id
-        );
+        reorderPages(active.id, over.id);
     }
 
     return (

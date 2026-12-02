@@ -1,28 +1,6 @@
 // src/components/pdf-editor/EditorToolbar.jsx
 
-import {
-    MousePointer2,
-    Pencil,
-    Shapes,
-    ListChecks,
-    Type,
-    Check,
-    X,
-    Highlighter,
-    ImagePlus,
-    Signature,
-    Undo2,
-    Redo2,
-    RotateCw,
-    Trash2,
-    ScanLine,
-    Copy,
-    ClipboardPaste,
-    Scissors,
-    CopyPlus,
-    BringToFront,
-    SendToBack,
-} from "lucide-react";
+import { MousePointer2, Pencil, Shapes, ListChecks, Type, Check, X, Highlighter, ImagePlus, Signature, Undo2, Redo2, RotateCw, Trash2, ScanLine, Copy, ClipboardPaste, Scissors, CopyPlus, BringToFront, SendToBack} from "lucide-react";
 import { lazy, Suspense, useState } from "react";
 import LoadingPanel from "../LoadingPanel";
 const SignatureDialog = lazy(() => import("./SignatureDialog"));
@@ -297,10 +275,7 @@ export default function EditorToolbar() {
                 disabled={!selectedObjectId || busy}
 
                 onClick={() =>
-                    moveObjectToEdge(
-                        selectedObjectId,
-                        "front"
-                    )
+                    moveObjectToEdge(selectedObjectId, "front")
                 }
             />
 
@@ -312,10 +287,7 @@ export default function EditorToolbar() {
                 disabled={!selectedObjectId || busy}
 
                 onClick={() =>
-                    moveObjectToEdge(
-                        selectedObjectId,
-                        "back"
-                    )
+                    moveObjectToEdge(selectedObjectId, "back")
                 }
             />
 

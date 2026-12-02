@@ -1,8 +1,6 @@
 // src/components/pdf/PDFToolSettings.jsx
 
-import {
-    SlidersHorizontal,
-} from "lucide-react";
+import { SlidersHorizontal} from "lucide-react";
 
 import usePDFStore from "../../store/usePDFStore";
 

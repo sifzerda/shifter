@@ -7,14 +7,9 @@ const path = require("node:path");
 
 const sharp = require("sharp");
 
-const {
-    loadPDF,
-    getPageRange,
-} = require("./pdfConverter.cjs");
+const { loadPDF, getPageRange} = require("./pdfConverter.cjs");
 
-const {
-    reserveOutputPath,
-} = require("../../utils/outputPath.cjs");
+const { reserveOutputPath} = require("../../utils/outputPath.cjs");
 
 const MAX_PAGE_PIXELS = 50_000_000;
 const MAX_PAGES_PER_JOB = 500;
@@ -27,36 +22,18 @@ async function convertPDFToImages({
     onProgress = () => {},
 }) {
     if (!PDF_IMAGE_FORMATS.has(outputFormat)) {
-        throw new Error(
-            "Unsupported PDF image output format."
-        );
+        throw new Error("Unsupported PDF image output format.");
     }
 
-    const dpi = clamp(
-        settings.renderDpi,
-        72,
-        600,
-        150
-    );
+    const dpi = clamp(settings.renderDpi, 72, 600, 150);
 
-    const quality = Math.round(
-        clamp(
-            settings.imageQuality,
-            1,
-            100,
-            90
-        )
-    );
+    const quality = Math.round(clamp(settings.imageQuality, 1, 100, 90));
 
     const scale = dpi / 72;
 
-    const originalStats = await fs.stat(
-        inputPath
-    );
+    const originalStats = await fs.stat(inputPath);
 
-    const loadingTask = await loadPDF(
-        inputPath
-    );
+    const loadingTask = await loadPDF(inputPath);
 
     const outputFiles = [];
     const reservedPaths = [];
@@ -64,10 +41,7 @@ async function convertPDFToImages({
     try {
         const document = await loadingTask.promise;
 
-        const { first, last } = getPageRange(
-            settings,
-            document.numPages
-        );
+        const { first, last } = getPageRange(settings, document.numPages);
 
         const totalPages = last - first + 1;
 
@@ -77,14 +51,9 @@ async function convertPDFToImages({
             );
         }
 
-        const baseName = path.parse(
-            inputPath
-        ).name;
+        const baseName = path.parse(inputPath).name;
 
-        const padding = Math.max(
-            3,
-            String(document.numPages).length
-        );
+        const padding = Math.max(3, String(document.numPages).length);
 
         const canvasFactory =
             document.canvasFactory;
@@ -94,21 +63,15 @@ async function convertPDFToImages({
             pageNumber <= last;
             pageNumber++
         ) {
-            const page = await document.getPage(
-                pageNumber
-            );
+            const page = await document.getPage(pageNumber);
 
             const viewport = page.getViewport({
                 scale,
             });
 
-            const width = Math.ceil(
-                viewport.width
-            );
+            const width = Math.ceil(viewport.width);
 
-            const height = Math.ceil(
-                viewport.height
-            );
+            const height = Math.ceil(viewport.height);
 
             let canvasAndContext = null;
 
@@ -126,10 +89,7 @@ async function convertPDFToImages({
                 }
 
                 canvasAndContext =
-                    canvasFactory.create(
-                        width,
-                        height
-                    );
+                    canvasFactory.create(width, height);
 
                 await page.render({
                     canvas:
@@ -144,9 +104,7 @@ async function convertPDFToImages({
                 }).promise;
 
                 const pngBuffer =
-                    canvasAndContext.canvas.toBuffer(
-                        "image/png"
-                    );
+                    canvasAndContext.canvas.toBuffer("image/png");
 
                 const image = encodeImage(
                     sharp(pngBuffer)
@@ -158,9 +116,7 @@ async function convertPDFToImages({
                     { quality }
                 );
 
-                const pageLabel = String(
-                    pageNumber
-                ).padStart(padding, "0");
+                const pageLabel = String(pageNumber).padStart(padding, "0");
 
                 const virtualInputPath = path.join(
                     path.dirname(inputPath),
@@ -169,24 +125,16 @@ async function convertPDFToImages({
                 );
 
                 const outputPath =
-                    await reserveOutputPath(
-                        virtualInputPath,
-                        outputFolder,
-                        outputFormat
-                    );
+                    await reserveOutputPath(virtualInputPath, outputFolder, outputFormat);
 
                 reservedPaths.push(outputPath);
 
-                const result = await image.toFile(
-                    outputPath
-                );
+                const result = await image.toFile(outputPath);
 
                 outputFiles.push({
                     path: outputPath,
 
-                    name: path.basename(
-                        outputPath
-                    ),
+                    name: path.basename(outputPath),
 
                     size: result.size,
 
@@ -196,24 +144,12 @@ async function convertPDFToImages({
                     pageNumber,
                 });
 
-                onProgress(
-                    Math.min(
-                        99,
-                        Math.round(
-                            (
-                                (pageNumber - first + 1) /
-                                totalPages
-                            ) * 100
-                        )
-                    )
-                );
+                onProgress(Math.min(99, Math.round(((pageNumber - first + 1) / totalPages) * 100)));
             } finally {
                 page.cleanup();
 
                 if (canvasAndContext) {
-                    canvasFactory.destroy(
-                        canvasAndContext
-                    );
+                    canvasFactory.destroy(canvasAndContext);
                 }
             }
         }
