@@ -2,7 +2,7 @@
 
 import { lazy, Suspense, useState } from "react";
 import LoadingPanel from "../components/LoadingPanel";
-import { Image, Music, Video, FileText, FolderOpen, RefreshCw, LoaderCircle, XCircle } from "lucide-react";
+import { Image, Music, Video, FileText, FolderOpen, RefreshCw, LoaderCircle, XCircle, Pause, Play } from "lucide-react";
 import FileDropzone from "../components/FileDropzone";
 import FileQueue from "../components/FileQueue";
 const ImageSettings = lazy(() => import("../settings/ImageSettings"));
@@ -10,7 +10,7 @@ const AudioSettings = lazy(() => import("../settings/AudioSettings"));
 const VideoSettings = lazy(() => import("../settings/VideoSettings"));
 import useConverterStore, { STATUS } from "../store/useConverterStore";
 import { AVAILABLE_CONVERTERS } from "../../shared/formats";
-import { convertCategory, cancelConversionBatch } from "../services/conversionService";
+import { convertCategory, cancelConversionBatch, pauseConversionBatch, resumeConversionBatch } from "../services/conversionService";
 const DocumentSettings = lazy(() => import("../settings/DocumentSettings"));
 
 const categories = {
@@ -50,6 +50,8 @@ export default function ConverterScreen() {
     const setOutputFolder = useConverterStore((s) => s.setOutputFolder);
     const isConverting = useConverterStore((s) => s.isConverting);
     const batchStopRequested = useConverterStore((s) => s.batchStopRequested);
+    const batchPaused = useConverterStore((s) => s.batchPaused);
+    const batchWaiting = useConverterStore((s) => s.batchWaiting);
     const [error, setError] = useState("");
     const { title, description, Icon } = categories[category];
     const files = allFiles.filter((file) => file.category === category);
@@ -58,7 +60,13 @@ export default function ConverterScreen() {
     const completedCount = files.filter((file) => file.status === STATUS.COMPLETED).length;
 
     const available = AVAILABLE_CONVERTERS.includes(category);
-
+    const batchStatus = batchStopRequested
+        ? "Stopping batch..."
+        : batchPaused
+            ? batchWaiting
+                ? "Queue paused"
+                : "Pausing after current file..."
+            : "Converting files...";
     const canConvert = available && !isConverting && Boolean(outputFolder) && pendingCount > 0;
 
     async function handleOutputFolder() {
@@ -83,6 +91,17 @@ export default function ConverterScreen() {
         }
     }
 
+    /* -------------------- PAUSE AND RESUME -------------------- */
+
+    function handlePauseResume() {
+        if (batchPaused) {
+            resumeConversionBatch();
+            return;
+        }
+
+        pauseConversionBatch();
+    }
+
     /* -------------------- CANCEL BATCH -------------------- */
 
     async function handleCancelBatch() {
@@ -94,6 +113,8 @@ export default function ConverterScreen() {
             setError(`Could not stop the active file: ${error.message}. Remaining files will not start.`);
         }
     }
+
+    /* -------------------- RENDER -------------------- */
 
     return (
         <div className="flex min-h-full flex-col gap-6 p-8">
@@ -179,16 +200,16 @@ export default function ConverterScreen() {
 
                     {isConverting ? (
                         <>
-                            <LoaderCircle
-                                size={20}
-                                className="animate-spin"
-                            />
-                            {batchStopRequested ? "Stopping batch..." : "Converting files..."}
+                            {batchWaiting && !batchStopRequested
+                                ? <Pause size={20} />
+                                : <LoaderCircle size={20} className="animate-spin" />
+                            }
+
+                            {batchStatus}
                         </>
                     ) : (
                         <>
                             <RefreshCw size={20} />
-
                             Convert {pendingCount || ""}{" "}
                             {pendingCount === 1 ? "file" : "files"}
                         </>
@@ -196,36 +217,53 @@ export default function ConverterScreen() {
 
                 </button>
 
-                {/* -------------------- CANCEL BATCH BUTTON -------------------- */}
+                {/* -------------------- CANCEL AND PAUSE, BATCH CONTROLS -------------------- */}
 
                 {isConverting && (
-                    <div className="space-y-2">
-                        <button
-                            type="button"
-                            disabled={batchStopRequested}
-                            onClick={handleCancelBatch}
-                            className="flex w-full items-center justify-center gap-2 rounded-xl border border-red-500/50 px-6 py-3 text-sm font-semibold text-red-400 hover:bg-red-500/10 disabled:opacity-40"
-                        >
-                            <XCircle size={20} />
-                            {batchStopRequested ? "Stopping..." : "Cancel all conversions"}
-                        </button>
+                    <div className="space-y-3">
+
+                        <div className="grid grid-cols-2 gap-3">
+
+                            <button
+                                type="button"
+                                disabled={batchStopRequested}
+                                onClick={handlePauseResume}
+                                className="flex items-center justify-center gap-2 rounded-xl border border-border bg-panel px-4 py-3 text-sm font-semibold hover:bg-surface disabled:opacity-40"
+                            >
+                                {batchPaused ? <Play size={18} /> : <Pause size={18} />}
+                                {batchPaused ? "Resume queue" : "Pause queue"}
+                            </button>
+
+                            <button
+                                type="button"
+                                disabled={batchStopRequested}
+                                onClick={handleCancelBatch}
+                                className="flex items-center justify-center gap-2 rounded-xl border border-red-500/50 px-4 py-3 text-sm font-semibold text-red-400 hover:bg-red-500/10 disabled:opacity-40"
+                            >
+                                <XCircle size={18} />
+                                {batchStopRequested ? "Stopping..." : "Cancel all"}
+                            </button>
+
+                        </div>
+
+                        {batchPaused && !batchStopRequested && (
+                            <p role="status" className="text-center text-xs text-amber-400">
+                                {batchWaiting
+                                    ? "Queue paused. Resume to convert the remaining files."
+                                    : "The active conversion will finish before the queue pauses."
+                                }
+                            </p>
+                        )}
 
                         {batchStopRequested && (
                             <p role="status" className="text-center text-xs text-zinc-400">
                                 No further files will start. The active file will stop if possible; otherwise it will finish.
                             </p>
                         )}
+
                     </div>
                 )}
 
-                {!available && (
-                    <p className="text-center text-xs text-zinc-500">
-                        This conversion engine is not implemented yet.
-                    </p>
-                )}
-
             </div>
-
-        </div>
-    );
+            );
 }
