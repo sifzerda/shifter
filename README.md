@@ -166,8 +166,6 @@ git push origin feature/project-README
 git add .
  git commit -m "docs: WRITE NOTE DETAILING WHAT UPDATE IS"
 
- 
-
 ## Fast Save and Send Commit message is current date/time:
 
 ```bash
