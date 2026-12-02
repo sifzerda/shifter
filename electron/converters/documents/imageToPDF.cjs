@@ -3,8 +3,8 @@ const { PDFDocument } = require("pdf-lib");
 const { withReservedOutput } = require("../../utils/outputPath.cjs");
 const { addImagePage } = require("../../pdf/addImagePage.cjs");
 
-async function convertImageToPDF({ inputPath, outputFolder, settings = {} }) {
-  const originalStats = await fs.stat(inputPath);
+async function convertImageToPDF({ inputPath, outputFolder, originalSize, settings = {} }) {
+  const inputSize = originalSize ?? (await fs.stat(inputPath)).size;
   const pdf = await PDFDocument.create();
   await addImagePage(pdf, inputPath, {
     pageSize: settings.pdfPageSize || "A4",
@@ -29,16 +29,12 @@ async function convertImageToPDF({ inputPath, outputFolder, settings = {} }) {
       bytes
     );
 
-    const outputStats = await fs.stat(
-      outputPath
-    );
-
     return {
       outputPath,
 
-      outputSize: outputStats.size,
+      outputSize: bytes.byteLength,
 
-      originalSize: originalStats.size,
+      originalSize: inputSize,
 
       pageCount: 1,
 

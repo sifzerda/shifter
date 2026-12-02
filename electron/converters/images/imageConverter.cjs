@@ -55,6 +55,7 @@ async function convertImage({
   if (outputFormat === "pdf") {
     return convertImageToPDF({
       inputPath,
+      originalSize: inputStats.size,
       outputFolder,
       settings: { ...settings, quality: resolveImageSettings(settings).quality },
     });

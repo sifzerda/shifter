@@ -109,7 +109,7 @@ async function convertAudio({
     throw new Error("Invalid input file.");
   }
 
-  const metadata = await probeMedia(inputPath);
+  const metadata = await probeMedia(inputPath, inputStats);
 
   const audioStream = metadata.streams?.find(
     (stream) => stream.codec_type === "audio"
@@ -214,7 +214,7 @@ async function convertAudio({
     const outputStats = await fs.stat(outputPath);
 
     const outputMetadata =
-      await probeMedia(outputPath);
+      await probeMedia(outputPath, outputStats);
 
     const outputAudio =
       outputMetadata.streams?.find(

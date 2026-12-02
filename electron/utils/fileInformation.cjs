@@ -40,7 +40,7 @@ async function inspectFile(filePath) {
         }
         if (category === "audio" || category === "video") {
             const { probeMedia } = require("./ffmpeg.cjs");
-            return { ...basic, ...summarizeMedia(await probeMedia(filePath)) };
+            return { ...basic, ...summarizeMedia(await probeMedia(filePath, stats)) };
         }
         return basic;
     } catch {

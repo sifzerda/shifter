@@ -328,7 +328,7 @@ async function convertVideo({
     throw new Error("Invalid input file.");
   }
 
-  const metadata = await probeMedia(inputPath);
+  const metadata = await probeMedia(inputPath, inputStats);
 
   const videoStream = metadata.streams?.find(
     (stream) =>
@@ -496,9 +496,7 @@ async function convertVideo({
       outputPath
     );
 
-    const outputMetadata = await probeMedia(
-      outputPath
-    );
+    const outputMetadata = await probeMedia(outputPath, outputStats);
 
     const outputVideo =
       outputMetadata.streams?.find(

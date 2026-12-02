@@ -8,10 +8,10 @@ const {
 } = require("./binaryPaths.cjs");
 
 const { execCancelable, checkCancelled, currentSignal, watchChild } = require("./cancellation.cjs");
-const execFileAsync = execCancelable;
+const { createMediaProbeCache } = require("./mediaProbeCache.cjs");
 
-async function probeMedia(inputPath) {
-  const { stdout } = await execFileAsync(
+const probeMedia = createMediaProbeCache(async (inputPath) => {
+  const { stdout } = await execCancelable(
     getFFprobePath(),
     [
       "-v", "error",
@@ -28,20 +28,8 @@ async function probeMedia(inputPath) {
     }
   );
 
-  return JSON.parse(stdout);
-}
-
-async function getMediaDuration(inputPath) {
-  const metadata = await probeMedia(inputPath);
-
-  const duration = Number(
-    metadata.format?.duration
-  );
-
-  return Number.isFinite(duration) && duration > 0
-    ? duration
-    : 0;
-}
+  return stdout;
+});
 
 function runFFmpeg(
   args,
@@ -146,6 +134,5 @@ function runFFmpeg(
 
 module.exports = {
   probeMedia,
-  getMediaDuration,
   runFFmpeg,
 };
