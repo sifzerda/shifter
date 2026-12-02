@@ -157,6 +157,7 @@ export const AVAILABLE_CONVERTERS = [
 ];
 
 export const DEFAULT_IMAGE_SETTINGS = {
+    preserveExistingSettings: true,
     quality: 90,
     compressionLevel: 6,
     width: "",

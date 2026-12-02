@@ -3,6 +3,7 @@
 const { encodeImage, IMAGE_ENCODERS } = require("../../utils/imageEncoders.cjs");
 const { clampInteger: clamp } = require("../../utils/numbers.cjs");
 const sharp = require("sharp");
+const { resolveImageSettings } = require("../../utils/imageSettings.cjs");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const { convertImageToPDF } = require("../documents/imageToPDF.cjs");
@@ -55,7 +56,7 @@ async function convertImage({
     return convertImageToPDF({
       inputPath,
       outputFolder,
-      settings,
+      settings: { ...settings, quality: resolveImageSettings(settings).quality },
     });
   }
 
@@ -74,7 +75,7 @@ async function convertImage({
     background = "#ffffff",
     preserveAnimation = true,
     lossless = false,
-  } = settings;
+  } = resolveImageSettings(settings);
 
   const encoderSettings = {
     quality: clamp(
