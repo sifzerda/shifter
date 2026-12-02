@@ -222,7 +222,13 @@ npm run db:seed	Populate demo products
 npm test	Run cart unit tests
 npm run lint	Check code quality
 ```
+## Fast Save and Send:
 
+```bash
+git add .
+git commit -m "Latest update ($(Get-Date -Format 'yyyy-MM-dd HH:mm'))"
+git push
+```
 
 
 ## Further Development:
