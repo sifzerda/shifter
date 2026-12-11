@@ -45,7 +45,7 @@ Uses OCR to extract text from scanned documents.
 
 ## Visuals
 
-This app is available for download: [Shifter .exe](https://nx-msg.vercel.app/)
+This app is available for [download](https://github.com/sifzerda/shifter/releases/latest)
 
 ![pic1](...)
 ![pic2](...)

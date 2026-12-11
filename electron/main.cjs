@@ -2,20 +2,13 @@
 
 const { app, BrowserWindow } = require("electron");
 const path = require("node:path");
-
 const { describeConverterFiles, getConverterInputExtensions } = require("./ipc/converterFiles.cjs");
-
 const { createHandlerRegistrar, pickFiles, pickFolder } = require("./ipc/ipcHelpers.cjs");
-
 const { registerConversionHandlers, authorizeFiles, authorizeFolder } = require("./ipc/conversionHandlers.cjs");
-
 const { registerPDFHandlers } = require("./ipc/pdfHandlers.cjs");
-
 const { registerPDFEditorHandlers } = require("./ipc/pdfEditorHandlers.cjs");
 
-const isDev =
-    !app.isPackaged &&
-    process.env.NODE_ENV === "development";
+const isDev = !app.isPackaged && process.env.NODE_ENV === "development";
 
 let mainWindow;
 
@@ -30,6 +23,7 @@ function createWindow() {
         minHeight: 600,
 
         title: "File Converter",
+        icon: path.join(__dirname, app.isPackaged ? "../dist/favicon.ico" : "../public/favicon.ico"),
         backgroundColor: "#09090b",
         autoHideMenuBar: true,
 
