@@ -115,11 +115,8 @@ export function getCategory(extension) {
 }
 
 export function getOutputFormats(extension) {
-    const normalized =
-        normalizeFormat(extension);
-
-    const category =
-        getCategory(normalized);
+    const normalized = normalizeFormat(extension);
+    const category = getCategory(normalized);
 
     if (!category) return [];
 

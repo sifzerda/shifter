@@ -24,47 +24,28 @@ Uses OCR to extract text from scanned documents.
 
 1.1 Supported file types:
 
--  Images: 
--  Audio:
--  Video:
--  Documents:
+-  Images: png, jpeg, webP, gif, tiff, tif, svg, jpg, avif
+-  Audio: mp3, wav, flac, aac, ogg, m4a, wma, aiff, aif
+-  Video: mp4, webm, avi, mov, mkv, mpeg, mpg, wmv
+-  Documents: pdf, docx
 
 1.2 Extras:
 
--  Pause and Cancel conversion
--  B
+-  Pause and Cancel active conversion
 -  Use FFprobe engine to get file settings and enable preservation of them
 -  intelligent audio stream copying, allowing compatible conversions such as AAC to M4A to avoid re-encoding entirely, preserve the original encoded audio quality
--  E
--  F
-
-1.3 Security:
-
--  A
--  B
--  C
--  D
--  E
--  F
+-  OCR for reading docx content
+-  Signing PDFs
 
 ## Badges
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT) 
 
-![JavaScript](https://img.shields.io/badge/javascript-%23323330.svg?style=for-the-badge&logo=javascript&logoColor=%23F7DF1E) ![GitHub](https://img.shields.io/badge/github-%23121011.svg?style=for-the-badge&logo=github&logoColor=white) ![HTML5](https://img.shields.io/badge/html5-%23E34F26.svg?style=for-the-badge&logo=html5&logoColor=white) ![TailwindCSS](https://img.shields.io/badge/tailwindcss-%2338B2AC.svg?style=for-the-badge&logo=tailwind-css&logoColor=white) ![ESLint](https://img.shields.io/badge/ESLint-4B3263?style=for-the-badge&logo=eslint&logoColor=white) ![React](https://img.shields.io/badge/react-%2320232a.svg?style=for-the-badge&logo=react&logoColor=%2361DAFB) ![Vite](https://img.shields.io/badge/vite-%23646CFF.svg?style=for-the-badge&logo=vite&logoColor=white) ![Vercel](https://img.shields.io/badge/vercel-%23000000.svg?style=for-the-badge&logo=vercel&logoColor=white) 
-
-![Zustand](https://img.shields.io/badge/zustand-%234A4A4A.svg?style=for-the-badge&logo=zustand&logoColor=white)
-
-![FFmpeg](https://img.shields.io/badge/FFmpeg-007808.svg?style=for-the-badge&logo=FFmpeg&logoColor=white)
- 
-![Electron](https://img.shields.io/badge/Electron-47848F.svg?style=for-the-badge&logo=Electron&logoColor=white)
- ![Jest](https://img.shields.io/badge/jest-%23C21325.svg?style=for-the-badge&logo=jest&logoColor=white) 
- 
- ![Sharp](https://img.shields.io/badge/sharp-99CC00.svg?style=for-the-badge&logo=sharp&logoColor=white)
+![JavaScript](https://img.shields.io/badge/javascript-%23323330.svg?style=for-the-badge&logo=javascript&logoColor=%23F7DF1E) ![GitHub](https://img.shields.io/badge/github-%23121011.svg?style=for-the-badge&logo=github&logoColor=white) ![HTML5](https://img.shields.io/badge/html5-%23E34F26.svg?style=for-the-badge&logo=html5&logoColor=white) ![TailwindCSS](https://img.shields.io/badge/tailwindcss-%2338B2AC.svg?style=for-the-badge&logo=tailwind-css&logoColor=white) ![ESLint](https://img.shields.io/badge/ESLint-4B3263?style=for-the-badge&logo=eslint&logoColor=white) ![React](https://img.shields.io/badge/react-%2320232a.svg?style=for-the-badge&logo=react&logoColor=%2361DAFB) ![Vite](https://img.shields.io/badge/vite-%23646CFF.svg?style=for-the-badge&logo=vite&logoColor=white) ![Vercel](https://img.shields.io/badge/vercel-%23000000.svg?style=for-the-badge&logo=vercel&logoColor=white) ![Zustand](https://img.shields.io/badge/zustand-%234A4A4A.svg?style=for-the-badge&logo=zustand&logoColor=white) ![FFmpeg](https://img.shields.io/badge/FFmpeg-007808.svg?style=for-the-badge&logo=FFmpeg&logoColor=white) ![Electron](https://img.shields.io/badge/Electron-47848F.svg?style=for-the-badge&logo=Electron&logoColor=white) ![Jest](https://img.shields.io/badge/jest-%23C21325.svg?style=for-the-badge&logo=jest&logoColor=white) ![Sharp](https://img.shields.io/badge/sharp-99CC00.svg?style=for-the-badge&logo=sharp&logoColor=white)
 
 ## Visuals
 
-This app has been deployed to Vercel. Visit the site: [Zustand e-Store](https://nx-msg.vercel.app/)
+This app is available for download: [Shifter .exe](https://nx-msg.vercel.app/)
 
 ![pic1](...)
 ![pic2](...)
@@ -92,28 +73,18 @@ npm install
 - [PDF-lib](https://pdf-lib.js.org/)
 - [Yaml](https://yaml.org/)
 - [Jest](https://jestjs.io/)
-
 - [pdfjs-dist](https://github.com/mozilla/pdf.js)
 - [pdf-parse](https://github.com/pdf-parse/pdf-parse)
-
 - [mammoth](https://github.com/danielwe/pdf-to-html)
 - [marked](https://github.com/markedjs/marked)
 - [turndown](https://github.com/turnjs/turndown)
 - [tesseract.js](https://github.com/naptha/tesseract.js)
 - [napi-rs/canvas](https://github.com/napi-rs/canvas)
 - [sanitize-html](https://github.com/punkave/sanitize-html)
-
 - [react-rnd](https://github.com/bokuweb/react-rnd)
 - [dnd-kit](https://github.com/clauderic/dnd-kit)
 - [signature_pad](https://github.com/szimek/signature_pad)
 - [signpdf](https://github.com/okonet/signpdf)
-- []
-- []
-- []
-- []
-- []
-
-- [Knip](https://github.com/okonet/knip)
 
 ## Support
 
@@ -157,14 +128,14 @@ npx jest MessageBubble.test MessageReactions.test MessageReply.test --runInBand
 npx jest --runInBand
 ```
 
+```bash
+## push to feature branch and pull to main
 git add -A
 git commit -m “updated project README file”
 git pull origin main
 git push origin feature/project-README
-
-
 git add .
- git commit -m "docs: WRITE NOTE DETAILING WHAT UPDATE IS"
+git commit -m "docs: WRITE NOTE DETAILING WHAT UPDATE IS"
 
 ## Fast Save and Send Commit message is current date/time:
 
@@ -173,32 +144,3 @@ git add .
 git commit -m "Latest update ($(Get-Date -Format 'yyyy-MM-dd HH:mm'))"
 git push
 ```
-
-git archive --format=zip --output="$HOME\Desktop\REPO-NAME-HERE.zip" HEAD
-## Further Development:
-
-Feature	Description
-Freehand drawing:	Draw directly on PDF pages
-Shapes:	Rectangles, circles, arrows and lines
-Whiteout:	Cover existing content visually
-Redaction:	Permanently remove sensitive content
-Comments:	Sticky-note annotations
-Hyperlinks:	Insert clickable links
-Watermarks:	Add text or image watermarks
-Page numbers:	Automatically number pages
-Headers and footers:	Add repeating page content
-Stamps:	Approved, confidential, draft and custom stamps
-Form creation:	Interactive text fields and checkboxes
-Save project:	Retain editable Shifter objects for future editing
-OCR	: Recognise text on scanned documents
-
-
-
-Bundled custom fonts	Next
-Unicode text support	Next
-Object rotation	Pending
-Reusable signature library	Pending
-Editable project saving	Pending
-Interactive PDF form fields	Pending
-Certificate-based digital signatures	Pending
-PDF certification signatures	Pending
