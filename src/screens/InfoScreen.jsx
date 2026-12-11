@@ -69,16 +69,8 @@ function InfoSection({ Icon, title, children }) {
     <section className="rounded-xl border border-border bg-panel p-5">
 
       <div className="mb-4 flex items-center gap-3">
-
-        <Icon
-          size={20}
-          className="shrink-0 text-blue-500"
-        />
-
-        <h2 className="font-semibold">
-          {title}
-        </h2>
-
+        <Icon size={20} className="shrink-0 text-blue-500" />
+        <h2 className="font-semibold">{title}</h2>
       </div>
 
       {children}
@@ -92,24 +84,13 @@ function FeatureRow({ Icon, title, description }) {
     <div className="flex items-start gap-3">
 
       <div className="rounded-lg bg-surface p-2">
-
-        <Icon
-          size={19}
-          className="text-blue-400"
-        />
+        <Icon size={19} className="text-blue-400" />
 
       </div>
 
       <div className="min-w-0">
-
-        <p className="text-sm font-medium">
-          {title}
-        </p>
-
-        <p className="mt-1 text-xs leading-relaxed text-zinc-400">
-          {description}
-        </p>
-
+        <p className="text-sm font-medium">{title}</p>
+        <p className="mt-1 text-xs leading-relaxed text-zinc-400">{description}</p>
       </div>
 
     </div>
@@ -124,16 +105,11 @@ export default function InfoScreen({ version }) {
 
       <header className="flex items-center gap-4">
 
-        <Info
-          size={30}
-          className="text-blue-500"
-        />
+        <Info size={30} className="text-blue-500" />
 
         <div>
 
-          <h1 className="text-2xl font-bold">
-            About
-          </h1>
+          <h1 className="text-2xl font-bold">About</h1>
 
         </div>
 
@@ -146,24 +122,15 @@ export default function InfoScreen({ version }) {
         <div className="flex items-center gap-5">
 
           <div className="rounded-xl bg-accent p-4">
-
             <BoxesLinked size={35} />
-
           </div>
 
           <div>
 
-            <h2 className="text-2xl font-bold">
-              Shifter
-            </h2>
+            <h2 className="text-2xl font-bold">Shifter</h2>
 
-            <p className="mt-1 text-sm text-zinc-400">
-              File Conversion & PDF Editing
-            </p>
-
-            <p className="mt-2 text-xs text-zinc-500">
-              Version {version || "Unknown"}
-            </p>
+            <p className="mt-1 text-sm text-zinc-400">File Conversion & PDF Editing</p>
+            <p className="mt-2 text-xs text-zinc-500">Version {version || "Unknown"}</p>
 
           </div>
 
@@ -178,18 +145,12 @@ export default function InfoScreen({ version }) {
 
       {/* Capabilities */}
 
-      <InfoSection
-        Icon={Code2}
-        title="Application capabilities"
-      >
+      <InfoSection Icon={Code2} title="Application capabilities">
 
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
 
           {FEATURES.map((feature) => (
-            <FeatureRow
-              key={feature.title}
-              {...feature}
-            />
+            <FeatureRow key={feature.title} {...feature} />
           ))}
 
         </div>
@@ -198,10 +159,7 @@ export default function InfoScreen({ version }) {
 
       {/* Privacy */}
 
-      <InfoSection
-        Icon={ShieldCheck}
-        title="Privacy and local processing"
-      >
+      <InfoSection Icon={ShieldCheck} title="Privacy and local processing">
 
         <p className="text-sm leading-relaxed text-zinc-400">
           Shifter processes files locally on your computer.
@@ -213,35 +171,23 @@ export default function InfoScreen({ version }) {
         <div className="mt-4 flex items-center gap-2 text-sm text-emerald-400">
 
           <ShieldCheck size={18} />
-
           Local file processing
-
         </div>
 
       </InfoSection>
 
       {/* Processing engines */}
 
-      <InfoSection
-        Icon={Cpu}
-        title="Processing engines"
-      >
+      <InfoSection Icon={Cpu} title="Processing engines">
 
         <div className="divide-y divide-border">
 
           {ENGINES.map(({ name, description }) => (
-            <div
-              key={name}
-              className="flex flex-wrap items-center justify-between gap-2 py-3"
-            >
+            <div key={name}
+              className="flex flex-wrap items-center justify-between gap-2 py-3">
 
-              <span className="text-sm font-medium">
-                {name}
-              </span>
-
-              <span className="text-xs text-zinc-400">
-                {description}
-              </span>
+              <span className="text-sm font-medium">{name}</span>
+              <span className="text-xs text-zinc-400">{description}</span>
 
             </div>
           ))}
@@ -252,30 +198,13 @@ export default function InfoScreen({ version }) {
 
       {/* Project information */}
 
-      <InfoSection
-        Icon={UserRound}
-        title="Project information"
-      >
+      <InfoSection Icon={UserRound} title="Project information">
 
         <div className="space-y-4">
 
-          <FeatureRow
-            Icon={UserRound}
-            title="Developer"
-            description="sifzerda"
-          />
-
-          <FeatureRow
-            Icon={GitFork}
-            title="GitHub repository"
-            description="github.com/sifzerda/shifter"
-          />
-
-          <FeatureRow
-            Icon={Code2}
-            title="Built with"
-            description="Electron, React, Vite, Zustand and Tailwind CSS"
-          />
+          <FeatureRow Icon={UserRound} title="Developer" description="sifzerda" />
+          <FeatureRow Icon={GitFork} title="GitHub repository" description="github.com/sifzerda/shifter" />
+          <FeatureRow Icon={Code2} title="Built with" description="Electron, React, Vite, Zustand and Tailwind CSS" />
 
         </div>
 
@@ -283,10 +212,7 @@ export default function InfoScreen({ version }) {
 
       {/* Third-party software */}
 
-      <InfoSection
-        Icon={Scale}
-        title="Third-party software"
-      >
+      <InfoSection Icon={Scale} title="Third-party software">
 
         <p className="text-sm leading-relaxed text-zinc-400">
           Shifter uses third-party libraries and processing engines.

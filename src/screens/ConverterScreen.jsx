@@ -7,40 +7,37 @@ import LoadingPanel from "../components/LoadingPanel";
 import { Image, Music, Video, FileText, FolderOpen, RefreshCw, LoaderCircle, XCircle, Pause, Play } from "lucide-react";
 import FileDropzone from "../components/FileDropzone";
 import FileQueue from "../components/FileQueue";
-const ImageSettings = lazy(() => import("../settings/ImageSettings"));
-const AudioSettings = lazy(() => import("../settings/AudioSettings"));
-const VideoSettings = lazy(() => import("../settings/VideoSettings"));
 import useConverterStore from "../store/useConverterStore";
 import { AVAILABLE_CONVERTERS } from "../../shared/formats";
 import { convertCategory, cancelConversionBatch, pauseConversionBatch, resumeConversionBatch } from "../services/conversionService";
+
+const ImageSettings = lazy(() => import("../settings/ImageSettings"));
+const AudioSettings = lazy(() => import("../settings/AudioSettings"));
+const VideoSettings = lazy(() => import("../settings/VideoSettings"));
 const DocumentSettings = lazy(() => import("../settings/DocumentSettings"));
 
 const categories = {
     image: {
         title: "Image Converter",
-        description:
-            "Convert images between different file formats.",
+        description: "Convert images between different file formats.",
         Icon: Image,
     },
 
     audio: {
         title: "Audio Converter",
-        description:
-            "Convert audio files between different formats.",
+        description: "Convert audio files between different formats.",
         Icon: Music,
     },
 
     video: {
         title: "Video Converter",
-        description:
-            "Convert and compress video files.",
+        description: "Convert and compress video files.",
         Icon: Video,
     },
 
     document: {
         title: "Document Converter",
-        description:
-            "Convert documents between supported formats.",
+        description: "Convert documents between supported formats.",
         Icon: FileText,
     },
 };
@@ -60,10 +57,9 @@ export default function ConverterScreen() {
     const available = AVAILABLE_CONVERTERS.includes(category);
     const batchStatus = batchStopRequested
         ? "Stopping batch..."
-        : batchPaused
-            ? batchWaiting
-                ? "Queue paused"
-                : "Pausing after current file..."
+        : batchPaused ? batchWaiting
+            ? "Queue paused"
+            : "Pausing after current file..."
             : "Converting files...";
     const canConvert = available && !isConverting && Boolean(outputFolder) && pendingCount > 0;
 
@@ -124,19 +120,13 @@ export default function ConverterScreen() {
                 </div>
 
                 <div>
-                    <h1 className="text-2xl font-bold">
-                        {title}
-                    </h1>
-
-                    <p className="mt-1 text-sm text-zinc-400">
-                        {description}
-                    </p>
+                    <h1 className="text-2xl font-bold">{title}</h1>
+                    <p className="mt-1 text-sm text-zinc-400">{description}</p>
                 </div>
 
             </header>
 
             <FileDropzone />
-
             <FileQueue />
 
             <Suspense fallback={<LoadingPanel />}>
@@ -150,37 +140,23 @@ export default function ConverterScreen() {
 
                 <div className="flex items-center gap-4 rounded-xl border border-border bg-panel p-4">
 
-                    <FolderOpen
-                        size={24}
-                        className="text-zinc-400"
-                    />
+                    <FolderOpen size={24} className="text-zinc-400" />
 
                     <div className="min-w-0 flex-1">
 
-                        <p className="text-sm font-medium">
-                            Output folder
-                        </p>
-
-                        <p className="mt-1 truncate text-xs text-zinc-500">
-                            {outputFolder || "Select a destination folder"}
-                        </p>
+                        <p className="text-sm font-medium">Output folder</p>
+                        <p className="mt-1 truncate text-xs text-zinc-500">{outputFolder || "Select a destination folder"}</p>
 
                     </div>
 
-                    <button
-                        disabled={isConverting}
-                        onClick={handleOutputFolder}
-                        className="rounded-lg bg-surface px-4 py-2 text-sm hover:bg-zinc-700 disabled:opacity-40"
-                    >
-                        Browse
-                    </button>
+                    <button disabled={isConverting} onClick={handleOutputFolder}
+                        className="rounded-lg bg-surface px-4 py-2 text-sm hover:bg-zinc-700 disabled:opacity-40">
+                        Browse</button>
 
                 </div>
 
                 {error && (
-                    <p className="text-sm text-red-400">
-                        {error}
-                    </p>
+                    <p className="text-sm text-red-400"> {error}</p>
                 )}
 
                 {completedCount > 0 && (
@@ -190,11 +166,8 @@ export default function ConverterScreen() {
                     </p>
                 )}
 
-                <button
-                    disabled={!canConvert}
-                    onClick={handleConvert}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-6 py-4 font-semibold hover:bg-accent-hover disabled:opacity-40"
-                >
+                <button disabled={!canConvert} onClick={handleConvert}
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-6 py-4 font-semibold hover:bg-accent-hover disabled:opacity-40">
 
                     {isConverting ? (
                         <>
@@ -222,22 +195,16 @@ export default function ConverterScreen() {
 
                         <div className="grid grid-cols-2 gap-3">
 
-                            <button
-                                type="button"
-                                disabled={batchStopRequested}
+                            <button type="button" disabled={batchStopRequested}
                                 onClick={handlePauseResume}
-                                className="flex items-center justify-center gap-2 rounded-xl border border-border bg-panel px-4 py-3 text-sm font-semibold hover:bg-surface disabled:opacity-40"
-                            >
+                                className="flex items-center justify-center gap-2 rounded-xl border border-border bg-panel px-4 py-3 text-sm font-semibold hover:bg-surface disabled:opacity-40">
                                 {batchPaused ? <Play size={18} /> : <Pause size={18} />}
                                 {batchPaused ? "Resume queue" : "Pause queue"}
                             </button>
 
-                            <button
-                                type="button"
-                                disabled={batchStopRequested}
+                            <button type="button" disabled={batchStopRequested}
                                 onClick={handleCancelBatch}
-                                className="flex items-center justify-center gap-2 rounded-xl border border-red-500/50 px-4 py-3 text-sm font-semibold text-red-400 hover:bg-red-500/10 disabled:opacity-40"
-                            >
+                                className="flex items-center justify-center gap-2 rounded-xl border border-red-500/50 px-4 py-3 text-sm font-semibold text-red-400 hover:bg-red-500/10 disabled:opacity-40">
                                 <XCircle size={18} />
                                 {batchStopRequested ? "Stopping..." : "Cancel all"}
                             </button>
@@ -254,7 +221,8 @@ export default function ConverterScreen() {
 
                         {batchStopRequested && (
                             <p role="status" className="text-center text-xs text-zinc-400">
-                                No further files will start. The active file will stop if possible; otherwise it will finish.
+                                No further files will start. 
+                                The active file will stop if possible; otherwise it will finish.
                             </p>
                         )}
 
@@ -262,9 +230,7 @@ export default function ConverterScreen() {
                 )}
 
                 {!available && (
-                    <p className="text-center text-xs text-zinc-500">
-                        This conversion engine is not implemented yet.
-                    </p>
+                    <p className="text-center text-xs text-zinc-500">This conversion engine is not implemented yet.</p>
                 )}
 
             </div>

@@ -1,4 +1,4 @@
-# Shifter: File Converter
+# Shifter: File Conversion and PDF Editing
 
 ## Table of Contents
 
