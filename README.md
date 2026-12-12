@@ -1,5 +1,9 @@
 # Shifter: File Conversion and PDF Editing
 
+## Releases
+
+Version 0.1.0 is available for [download](https://github.com/sifzerda/shifter/releases/latest)
+
 ## Table of Contents
 
 - [Description](#description)
@@ -45,11 +49,9 @@ Uses OCR to extract text from scanned documents.
 
 ## Visuals
 
-This app is available for [download](https://github.com/sifzerda/shifter/releases/latest)
-
-![pic1](...)
-![pic2](...)
-![pic4](...)
+![pic1](https://github.com/user-attachments/assets/c7f0c7c7-f2d4-42d3-b079-59abc91f6e7c)
+![pic2](https://github.com/user-attachments/assets/fde01998-54c2-4676-912d-87d0738fb305)
+![pic4](https://github.com/user-attachments/assets/8bef2a84-29fb-4360-b9a9-2029b455d73a)
 
 ## Installation
 
