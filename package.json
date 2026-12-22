@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "concurrently -k \"npm:dev:renderer\" \"npm:dev:electron\"",
     "dev:renderer": "vite",
-    "dev:electron": "wait-on http://127.0.0.1:5173 && cross-env NODE_ENV=development electron .",
+    "dev:electron": "wait-on http://127.0.0.1:6173 && cross-env NODE_ENV=development electron .",
     "build": "vite build",
     "start": "electron .",
     "lint": "eslint .",
