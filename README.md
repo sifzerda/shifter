@@ -22,6 +22,12 @@ Version 0.1.0 is available for [download](https://github.com/sifzerda/shifter/re
 
 A downloadable desktop app for file conversion + PDF editing. Handles audio, video, image, document, and PDF files. Edits PDF files. Uses OCR to extract text from scanned documents.
 
+A serverless desktop app built with Electron, packaged for Windows.
+
+> Frontend UI: React, Vite, Tailwind, Zustand for state management, and dnd-kit for drag and drop.
+> Electron + node. 
+> File conversion and editing packages: sharp, ffmpeg-static, pdf-lib, mammoth, docx and turndown and  @signpdf.
+
 ### Features:
 
 1.1 Supported file types:
